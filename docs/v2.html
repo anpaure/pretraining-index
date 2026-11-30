@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Anpaure Pretraining Index (ANPI v2) — Dual-Axis Hard-Blank Cloze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #ffffff; --bg-soft: #f8fafc; --surface: #ffffff;
+  --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --faint: #94a3b8;
+  --line: #e2e8f0; --line-strong: #cbd5e1;
+  --accent: #0f766e; --accent-soft: #f0fdfa;
+  --serif: "Newsreader", Georgia, serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+[data-theme="dark"] {
+  --bg: #0b1120; --bg-soft: #111827; --surface: #0f172a;
+  --ink: #f1f5f9; --ink-2: #cbd5e1; --muted: #94a3b8; --faint: #64748b;
+  --line: #1e293b; --line-strong: #334155;
+  --accent: #2dd4bf; --accent-soft: #134e4a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--bg-soft); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); }
+
+.nav { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.nav-in { max-width: 1160px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 18px; }
+.brand { font: 500 17px/1 var(--serif); letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+.pill-v2 { font: 600 10.5px/1 var(--mono); padding: 3px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.nav-links { display: flex; gap: 18px; margin-left: auto; font-size: 13.5px; color: var(--muted); }
+.nav-links a:hover { color: var(--ink); }
+.theme-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 5px 10px; font: 500 12px/1 var(--mono); cursor: pointer; }
+
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px 80px; }
+.hero { padding: 44px 0 26px; border-bottom: 1px solid var(--line); }
+.hero h1 { margin: 0 0 12px; font: 400 clamp(30px, 4.4vw, 46px)/1.08 var(--serif); letter-spacing: -0.025em; }
+.hero .lead { margin: 0 0 18px; max-width: 820px; font: 400 16px/1.6 var(--sans); color: var(--ink-2); }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 10px 18px; font: 400 12.5px/1.4 var(--mono); color: var(--muted); }
+
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 22px 0 34px; }
+.kpi { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.kpi .k { font: 500 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.kpi .v { font: 600 24px/1.15 var(--mono); margin: 6px 0 4px; letter-spacing: -0.02em; }
+.kpi .s { font: 400 12px/1.35 var(--sans); color: var(--muted); }
+
+section { margin: 40px 0; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.sec-title { margin: 0; font: 400 26px/1.15 var(--serif); letter-spacing: -0.015em; }
+.sec-sub { margin: 0 0 16px; font: 400 14px/1.6 var(--sans); color: var(--muted); max-width: 920px; }
+
+.seg { display: inline-flex; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12px/1 var(--sans); padding: 7px 11px; border-radius: 6px; cursor: pointer; transition: all 0.12s; }
+.seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,0.08); border: 1px solid var(--line); }
+
+.chart-frame { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px 16px; }
+.chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; font-size: 12px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; }
+svg { display: block; width: 100%; height: auto; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table.clean { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.clean th { text-align: left; font: 600 10.5px/1.25 var(--mono); text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--line-strong); background: var(--bg-soft); }
+table.clean td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 12.5px; }
+table.clean tr:last-child td { border-bottom: 0; }
+table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, transparent); }
+.num { text-align: right !important; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.best { color: var(--accent); font-weight: 600; }
+.warn { color: #d97706; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.search { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 7px 11px; font: 400 13px/1 var(--sans); min-width: 210px; }
+.lab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 10px; font: 500 11.5px/1.2 var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.lab-chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.micro { font: 600 9.5px/1 var(--mono); padding: 2px 5px; border-radius: 4px; letter-spacing: 0.03em; margin-left: 5px; vertical-align: 1px; }
+.micro.pub { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.micro.extrap { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+.micro.exact { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.micro.asl3 { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+.bar-cell { width: 170px; }
+.bar-track { height: 8px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; }
+
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 14px 60px; }
+  .kpis { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top">Anpaure Pretraining Index <span class="pill-v2">v2 PREVIEW</span></a>
+    <div class="nav-links">
+      <a href="#oai-perplexity">OpenAI Scale</a>
+      <a href="#stress-tests">Extrapolation CV</a>
+      <a href="#calibration">Calibration</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#h2h">Head-to-Head</a>
+      <a href="index.html">v1 Live &rarr;</a>
+    </div>
+    <button class="theme-btn" id="themeBtn">Dark</button>
+  </div>
+</nav>
+
+<main class="wrap" id="top">
+  <header class="hero">
+    <h1>Anpaure Pretraining Index (ANPI v2)</h1>
+    <p class="lead">
+      <strong>Dual-Axis Black-Box Perplexity Evaluation</strong> combining a <strong>100% decoy-free, pure-generative 500-doc Hard-Blank Cloze benchmark</strong> (<code>5,000</code> <code>Qwen3.5-9B-Base</code>-filtered anti-copy blanks per model, strict <code>0</code> reasoning tokens) with discriminative <code>K = 8</code> Rank-NCE. Across all 10 published OpenAI base anchors, Dual-Axis ANPI v2 cuts Leave-One-Out error to <code>0.48%</code> and blind upward extrapolation onto <code>GPT-6 / 6.2 Astra</code> to <code>0.32%</code>.
+    </p>
+    <div class="hero-meta">
+      <span>&bull; <strong>75</strong> native zero-CoT models (13 labs, 100% of 22 white-box OSS anchors)</span>
+      <span>&bull; <strong>71/75</strong> models at 499&ndash;500/500 clean (<strong>63</strong> at 500/500)</span>
+      <span>&bull; Zero decoys on Cloze axis &middot; 100% RL-sharpening (<code>argmax</code>) invariant</span>
+      <span>&bull; v1 vs v2 global agreement: <code>r = +0.9262</code>, <code>&rho; = +0.9642</code></span>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="k">OpenAI-10 LOO (Dual-Axis)</div>
+      <div class="v" style="color:var(--accent);">0.48%</div>
+      <div class="s">vs <code>0.85%</code> v1 &middot; <code>0.88%</code> solo Cloze (<code>r = +0.9958</code>)</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Blind Upward Extrap (Top 2)</div>
+      <div class="v" style="color:var(--accent);">0.32%</div>
+      <div class="s">Fit 4o&ndash;5.6 Sol &rarr; predict <code>6 / 6.2 Astra</code> (4.5&times; tighter than v1&rsquo;s <code>1.43%</code>)</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Elie-14 Open 7-Lab LOLO</div>
+      <div class="v" style="color:var(--accent);">1.71%</div>
+      <div class="s">vs <code>3.41%</code> v1 &middot; <code>2.44%</code> solo Cloze (max <code>3.3%</code>)</div>
+    </div>
+    <div class="kpi">
+      <div class="k">19-Model / 8-Lab Joint WLS</div>
+      <div class="v">1.98%</div>
+      <div class="s">Elie <code>1.85%</code> &middot; ANPI <code>2.14%</code> (v1 Joint: <code>2.86%</code>)</div>
+    </div>
+    <div class="kpi">
+      <div class="k">12 Open Models Exact BPB</div>
+      <div class="v">&rho; +0.965</div>
+      <div class="s">Incl. <code>Inkling 2 Small</code> (500/500) &middot; LOO <code>2.18%</code> &middot; catches <code>gpt-oss</code> collapse</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: OpenAI Base Perplexity Scale Graph -->
+  <section id="oai-perplexity">
+    <div class="chart-frame">
+      <div class="sec-head" style="margin-bottom:8px;">
+        <h2 class="sec-title">OpenAI Base Perplexity Scale (Official vs. ANPI v2 Fit)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <div class="seg" id="oaiMethodBtns">
+            <button data-method="dual" class="active">Dual-Axis v2 (0.48% LOO)</button>
+            <button data-method="cloze">Solo Cloze (0.88% LOO)</button>
+            <button data-method="v1">v1 K=8 (0.85% LOO)</button>
+          </div>
+          <div class="seg" id="oaiViewBtns">
+            <button data-view="oai_all" class="active">All OpenAI (23)</button>
+            <button data-view="anchors">Anchors Only (10)</button>
+            <button data-view="top32">Top 32 Frontier</button>
+            <button data-view="all">All 75 Models</button>
+          </div>
+        </div>
+      </div>
+      <p class="sec-sub" id="oaiGraphSub">
+        Official OpenAI base log-perplexity curve (<code>GPT-4o 0.904</code> &rarr; <code>GPT-6.2 Astra 0.761</code>, <strong>&darr; lower is better</strong>) overlaid with ANPI v2 estimates (hollow diamonds) and signed % residuals. Switch to <strong>Top 32 Frontier</strong> or <strong>All 54 Models</strong> to inspect every model with 95% Student-<i>t</i> prediction intervals.
+      </p>
+      <div class="chart-legend">
+        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4.5" fill="#10a37f" stroke="var(--ink)" stroke-width="1.3"/></svg>Published OpenAI Anchor</span>
+        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><polygon points="6,1.2 10.8,6 6,10.8 1.2,6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/></svg>ANPI Fit (Anchors View)</span>
+        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4" fill="#4285f4"/></svg>Translated Model</span>
+        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4" fill="var(--surface)" stroke="#d97757" stroke-width="2"/></svg>Extrapolated (&lt;0.761)</span>
+        <span style="margin-left:auto;color:var(--faint);">&darr; Lower = stronger pretraining base</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <svg id="oaiPerpChart" viewBox="0 0 1100 450" style="min-width:740px;"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: Exhaustive Extrapolation & Cross-Validation Stress Tests -->
+  <section id="stress-tests">
+    <div class="sec-head">
+      <h2 class="sec-title">Cross-Validation &amp; Extrapolation Stress Tests (OpenAI-10 Anchors)</h2>
+    </div>
+    <p class="sec-sub">
+      Every holdout regime on the 10 published OpenAI base models (<code>GPT-4o</code> through <code>GPT-6.2 Astra</code>): combinatorial leave-<i>k</i>-out (<code>LOO</code>, all <code>45</code> <code>L2O</code> pairs, all <code>120</code> <code>L3O</code> triples), upward frontier extrapolation, downward extrapolation, missing-middle interpolation, and a brutal 5&rarr;5 forward-half walk. Notice <em>why</em> Dual-Axis wins every single test: <code>v1 K=8</code> and <code>v2 Cloze</code> have opposite-sign upward residuals (<code>-1.43%</code> vs <code>+1.77%</code>) that cancel to <code>0.32%</code>!
+    </p>
+    <div class="tbl-wrap">
+      <table class="clean">
+        <thead>
+          <tr>
+            <th>Regime</th>
+            <th>Train &rarr; Test Split</th>
+            <th class="num">v1 K=8</th>
+            <th class="num">Solo Cloze</th>
+            <th class="num">Dual-Axis</th>
+            <th class="num">Dual Signed (%)</th>
+          </tr>
+        </thead>
+        <tbody id="stressBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 3: Calibration Scatters (OpenAI-10 + Exact White-Box Open-12) -->
+  <section id="calibration">
+    <div class="grid-2">
+      <div class="chart-frame">
+        <div class="sec-head" style="margin-bottom:4px;">
+          <h2 class="sec-title" style="font-size:21px;">OpenAI-10 Calibration Fit</h2>
+          <div class="seg" id="oaiScatBtns">
+            <button data-m="dual" class="active">Dual-Axis</button>
+            <button data-m="cloze">Solo Cloze</button>
+            <button data-m="v1">v1 K=8</button>
+          </div>
+        </div>
+        <p class="sec-sub" id="oaiScatSub" style="font-size:12.5px;margin-bottom:10px;"></p>
+        <svg id="oaiScatter" viewBox="0 0 540 340"></svg>
+      </div>
+      <div class="chart-frame">
+        <div class="sec-head" style="margin-bottom:4px;">
+          <h2 class="sec-title" style="font-size:21px;">White-Box Open-Weight BPB Validation</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div class="seg" id="openCorpusBtns">
+              <button data-c="elie14" class="active">Elie (14)</button>
+              <button data-c="anpi12">ANPI (12)</button>
+            </div>
+            <div class="seg" id="openScatBtns">
+              <button data-m="dual_t1" class="active">Dual</button>
+              <button data-m="cloze">Cloze</button>
+              <button data-m="v1">v1</button>
+            </div>
+          </div>
+        </div>
+        <p class="sec-sub" id="openScatSub" style="font-size:12.5px;margin-bottom:10px;"></p>
+        <svg id="openScatter" viewBox="0 0 540 340"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: 54-Model Interactive Leaderboard -->
+  <section id="leaderboard">
+    <div class="sec-head">
+      <h2 class="sec-title">ANPI v2 Leaderboard (75 Native Zero-CoT Models)</h2>
+      <div class="seg" id="lbSortBtns">
+        <button data-sort="dual_oai" class="active">Dual-Axis OAI</button>
+        <button data-sort="acc_ci">Zero-Decoy Cloze %</button>
+        <button data-sort="code_acc">Code Cloze</button>
+        <button data-sort="prose_acc">Prose Cloze</button>
+        <button data-sort="v1_auc">v1 K=8 AUC</button>
+      </div>
+    </div>
+    <p class="sec-sub">
+      All 54 models evaluated on the same frozen 500-doc (<code>5,000</code> hard blanks) benchmark at strict <code>0</code> reasoning tokens. <strong>51/54</strong> models are <code>499&ndash;500/500</code> clean; <code>ASL-3</code> badge marks the 3 Anthropic models where Anthropic&rsquo;s bioRxiv <code>content_filter</code> blocked 3&ndash;15 biology papers.
+    </p>
+    <div class="controls">
+      <input class="search" id="searchBox" type="search" placeholder="Filter model or lab..."/>
+      <div class="lab-chips" id="labChips"></div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="clean">
+        <thead>
+          <tr>
+            <th class="num" style="width:36px;">#</th>
+            <th>Model</th>
+            <th>Lab</th>
+            <th class="num">Dual &rarr; OAI (95% CI)</th>
+            <th class="num">v2 Cloze (5,000 blanks)</th>
+            <th class="bar-cell">Cloze Scale</th>
+            <th class="num">Code</th>
+            <th class="num">Prose</th>
+            <th class="num">v1 AUC</th>
+            <th class="num">Clean</th>
+          </tr>
+        </thead>
+        <tbody id="lbBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 5: Head-to-Head Paired Significance -->
+  <section id="h2h">
+    <div class="sec-head">
+      <h2 class="sec-title">Frontier Paired Doc-Level Significance (v2 Hard-Blank Cloze)</h2>
+    </div>
+    <p class="sec-sub">
+      Exact paired comparisons across shared clean documents (<code>N = 485&ndash;500</code> docs = up to <code>5,000</code> paired blanks). Positive &Delta; favors Model A.
+    </p>
+    <div class="tbl-wrap">
+      <table class="clean">
+        <thead>
+          <tr>
+            <th>Model A vs. Model B</th>
+            <th class="num">Doc W / L / T</th>
+            <th class="num">Cloze &Delta; (95% CI)</th>
+            <th class="num">z</th>
+            <th class="num">p-value</th>
+            <th class="num">Code</th>
+            <th class="num">Papers</th>
+            <th class="num">News</th>
+            <th class="num">Ref</th>
+            <th class="num">Essays</th>
+          </tr>
+        </thead>
+        <tbody id="h2hBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = {"meta": {"version": "ANPI v2 (Dual-Axis: 500-Doc Hard-Blank Cloze + K=8 Rank-NCE)", "n_models": 75, "n_labs": 13, "n_docs": 500, "blanks_per_doc": 10, "total_blanks_per_model": 5000, "n_at_499_500": 71, "n_at_500": 63, "global_v1_v2": {"r": 0.9262, "rho": 0.9642}, "oai_order": ["GPT-4o", "GPT-4.1", "GPT-5", "GPT-5.1", "GPT-5.2", "GPT-5.4", "GPT-5.5", "GPT-5.6 Sol", "GPT-6 Astra", "GPT-6.2 Astra"], "oai_fits": {"dual": {"a": -0.1265262794525194, "b": 0.06040681076235518, "s2": 3.594926747285211e-05, "xbar": -0.4857058095126202, "sxx": 9.217865717619237, "n": 10, "df": 8, "tcrit": 2.306, "r": 0.9957521056070393, "rho": 0.9878787878787878}, "cloze": {"a": 0.17889367075543086, "b": 0.4315234611244041, "s2": 8.413866122075309e-05, "xbar": -0.7757628942284729, "sxx": 0.17856115259688177, "n": 10, "df": 8, "tcrit": 2.306, "r": 0.9900292829399724, "rho": 0.9272727272727272}, "v1": {"a": 0.005685338726824092, "b": 0.1965511036378574, "s2": 8.880598299130942e-05, "xbar": -0.8219315695037018, "sxx": 0.8597196740609208, "n": 10, "df": 8, "tcrit": 2.306, "r": 0.9894732481782523, "rho": 0.9999999999999999}}, "open12_fits": {"dual_t1": {"a": -0.6066525989597167, "b": 0.09278072927549834, "s2": 0.0005975661378240903, "xbar": 1.296446930282772, "sxx": 6.358102949987374, "n": 12, "df": 10, "tcrit": 2.228, "r": 0.94950880475027, "rho": 0.965034965034965}, "cloze": {"a": -0.22924333906291353, "b": 0.44357363533171806, "s2": 0.0010317051499758635, "xbar": -0.579664677423628, "sxx": 0.25610621676148204, "n": 12, "df": 10, "tcrit": 2.228, "r": 0.9110730958971134, "rho": 0.9300699300699302}, "v1": {"a": -0.30292214414654595, "b": 0.34787762888413487, "s2": 0.0012885477970984815, "xbar": -0.5273267031943953, "sxx": 0.39516498870893835, "n": 12, "df": 10, "tcrit": 2.228, "r": 0.887550693389538, "rho": 0.8251748251748254}}, "elie14_fits": {"dual_t1": {"a": -0.7231649121640872, "b": 0.09140188165486479, "s2": 0.0003559890489840069, "xbar": 1.4162640459599243, "sxx": 9.273071226567271, "n": 14, "df": 12, "tcrit": 2.179, "r": 0.9735191647949101, "rho": 0.9472527472527472}, "cloze": {"a": -0.3441405725497142, "b": 0.45811289874863914, "s2": 0.0004521122929629135, "xbar": -0.5447895956984236, "sxx": 0.36364183600212036, "n": 14, "df": 12, "tcrit": 2.179, "r": 0.9662444495421187, "rho": 0.9428571428571428}, "v1": {"a": -0.41413424719867836, "b": 0.3509658332247508, "s2": 0.001155657386630608, "xbar": -0.5116779163216715, "sxx": 0.5510284131309424, "n": 14, "df": 12, "tcrit": 2.179, "r": 0.9112329335590877, "rho": 0.8417582417582418}}, "stress": {"dual": {"r": 0.9958, "rho": 0.9879, "loo_mean": 0.48, "loo_med": 0.34, "loo_max": 1.41, "l2o_mean": 0.49, "l2o_p90": 1.09, "l2o_max": 1.5, "l3o_mean": 0.51, "l3o_p90": 1.23, "l3o_max": 1.59, "up2_mean": 0.32, "up2_signed": [-0.28, -0.36], "up3_mean": 0.77, "up3_signed": [0.87, 0.66, 0.79], "dn2_mean": 0.74, "dn2_signed": [0.09, -1.39], "dn3_mean": 0.72, "dn3_signed": [-0.06, -1.52, -0.58], "mid4_mean": 0.57, "mid4_signed": [0.46, 0.41, 1.07, -0.34], "mid3_mean": 0.56, "mid3_signed": [0.31, 0.98, -0.4], "fwd5_mean": 3.58, "fwd5_signed": [1.68, 1.79, 3.3, 5.04, 6.11]}, "cloze": {"r": 0.99, "rho": 0.9273, "loo_mean": 0.88, "loo_med": 0.79, "loo_max": 2.0, "l2o_mean": 0.9, "l2o_p90": 1.85, "l2o_max": 2.19, "l3o_mean": 0.92, "l3o_p90": 1.84, "l3o_max": 2.65, "up2_mean": 1.77, "up2_signed": [1.52, 2.02], "up3_mean": 1.74, "up3_signed": [0.52, 2.04, 2.65], "dn2_mean": 1.63, "dn2_signed": [-1.07, -2.19], "dn3_mean": 1.09, "dn3_signed": [-1.06, -2.18, 0.05], "mid4_mean": 1.15, "mid4_signed": [1.27, 1.67, 1.21, -0.46], "mid3_mean": 0.97, "mid3_signed": [1.34, 0.95, -0.62], "fwd5_mean": 15.13, "fwd5_signed": [3.96, 9.01, 12.89, 22.29, 27.5]}, "v1": {"r": 0.9895, "rho": 1.0, "loo_mean": 0.85, "loo_med": 0.9, "loo_max": 1.8, "l2o_mean": 0.88, "l2o_p90": 1.66, "l2o_max": 1.92, "l3o_mean": 0.92, "l3o_p90": 1.69, "l3o_max": 3.72, "up2_mean": 1.43, "up2_signed": [-1.2, -1.66], "up3_mean": 1.51, "up3_signed": [2.2, 1.13, 1.2], "dn2_mean": 0.91, "dn2_signed": [1.15, -0.67], "dn3_mean": 1.03, "dn3_signed": [0.8, -0.97, -1.31], "mid4_mean": 0.58, "mid4_signed": [-0.4, -0.83, 0.87, -0.23], "mid3_mean": 0.62, "mid3_signed": [-0.76, 0.94, -0.17], "fwd5_mean": 5.46, "fwd5_signed": [2.15, 3.09, 5.27, 7.61, 9.17]}}, "open12": {"n": 12, "dual_t1": {"r": 0.9495, "rho": 0.965, "loo_mean": 2.18, "lolo_mean": 2.36, "lolo_max": 5.08}, "dual_auc": {"r": 0.9284, "rho": 0.9231, "loo_mean": 2.8, "lolo_mean": 3.21, "lolo_max": 7.06}, "cloze": {"r": 0.9111, "rho": 0.9301, "loo_mean": 2.84, "lolo_mean": 3.15, "lolo_max": 6.99}, "v1": {"r": 0.8876, "rho": 0.8252, "loo_mean": 2.78, "lolo_mean": 2.92, "lolo_max": 6.95}}, "elie14": {"n": 14, "dual_t1": {"r": 0.9735, "rho": 0.9473, "loo_mean": 1.63, "lolo_mean": 1.71, "lolo_max": 3.32}, "dual_auc": {"r": 0.9711, "rho": 0.9297, "loo_mean": 1.63, "lolo_mean": 1.91, "lolo_max": 4.82}, "cloze": {"r": 0.9662, "rho": 0.9429, "loo_mean": 1.93, "lolo_mean": 2.44, "lolo_max": 4.69}, "v1": {"r": 0.9112, "rho": 0.8418, "loo_mean": 2.87, "lolo_mean": 3.41, "lolo_max": 7.66}}, "joint19": {"n_models": 19, "n_labs": 8, "v1": {"elie_lolo": 3.08, "elie_max": 7.8, "anpi_lolo": 2.57, "anpi_max": 6.3, "joint_lolo": 2.86}, "cloze": {"elie_lolo": 2.51, "elie_max": 5.0, "anpi_lolo": 3.16, "anpi_max": 8.4, "joint_lolo": 2.8}, "dual_auc": {"elie_lolo": 2.12, "elie_max": 4.7, "anpi_lolo": 3.0, "anpi_max": 6.8, "joint_lolo": 2.51}, "dual_t1": {"elie_lolo": 1.85, "elie_max": 3.2, "anpi_lolo": 2.14, "anpi_max": 4.6, "joint_lolo": 1.98}}, "lab_colors": {"Anthropic": "#d97757", "OpenAI": "#10a37f", "Google": "#4285f4", "Moonshot": "#6366f1", "Qwen": "#8b5cf6", "Tencent": "#0ea5e9", "Zhipu": "#f59e0b", "DeepSeek": "#06b6d4", "NVIDIA": "#65a30d", "Thinking Machines": "#ec4899", "xAI": "#1e293b", "Xiaomi": "#f97316", "Meta": "#2563eb", "RicursiveAI": "#14b8a6"}}, "models": [{"name": "Claude Fable 5.2", "model_id": "anthropic/claude-fable-5.2", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 65.34, "ci95_acc": 1.62, "code_acc": 82.9, "prose_acc": 61.0, "domains": {"code": 82.9, "essays": 58.9, "news": 60.8, "papers": 62.4, "reference": 61.7}, "v1_auc": 0.8552, "v1_top1": 59.5, "x_dual": -2.6256, "x_dual_t1": -1.7449, "x_cloze": -1.0596, "x_v1": -1.4977, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7519, "dual_oai_est": 0.7519, "dual_oai_ci": [0.7389, 0.7652], "dual_oai_extrap": true, "cloze_oai": 0.757, "cloze_oai_est": 0.757, "cloze_oai_ci": [0.7374, 0.7772], "cloze_oai_extrap": true, "v1_oai": 0.7493, "v1_oai_est": 0.7493, "v1_oai_ci": [0.7287, 0.7703], "v1_oai_extrap": true, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4637, "anpi_cloze_est": 0.497, "template_bypass": false}, {"name": "GPT-6.2 Astra", "model_id": "openai/gpt-6.2-astra", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 64.56, "ci95_acc": 1.68, "code_acc": 82.2, "prose_acc": 60.2, "domains": {"code": 82.2, "essays": 58.8, "news": 59.5, "papers": 59.8, "reference": 62.5}, "v1_auc": 0.8444, "v1_top1": 55.8, "x_dual": -2.437, "x_dual_t1": -1.5148, "x_cloze": -1.0373, "x_v1": -1.4322, "oai_pub": 0.761, "oai_exact": true, "dual_oai": 0.761, "dual_oai_est": 0.7605, "dual_oai_ci": [0.7477, 0.7736], "dual_oai_extrap": false, "cloze_oai": 0.761, "cloze_oai_est": 0.7643, "cloze_oai_ci": [0.7449, 0.7843], "cloze_oai_extrap": false, "v1_oai": 0.761, "v1_oai_est": 0.759, "v1_oai_ci": [0.7388, 0.7797], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4737, "anpi_cloze_est": 0.5019, "template_bypass": false}, {"name": "Gemini 4 Carbon", "model_id": "google/gemini-4-carbon", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 62.7, "ci95_acc": 1.64, "code_acc": 79.3, "prose_acc": 58.6, "domains": {"code": 79.3, "essays": 57.2, "news": 58.3, "papers": 57.1, "reference": 61.6}, "v1_auc": 0.8482, "v1_top1": 59.2, "x_dual": -2.2921, "x_dual_t1": -1.5017, "x_cloze": -0.9862, "x_v1": -1.4549, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7672, "dual_oai_est": 0.7672, "dual_oai_ci": [0.7545, 0.7801], "dual_oai_extrap": false, "cloze_oai": 0.7814, "cloze_oai_est": 0.7814, "cloze_oai_ci": [0.7624, 0.8008], "cloze_oai_extrap": false, "v1_oai": 0.7556, "v1_oai_est": 0.7556, "v1_oai_ci": [0.7353, 0.7764], "v1_oai_extrap": true, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4743, "anpi_cloze_est": 0.5134, "template_bypass": false}, {"name": "Gemini 4 Argon", "model_id": "google/gemini-4-argon", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 62.62, "ci95_acc": 1.6, "code_acc": 78.6, "prose_acc": 58.6, "domains": {"code": 78.6, "essays": 57.4, "news": 59.7, "papers": 56.4, "reference": 61.0}, "v1_auc": 0.8432, "v1_top1": 58.0, "x_dual": -2.2348, "x_dual_t1": -1.4416, "x_cloze": -0.984, "x_v1": -1.4251, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7699, "dual_oai_est": 0.7699, "dual_oai_ci": [0.7572, 0.7827], "dual_oai_extrap": false, "cloze_oai": 0.7821, "cloze_oai_est": 0.7821, "cloze_oai_ci": [0.7632, 0.8015], "cloze_oai_extrap": false, "v1_oai": 0.76, "v1_oai_est": 0.76, "v1_oai_ci": [0.7399, 0.7807], "v1_oai_extrap": true, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4769, "anpi_cloze_est": 0.5139, "template_bypass": false}, {"name": "Gemini 4 Neon", "model_id": "google/gemini-4-neon", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 61.58, "ci95_acc": 1.62, "code_acc": 77.9, "prose_acc": 57.5, "domains": {"code": 77.9, "essays": 55.9, "news": 59.2, "papers": 54.7, "reference": 60.2}, "v1_auc": 0.8291, "v1_top1": 56.1, "x_dual": -2.0023, "x_dual_t1": -1.2756, "x_cloze": -0.9566, "x_v1": -1.3444, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7808, "dual_oai_est": 0.7808, "dual_oai_ci": [0.7683, 0.7934], "dual_oai_extrap": false, "cloze_oai": 0.7914, "cloze_oai_est": 0.7914, "cloze_oai_ci": [0.7727, 0.8106], "cloze_oai_extrap": false, "v1_oai": 0.7722, "v1_oai_est": 0.7722, "v1_oai_ci": [0.7524, 0.7924], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4843, "anpi_cloze_est": 0.5202, "template_bypass": false}, {"name": "GPT-6 Astra", "model_id": "openai/gpt-6-astra", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 62.32, "ci95_acc": 1.65, "code_acc": 77.5, "prose_acc": 58.5, "domains": {"code": 77.5, "essays": 56.6, "news": 58.1, "papers": 58.1, "reference": 61.3}, "v1_auc": 0.8169, "v1_top1": 52.8, "x_dual": -1.9609, "x_dual_t1": -1.1997, "x_cloze": -0.976, "x_v1": -1.2779, "oai_pub": 0.783, "oai_exact": true, "dual_oai": 0.783, "dual_oai_est": 0.7827, "dual_oai_ci": [0.7703, 0.7953], "dual_oai_extrap": false, "cloze_oai": 0.783, "cloze_oai_est": 0.7848, "cloze_oai_ci": [0.766, 0.8042], "cloze_oai_extrap": false, "v1_oai": 0.783, "v1_oai_est": 0.7823, "v1_oai_ci": [0.7629, 0.8023], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4877, "anpi_cloze_est": 0.5157, "template_bypass": false}, {"name": "Claude Opus 5.5", "model_id": "anthropic/claude-opus-5.5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 497, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": true, "acc_ci": 61.41, "ci95_acc": 1.61, "code_acc": 78.5, "prose_acc": 57.1, "domains": {"code": 78.5, "essays": 55.5, "news": 57.4, "papers": 56.9, "reference": 58.6}, "v1_auc": 0.818, "v1_top1": 53.0, "x_dual": -1.8853, "x_dual_t1": -1.1317, "x_cloze": -0.9521, "x_v1": -1.2838, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7863, "dual_oai_est": 0.7863, "dual_oai_ci": [0.7739, 0.7989], "dual_oai_extrap": false, "cloze_oai": 0.793, "cloze_oai_est": 0.793, "cloze_oai_ci": [0.7743, 0.8121], "cloze_oai_extrap": false, "v1_oai": 0.7814, "v1_oai_est": 0.7814, "v1_oai_ci": [0.7619, 0.8014], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4908, "anpi_cloze_est": 0.5212, "template_bypass": false}, {"name": "GPT-6.1 Sol", "model_id": "openai/gpt-6.1-sol", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 61.86, "ci95_acc": 1.65, "code_acc": 77.2, "prose_acc": 58.0, "domains": {"code": 77.2, "essays": 56.6, "news": 58.7, "papers": 56.5, "reference": 60.3}, "v1_auc": 0.8119, "v1_top1": 50.6, "x_dual": -1.8735, "x_dual_t1": -1.0698, "x_cloze": -0.9639, "x_v1": -1.2515, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7869, "dual_oai_est": 0.7869, "dual_oai_ci": [0.7745, 0.7994], "dual_oai_extrap": false, "cloze_oai": 0.7889, "cloze_oai_est": 0.7889, "cloze_oai_ci": [0.7702, 0.8082], "cloze_oai_extrap": false, "v1_oai": 0.7864, "v1_oai_est": 0.7864, "v1_oai_ci": [0.767, 0.8062], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4937, "anpi_cloze_est": 0.5185, "template_bypass": false}, {"name": "Claude Fable 5.1", "model_id": "anthropic/claude-fable-5.1", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 485, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": true, "acc_ci": 61.26, "ci95_acc": 1.65, "code_acc": 76.4, "prose_acc": 57.3, "domains": {"code": 76.4, "essays": 54.5, "news": 57.7, "papers": 56.4, "reference": 60.6}, "v1_auc": 0.808, "v1_top1": 52.7, "x_dual": -1.7837, "x_dual_t1": -1.1087, "x_cloze": -0.9482, "x_v1": -1.2311, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7911, "dual_oai_est": 0.7911, "dual_oai_ci": [0.7789, 0.8036], "dual_oai_extrap": false, "cloze_oai": 0.7943, "cloze_oai_est": 0.7943, "cloze_oai_ci": [0.7756, 0.8134], "cloze_oai_extrap": false, "v1_oai": 0.7895, "v1_oai_est": 0.7895, "v1_oai_ci": [0.7703, 0.8093], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4919, "anpi_cloze_est": 0.5221, "template_bypass": false}, {"name": "GPT-6.2 Sol", "model_id": "openai/gpt-6.2-sol", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 62.14, "ci95_acc": 1.66, "code_acc": 78.2, "prose_acc": 58.1, "domains": {"code": 78.2, "essays": 56.8, "news": 58.7, "papers": 57.2, "reference": 59.8}, "v1_auc": 0.7893, "v1_top1": 47.0, "x_dual": -1.7091, "x_dual_t1": -0.9394, "x_cloze": -0.9713, "x_v1": -1.137, "oai_pub": null, "oai_exact": false, "dual_oai": 0.7947, "dual_oai_est": 0.7947, "dual_oai_ci": [0.7825, 0.8072], "dual_oai_extrap": false, "cloze_oai": 0.7864, "cloze_oai_est": 0.7864, "cloze_oai_ci": [0.7676, 0.8057], "cloze_oai_extrap": false, "v1_oai": 0.8043, "v1_oai_est": 0.8043, "v1_oai_ci": [0.7852, 0.8238], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.4997, "anpi_cloze_est": 0.5168, "template_bypass": false}, {"name": "Claude Fable 5", "model_id": "anthropic/claude-fable-5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 493, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": true, "acc_ci": 59.61, "ci95_acc": 1.59, "code_acc": 74.4, "prose_acc": 55.8, "domains": {"code": 74.4, "essays": 54.8, "news": 56.7, "papers": 53.3, "reference": 58.6}, "v1_auc": 0.7929, "v1_top1": 47.2, "x_dual": -1.5081, "x_dual_t1": -0.7489, "x_cloze": -0.9067, "x_v1": -1.1547, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8044, "dual_oai_est": 0.8044, "dual_oai_ci": [0.7923, 0.8168], "dual_oai_extrap": false, "cloze_oai": 0.8087, "cloze_oai_est": 0.8087, "cloze_oai_ci": [0.7902, 0.8276], "cloze_oai_extrap": false, "v1_oai": 0.8015, "v1_oai_est": 0.8015, "v1_oai_ci": [0.7824, 0.821], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5086, "anpi_cloze_est": 0.5318, "template_bypass": false}, {"name": "Gemini 4 Hydrogen", "model_id": "google/gemini-4-hydrogen", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 60.0, "ci95_acc": 1.65, "code_acc": 75.6, "prose_acc": 56.1, "domains": {"code": 75.6, "essays": 54.5, "news": 57.2, "papers": 53.3, "reference": 59.4}, "v1_auc": 0.7769, "v1_top1": 45.7, "x_dual": -1.4132, "x_dual_t1": -0.7147, "x_cloze": -0.9163, "x_v1": -1.0773, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8091, "dual_oai_est": 0.8091, "dual_oai_ci": [0.7969, 0.8214], "dual_oai_extrap": false, "cloze_oai": 0.8053, "cloze_oai_est": 0.8053, "cloze_oai_ci": [0.7868, 0.8243], "cloze_oai_extrap": false, "v1_oai": 0.8138, "v1_oai_est": 0.8138, "v1_oai_ci": [0.7948, 0.8332], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5102, "anpi_cloze_est": 0.5296, "template_bypass": false}, {"name": "Gemini 3.1 Pro", "model_id": "google/gemini-3.1-pro-preview", "lab": "Google", "access": "closed", "provider": "openrouter_special", "n_ok": 494, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 57.73, "ci95_acc": 1.67, "code_acc": 68.8, "prose_acc": 54.8, "domains": {"code": 68.8, "essays": 54.9, "news": 57.0, "papers": 47.4, "reference": 60.1}, "v1_auc": 0.7904, "v1_top1": 46.2, "x_dual": -1.3248, "x_dual_t1": -0.5638, "x_cloze": -0.8612, "x_v1": -1.1424, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8134, "dual_oai_est": 0.8134, "dual_oai_ci": [0.8013, 0.8257], "dual_oai_extrap": false, "cloze_oai": 0.8247, "cloze_oai_est": 0.8247, "cloze_oai_ci": [0.8063, 0.8436], "cloze_oai_extrap": false, "v1_oai": 0.8034, "v1_oai_est": 0.8034, "v1_oai_ci": [0.7844, 0.8229], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5174, "anpi_cloze_est": 0.5427, "template_bypass": false}, {"name": "GPT-6.1 Terra", "model_id": "openai/gpt-6.1-terra", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 59.06, "ci95_acc": 1.61, "code_acc": 71.8, "prose_acc": 55.9, "domains": {"code": 71.8, "essays": 53.2, "news": 57.8, "papers": 53.8, "reference": 58.7}, "v1_auc": 0.7755, "v1_top1": 44.5, "x_dual": -1.3192, "x_dual_t1": -0.5937, "x_cloze": -0.8931, "x_v1": -1.0707, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8137, "dual_oai_est": 0.8137, "dual_oai_ci": [0.8016, 0.8259], "dual_oai_extrap": false, "cloze_oai": 0.8134, "cloze_oai_est": 0.8134, "cloze_oai_ci": [0.795, 0.8323], "cloze_oai_extrap": false, "v1_oai": 0.8148, "v1_oai_est": 0.8148, "v1_oai_ci": [0.7959, 0.8342], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.516, "anpi_cloze_est": 0.5351, "template_bypass": false}, {"name": "Claude Opus 5", "model_id": "anthropic/claude-opus-5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 57.58, "ci95_acc": 1.62, "code_acc": 71.2, "prose_acc": 54.2, "domains": {"code": 71.2, "essays": 51.0, "news": 55.0, "papers": 53.5, "reference": 57.2}, "v1_auc": 0.7697, "v1_top1": 43.1, "x_dual": -1.1471, "x_dual_t1": -0.4205, "x_cloze": -0.8576, "x_v1": -1.0435, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8222, "dual_oai_est": 0.8222, "dual_oai_ci": [0.8101, 0.8344], "dual_oai_extrap": false, "cloze_oai": 0.826, "cloze_oai_est": 0.826, "cloze_oai_ci": [0.8076, 0.8448], "cloze_oai_extrap": false, "v1_oai": 0.8192, "v1_oai_est": 0.8192, "v1_oai_ci": [0.8003, 0.8386], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5243, "anpi_cloze_est": 0.5436, "template_bypass": false}, {"name": "Claude Opus 4.5", "model_id": "anthropic/claude-opus-4.5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 56.7, "ci95_acc": 1.64, "code_acc": 69.6, "prose_acc": 53.5, "domains": {"code": 69.6, "essays": 50.9, "news": 55.7, "papers": 49.9, "reference": 57.4}, "v1_auc": 0.7591, "v1_top1": 42.1, "x_dual": -0.9925, "x_dual_t1": -0.3164, "x_cloze": -0.837, "x_v1": -0.9948, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8299, "dual_oai_est": 0.8299, "dual_oai_ci": [0.8178, 0.8421], "dual_oai_extrap": false, "cloze_oai": 0.8334, "cloze_oai_est": 0.8334, "cloze_oai_ci": [0.8149, 0.8522], "cloze_oai_extrap": false, "v1_oai": 0.8271, "v1_oai_est": 0.8271, "v1_oai_ci": [0.8082, 0.8465], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5294, "anpi_cloze_est": 0.5485, "template_bypass": false}, {"name": "Gemini 3.8 Flash", "model_id": "google/gemini-3.8-flash", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 54.48, "ci95_acc": 1.68, "code_acc": 67.2, "prose_acc": 51.3, "domains": {"code": 67.2, "essays": 48.5, "news": 52.8, "papers": 46.8, "reference": 57.1}, "v1_auc": 0.7811, "v1_top1": 45.3, "x_dual": -0.9849, "x_dual_t1": -0.293, "x_cloze": -0.787, "x_v1": -1.0973, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8303, "dual_oai_est": 0.8303, "dual_oai_ci": [0.8182, 0.8425], "dual_oai_extrap": false, "cloze_oai": 0.8515, "cloze_oai_est": 0.8515, "cloze_oai_ci": [0.8328, 0.8706], "cloze_oai_extrap": false, "v1_oai": 0.8106, "v1_oai_est": 0.8106, "v1_oai_ci": [0.7916, 0.83], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5306, "anpi_cloze_est": 0.5608, "template_bypass": false}, {"name": "Claude Opus 4.6", "model_id": "anthropic/claude-opus-4.6", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 56.04, "ci95_acc": 1.65, "code_acc": 68.7, "prose_acc": 52.9, "domains": {"code": 68.7, "essays": 49.3, "news": 54.3, "papers": 50.5, "reference": 57.4}, "v1_auc": 0.7646, "v1_top1": 41.0, "x_dual": -0.9804, "x_dual_t1": -0.22, "x_cloze": -0.8219, "x_v1": -1.0199, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8305, "dual_oai_est": 0.8305, "dual_oai_ci": [0.8184, 0.8428], "dual_oai_extrap": false, "cloze_oai": 0.8388, "cloze_oai_est": 0.8388, "cloze_oai_ci": [0.8203, 0.8577], "cloze_oai_extrap": false, "v1_oai": 0.823, "v1_oai_est": 0.823, "v1_oai_ci": [0.8041, 0.8424], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5342, "anpi_cloze_est": 0.5522, "template_bypass": false}, {"name": "GPT-6 Sol", "model_id": "openai/gpt-6-sol", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 57.88, "ci95_acc": 1.6, "code_acc": 69.8, "prose_acc": 54.9, "domains": {"code": 69.8, "essays": 53.3, "news": 56.1, "papers": 53.3, "reference": 56.9}, "v1_auc": 0.7432, "v1_top1": 39.5, "x_dual": -0.973, "x_dual_t1": -0.2903, "x_cloze": -0.8646, "x_v1": -0.9238, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8309, "dual_oai_est": 0.8309, "dual_oai_ci": [0.8188, 0.8431], "dual_oai_extrap": false, "cloze_oai": 0.8235, "cloze_oai_est": 0.8235, "cloze_oai_ci": [0.8051, 0.8423], "cloze_oai_extrap": false, "v1_oai": 0.8387, "v1_oai_est": 0.8387, "v1_oai_ci": [0.8197, 0.8581], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5307, "anpi_cloze_est": 0.5418, "template_bypass": false}, {"name": "Gemini 3.7 Flash", "model_id": "google/gemini-3.7-flash", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 499, "n_total": 500, "n_pos_rtok": 1, "asl3_blocked": false, "acc_ci": 54.99, "ci95_acc": 1.69, "code_acc": 68.1, "prose_acc": 51.7, "domains": {"code": 68.1, "essays": 48.2, "news": 52.9, "papers": 47.6, "reference": 58.1}, "v1_auc": 0.7728, "v1_top1": 47.0, "x_dual": -0.9595, "x_dual_t1": -0.4017, "x_cloze": -0.7983, "x_v1": -1.058, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8315, "dual_oai_est": 0.8315, "dual_oai_ci": [0.8194, 0.8438], "dual_oai_extrap": false, "cloze_oai": 0.8474, "cloze_oai_est": 0.8474, "cloze_oai_ci": [0.8288, 0.8664], "cloze_oai_extrap": false, "v1_oai": 0.8169, "v1_oai_est": 0.8169, "v1_oai_ci": [0.7979, 0.8363], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5252, "anpi_cloze_est": 0.558, "template_bypass": false}, {"name": "GPT-5.6 Sol", "model_id": "openai/gpt-5.6-sol", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 57.9, "ci95_acc": 1.54, "code_acc": 66.9, "prose_acc": 55.6, "domains": {"code": 66.9, "essays": 53.5, "news": 55.7, "papers": 53.4, "reference": 60.0}, "v1_auc": 0.7397, "v1_top1": 37.1, "x_dual": -0.9492, "x_dual_t1": -0.1865, "x_cloze": -0.8651, "x_v1": -0.9085, "oai_pub": 0.828, "oai_exact": true, "dual_oai": 0.828, "dual_oai_est": 0.8321, "dual_oai_ci": [0.8199, 0.8443], "dual_oai_extrap": false, "cloze_oai": 0.828, "cloze_oai_est": 0.8233, "cloze_oai_ci": [0.8049, 0.8422], "cloze_oai_extrap": false, "v1_oai": 0.828, "v1_oai_est": 0.8412, "v1_oai_ci": [0.8222, 0.8607], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5358, "anpi_cloze_est": 0.5417, "template_bypass": false}, {"name": "Claude Opus 4.7", "model_id": "anthropic/claude-opus-4.7", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 55.76, "ci95_acc": 1.58, "code_acc": 68.3, "prose_acc": 52.6, "domains": {"code": 68.3, "essays": 50.1, "news": 53.9, "papers": 51.3, "reference": 55.2}, "v1_auc": 0.7594, "v1_top1": 40.6, "x_dual": -0.9181, "x_dual_t1": -0.1821, "x_cloze": -0.8155, "x_v1": -0.9961, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8336, "dual_oai_est": 0.8336, "dual_oai_ci": [0.8215, 0.8459], "dual_oai_extrap": false, "cloze_oai": 0.8411, "cloze_oai_est": 0.8411, "cloze_oai_ci": [0.8226, 0.8601], "cloze_oai_extrap": false, "v1_oai": 0.8269, "v1_oai_est": 0.8269, "v1_oai_ci": [0.8079, 0.8462], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.536, "anpi_cloze_est": 0.5538, "template_bypass": false}, {"name": "Claude Opus 4.1", "model_id": "anthropic/claude-opus-4.1", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 54.56, "ci95_acc": 1.55, "code_acc": 64.1, "prose_acc": 52.2, "domains": {"code": 64.1, "essays": 52.3, "news": 55.1, "papers": 45.3, "reference": 56.0}, "v1_auc": 0.7583, "v1_top1": 39.8, "x_dual": -0.8142, "x_dual_t1": -0.0666, "x_cloze": -0.7888, "x_v1": -0.9911, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8389, "dual_oai_est": 0.8389, "dual_oai_ci": [0.8267, 0.8512], "dual_oai_extrap": false, "cloze_oai": 0.8509, "cloze_oai_est": 0.8509, "cloze_oai_ci": [0.8322, 0.87], "cloze_oai_extrap": false, "v1_oai": 0.8277, "v1_oai_est": 0.8277, "v1_oai_ci": [0.8088, 0.8471], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5418, "anpi_cloze_est": 0.5604, "template_bypass": false}, {"name": "Kimi K3.1 Pro", "model_id": "moonshotai/kimi-k3.1-pro", "lab": "Moonshot", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 54.4, "ci95_acc": 1.61, "code_acc": 62.9, "prose_acc": 52.3, "domains": {"code": 62.9, "essays": 50.5, "news": 53.3, "papers": 49.3, "reference": 56.0}, "v1_auc": 0.752, "v1_top1": 39.9, "x_dual": -0.7544, "x_dual_t1": -0.0604, "x_cloze": -0.7853, "x_v1": -0.9628, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8419, "dual_oai_est": 0.8419, "dual_oai_ci": [0.8297, 0.8542], "dual_oai_extrap": false, "cloze_oai": 0.8522, "cloze_oai_est": 0.8522, "cloze_oai_ci": [0.8335, 0.8713], "cloze_oai_extrap": false, "v1_oai": 0.8323, "v1_oai_est": 0.8323, "v1_oai_ci": [0.8134, 0.8517], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.5332, "is_elie": true, "elie_bpb": 0.484, "anpi_dual_est": 0.5421, "anpi_cloze_est": 0.5613, "template_bypass": false}, {"name": "Claude Sonnet 5.5", "model_id": "anthropic/claude-sonnet-5.5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 54.9, "ci95_acc": 1.65, "code_acc": 72.0, "prose_acc": 50.6, "domains": {"code": 72.0, "essays": 46.1, "news": 51.5, "papers": 52.5, "reference": 52.4}, "v1_auc": 0.7441, "v1_top1": 38.5, "x_dual": -0.7354, "x_dual_t1": -0.0311, "x_cloze": -0.7963, "x_v1": -0.9278, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8429, "dual_oai_est": 0.8429, "dual_oai_ci": [0.8307, 0.8552], "dual_oai_extrap": false, "cloze_oai": 0.8481, "cloze_oai_est": 0.8481, "cloze_oai_ci": [0.8295, 0.8672], "cloze_oai_extrap": false, "v1_oai": 0.8381, "v1_oai_est": 0.8381, "v1_oai_ci": [0.8191, 0.8575], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5436, "anpi_cloze_est": 0.5585, "template_bypass": false}, {"name": "Claude Opus 4.8", "model_id": "anthropic/claude-opus-4.8", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 499, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 54.49, "ci95_acc": 1.6, "code_acc": 67.6, "prose_acc": 51.2, "domains": {"code": 67.6, "essays": 47.5, "news": 52.2, "papers": 50.7, "reference": 54.4}, "v1_auc": 0.7478, "v1_top1": 40.6, "x_dual": -0.7302, "x_dual_t1": -0.0936, "x_cloze": -0.7872, "x_v1": -0.9441, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8431, "dual_oai_est": 0.8431, "dual_oai_ci": [0.831, 0.8555], "dual_oai_extrap": false, "cloze_oai": 0.8515, "cloze_oai_est": 0.8515, "cloze_oai_ci": [0.8328, 0.8706], "cloze_oai_extrap": false, "v1_oai": 0.8354, "v1_oai_est": 0.8354, "v1_oai_ci": [0.8164, 0.8548], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5405, "anpi_cloze_est": 0.5608, "template_bypass": false}, {"name": "GPT-5.5", "model_id": "openai/gpt-5.5", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 55.68, "ci95_acc": 1.52, "code_acc": 63.6, "prose_acc": 53.7, "domains": {"code": 63.6, "essays": 52.9, "news": 54.1, "papers": 51.3, "reference": 56.5}, "v1_auc": 0.7323, "v1_top1": 34.6, "x_dual": -0.7123, "x_dual_t1": 0.0865, "x_cloze": -0.8137, "x_v1": -0.8765, "oai_pub": 0.848, "oai_exact": true, "dual_oai": 0.848, "dual_oai_est": 0.844, "dual_oai_ci": [0.8319, 0.8564], "dual_oai_extrap": false, "cloze_oai": 0.848, "cloze_oai_est": 0.8418, "cloze_oai_ci": [0.8232, 0.8607], "cloze_oai_extrap": false, "v1_oai": 0.848, "v1_oai_est": 0.8465, "v1_oai_ci": [0.8274, 0.8661], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5496, "anpi_cloze_est": 0.5542, "template_bypass": false}, {"name": "Gemini 3 Flash", "model_id": "google/gemini-3-flash-preview", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 54.84, "ci95_acc": 1.6, "code_acc": 63.4, "prose_acc": 52.7, "domains": {"code": 63.4, "essays": 51.0, "news": 54.4, "papers": 47.0, "reference": 58.4}, "v1_auc": 0.7405, "v1_top1": 37.6, "x_dual": -0.7044, "x_dual_t1": 0.0099, "x_cloze": -0.795, "x_v1": -0.912, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8444, "dual_oai_est": 0.8444, "dual_oai_ci": [0.8323, 0.8568], "dual_oai_extrap": false, "cloze_oai": 0.8486, "cloze_oai_est": 0.8486, "cloze_oai_ci": [0.83, 0.8677], "cloze_oai_extrap": false, "v1_oai": 0.8407, "v1_oai_est": 0.8407, "v1_oai_ci": [0.8216, 0.8601], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5457, "anpi_cloze_est": 0.5589, "template_bypass": false}, {"name": "Gemini 3.5 Flash", "model_id": "google/gemini-3.5-flash", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 53.76, "ci95_acc": 1.58, "code_acc": 62.6, "prose_acc": 51.5, "domains": {"code": 62.6, "essays": 50.0, "news": 54.5, "papers": 44.1, "reference": 57.6}, "v1_auc": 0.743, "v1_top1": 39.6, "x_dual": -0.6382, "x_dual_t1": -0.003, "x_cloze": -0.7713, "x_v1": -0.9229, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8478, "dual_oai_est": 0.8478, "dual_oai_ci": [0.8356, 0.8602], "dual_oai_extrap": false, "cloze_oai": 0.8573, "cloze_oai_est": 0.8573, "cloze_oai_ci": [0.8385, 0.8765], "cloze_oai_extrap": false, "v1_oai": 0.8389, "v1_oai_est": 0.8389, "v1_oai_ci": [0.8198, 0.8583], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.545, "anpi_cloze_est": 0.5647, "template_bypass": false}, {"name": "Claude Sonnet 4.5", "model_id": "anthropic/claude-sonnet-4.5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 499, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 53.71, "ci95_acc": 1.61, "code_acc": 63.0, "prose_acc": 51.4, "domains": {"code": 63.0, "essays": 48.7, "news": 54.1, "papers": 46.0, "reference": 56.7}, "v1_auc": 0.7401, "v1_top1": 35.7, "x_dual": -0.613, "x_dual_t1": 0.1736, "x_cloze": -0.7702, "x_v1": -0.9103, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8491, "dual_oai_est": 0.8491, "dual_oai_ci": [0.8369, 0.8615], "dual_oai_extrap": false, "cloze_oai": 0.8577, "cloze_oai_est": 0.8577, "cloze_oai_ci": [0.8389, 0.877], "cloze_oai_extrap": false, "v1_oai": 0.8409, "v1_oai_est": 0.8409, "v1_oai_ci": [0.8219, 0.8604], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.554, "anpi_cloze_est": 0.565, "template_bypass": false}, {"name": "Kimi K3", "model_id": "moonshotai/kimi-k3", "lab": "Moonshot", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 53.16, "ci95_acc": 1.6, "code_acc": 61.6, "prose_acc": 51.0, "domains": {"code": 61.6, "essays": 50.0, "news": 51.9, "papers": 47.3, "reference": 55.0}, "v1_auc": 0.7311, "v1_top1": 37.2, "x_dual": -0.5062, "x_dual_t1": 0.1425, "x_cloze": -0.7584, "x_v1": -0.8714, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8546, "dual_oai_est": 0.8546, "dual_oai_ci": [0.8423, 0.8671], "dual_oai_extrap": false, "cloze_oai": 0.8621, "cloze_oai_est": 0.8621, "cloze_oai_ci": [0.8432, 0.8815], "cloze_oai_extrap": false, "v1_oai": 0.8474, "v1_oai_est": 0.8474, "v1_oai_ci": [0.8283, 0.867], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.4873, "anpi_dual_est": 0.5524, "anpi_cloze_est": 0.568, "template_bypass": false}, {"name": "Gemini 3.6 Flash", "model_id": "google/gemini-3.6-flash", "lab": "Google", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 51.4, "ci95_acc": 1.59, "code_acc": 61.6, "prose_acc": 48.9, "domains": {"code": 61.6, "essays": 45.5, "news": 50.9, "papers": 43.3, "reference": 55.7}, "v1_auc": 0.7471, "v1_top1": 41.7, "x_dual": -0.4905, "x_dual_t1": 0.0624, "x_cloze": -0.7215, "x_v1": -0.941, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8554, "dual_oai_est": 0.8554, "dual_oai_ci": [0.8431, 0.8679], "dual_oai_extrap": false, "cloze_oai": 0.8759, "cloze_oai_est": 0.8759, "cloze_oai_ci": [0.8566, 0.8957], "cloze_oai_extrap": false, "v1_oai": 0.8359, "v1_oai_est": 0.8359, "v1_oai_ci": [0.8169, 0.8553], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5483, "anpi_cloze_est": 0.5774, "template_bypass": false}, {"name": "Gemini 2.5 Pro", "model_id": "google/gemini-2.5-pro", "lab": "Google", "access": "closed", "provider": "openrouter_special", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 52.76, "ci95_acc": 1.63, "code_acc": 59.4, "prose_acc": 51.1, "domains": {"code": 59.4, "essays": 50.1, "news": 55.4, "papers": 43.2, "reference": 55.7}, "v1_auc": 0.7293, "v1_top1": 36.1, "x_dual": -0.463, "x_dual_t1": 0.22, "x_cloze": -0.7499, "x_v1": -0.8637, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8568, "dual_oai_est": 0.8568, "dual_oai_ci": [0.8445, 0.8694], "dual_oai_extrap": false, "cloze_oai": 0.8653, "cloze_oai_est": 0.8653, "cloze_oai_ci": [0.8462, 0.8847], "cloze_oai_extrap": false, "v1_oai": 0.8487, "v1_oai_est": 0.8487, "v1_oai_ci": [0.8295, 0.8683], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5564, "anpi_cloze_est": 0.5701, "template_bypass": false}, {"name": "Qwen4 Max", "model_id": "qwen/qwen4-max", "lab": "Qwen", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 52.36, "ci95_acc": 1.56, "code_acc": 63.8, "prose_acc": 49.5, "domains": {"code": 63.8, "essays": 46.0, "news": 50.6, "papers": 48.7, "reference": 52.7}, "v1_auc": 0.7266, "v1_top1": 34.9, "x_dual": -0.4137, "x_dual_t1": 0.2978, "x_cloze": -0.7415, "x_v1": -0.8522, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8594, "dual_oai_est": 0.8594, "dual_oai_ci": [0.847, 0.872], "dual_oai_extrap": false, "cloze_oai": 0.8684, "cloze_oai_est": 0.8684, "cloze_oai_ci": [0.8493, 0.888], "cloze_oai_extrap": false, "v1_oai": 0.8506, "v1_oai_est": 0.8506, "v1_oai_ci": [0.8314, 0.8702], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5604, "anpi_cloze_est": 0.5723, "template_bypass": false}, {"name": "Claude Sonnet 4.6", "model_id": "anthropic/claude-sonnet-4.6", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 50.96, "ci95_acc": 1.59, "code_acc": 61.8, "prose_acc": 48.2, "domains": {"code": 61.8, "essays": 46.5, "news": 50.0, "papers": 43.3, "reference": 53.2}, "v1_auc": 0.7269, "v1_top1": 34.2, "x_dual": -0.3124, "x_dual_t1": 0.4218, "x_cloze": -0.7125, "x_v1": -0.8534, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8647, "dual_oai_est": 0.8647, "dual_oai_ci": [0.8522, 0.8773], "dual_oai_extrap": false, "cloze_oai": 0.8793, "cloze_oai_est": 0.8793, "cloze_oai_ci": [0.8599, 0.8993], "cloze_oai_extrap": false, "v1_oai": 0.8504, "v1_oai_est": 0.8504, "v1_oai_ci": [0.8312, 0.87], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5669, "anpi_cloze_est": 0.5797, "template_bypass": false}, {"name": "Tencent Hy4", "model_id": "tencent/hy4", "lab": "Tencent", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 52.82, "ci95_acc": 1.55, "code_acc": 62.3, "prose_acc": 50.4, "domains": {"code": 62.3, "essays": 47.4, "news": 51.5, "papers": 49.7, "reference": 53.2}, "v1_auc": 0.7068, "v1_top1": 32.9, "x_dual": -0.3105, "x_dual_t1": 0.3586, "x_cloze": -0.7512, "x_v1": -0.7694, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8648, "dual_oai_est": 0.8648, "dual_oai_ci": [0.8523, 0.8774], "dual_oai_extrap": false, "cloze_oai": 0.8648, "cloze_oai_est": 0.8648, "cloze_oai_ci": [0.8458, 0.8842], "cloze_oai_extrap": false, "v1_oai": 0.8646, "v1_oai_est": 0.8646, "v1_oai_ci": [0.845, 0.8845], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5636, "anpi_cloze_est": 0.5698, "template_bypass": false}, {"name": "GPT-5.6 Terra", "model_id": "openai/gpt-5.6-terra", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 51.42, "ci95_acc": 1.56, "code_acc": 58.5, "prose_acc": 49.6, "domains": {"code": 58.5, "essays": 47.3, "news": 49.9, "papers": 48.2, "reference": 53.2}, "v1_auc": 0.6906, "v1_top1": 28.1, "x_dual": -0.0964, "x_dual_t1": 0.6796, "x_cloze": -0.722, "x_v1": -0.7036, "oai_pub": null, "oai_exact": false, "dual_oai": 0.876, "dual_oai_est": 0.876, "dual_oai_ci": [0.8633, 0.8889], "dual_oai_extrap": false, "cloze_oai": 0.8758, "cloze_oai_est": 0.8758, "cloze_oai_ci": [0.8564, 0.8956], "cloze_oai_extrap": false, "v1_oai": 0.8758, "v1_oai_est": 0.8758, "v1_oai_ci": [0.8559, 0.8961], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5807, "anpi_cloze_est": 0.5772, "template_bypass": false}, {"name": "Claude Sonnet 5", "model_id": "anthropic/claude-sonnet-5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 499, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 50.78, "ci95_acc": 1.52, "code_acc": 61.9, "prose_acc": 48.0, "domains": {"code": 61.9, "essays": 43.9, "news": 50.0, "papers": 46.7, "reference": 51.4}, "v1_auc": 0.6957, "v1_top1": 31.4, "x_dual": -0.084, "x_dual_t1": 0.5586, "x_cloze": -0.7089, "x_v1": -0.7242, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8767, "dual_oai_est": 0.8767, "dual_oai_ci": [0.864, 0.8896], "dual_oai_extrap": false, "cloze_oai": 0.8807, "cloze_oai_est": 0.8807, "cloze_oai_ci": [0.8612, 0.9007], "cloze_oai_extrap": false, "v1_oai": 0.8723, "v1_oai_est": 0.8723, "v1_oai_ci": [0.8525, 0.8925], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5742, "anpi_cloze_est": 0.5806, "template_bypass": false}, {"name": "GPT-5.3 Codex", "model_id": "openai/gpt-5.3-codex", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 51.24, "ci95_acc": 1.53, "code_acc": 58.3, "prose_acc": 49.5, "domains": {"code": 58.3, "essays": 47.9, "news": 50.2, "papers": 46.6, "reference": 53.2}, "v1_auc": 0.6893, "v1_top1": 27.4, "x_dual": -0.0745, "x_dual_t1": 0.7275, "x_cloze": -0.7183, "x_v1": -0.6984, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8772, "dual_oai_est": 0.8772, "dual_oai_ci": [0.8645, 0.8901], "dual_oai_extrap": false, "cloze_oai": 0.8772, "cloze_oai_est": 0.8772, "cloze_oai_ci": [0.8578, 0.897], "cloze_oai_extrap": false, "v1_oai": 0.8767, "v1_oai_est": 0.8767, "v1_oai_ci": [0.8568, 0.8971], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5832, "anpi_cloze_est": 0.5782, "template_bypass": false}, {"name": "GPT-5.4", "model_id": "openai/gpt-5.4", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 51.24, "ci95_acc": 1.58, "code_acc": 59.1, "prose_acc": 49.3, "domains": {"code": 59.1, "essays": 48.1, "news": 50.5, "papers": 47.7, "reference": 50.8}, "v1_auc": 0.6857, "v1_top1": 27.6, "x_dual": -0.0505, "x_dual_t1": 0.717, "x_cloze": -0.7183, "x_v1": -0.6841, "oai_pub": 0.871, "oai_exact": true, "dual_oai": 0.871, "dual_oai_est": 0.8785, "dual_oai_ci": [0.8657, 0.8914], "dual_oai_extrap": false, "cloze_oai": 0.871, "cloze_oai_est": 0.8772, "cloze_oai_ci": [0.8578, 0.897], "cloze_oai_extrap": false, "v1_oai": 0.871, "v1_oai_est": 0.8792, "v1_oai_ci": [0.8592, 0.8997], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5827, "anpi_cloze_est": 0.5782, "template_bypass": false}, {"name": "Kimi K2.6", "model_id": "moonshotai/kimi-k2.6", "lab": "Moonshot", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 50.86, "ci95_acc": 1.58, "code_acc": 59.7, "prose_acc": 48.6, "domains": {"code": 59.7, "essays": 47.3, "news": 50.0, "papers": 44.1, "reference": 53.2}, "v1_auc": 0.6785, "v1_top1": 27.6, "x_dual": 0.0248, "x_dual_t1": 0.7412, "x_cloze": -0.7105, "x_v1": -0.6555, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8825, "dual_oai_est": 0.8825, "dual_oai_ci": [0.8696, 0.8955], "dual_oai_extrap": false, "cloze_oai": 0.8801, "cloze_oai_est": 0.8801, "cloze_oai_ci": [0.8606, 0.9001], "cloze_oai_extrap": false, "v1_oai": 0.8841, "v1_oai_est": 0.8841, "v1_oai_ci": [0.8639, 0.9048], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.589, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.584, "anpi_cloze_est": 0.5802, "template_bypass": false}, {"name": "GPT-5.2", "model_id": "openai/gpt-5.2", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 48.62, "ci95_acc": 1.55, "code_acc": 56.0, "prose_acc": 46.8, "domains": {"code": 56.0, "essays": 43.5, "news": 48.9, "papers": 42.9, "reference": 51.8}, "v1_auc": 0.6827, "v1_top1": 27.4, "x_dual": 0.1563, "x_dual_t1": 0.891, "x_cloze": -0.6659, "x_v1": -0.6721, "oai_pub": 0.888, "oai_exact": true, "dual_oai": 0.888, "dual_oai_est": 0.8895, "dual_oai_ci": [0.8764, 0.9028], "dual_oai_extrap": false, "cloze_oai": 0.888, "cloze_oai_est": 0.8972, "cloze_oai_ci": [0.8769, 0.918], "cloze_oai_extrap": false, "v1_oai": 0.888, "v1_oai_est": 0.8812, "v1_oai_ci": [0.8612, 0.9018], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5922, "anpi_cloze_est": 0.5918, "template_bypass": false}, {"name": "GPT-5", "model_id": "openai/gpt-5", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 48.52, "ci95_acc": 1.54, "code_acc": 52.6, "prose_acc": 47.5, "domains": {"code": 52.6, "essays": 45.2, "news": 50.0, "papers": 42.9, "reference": 51.9}, "v1_auc": 0.6803, "v1_top1": 28.7, "x_dual": 0.1791, "x_dual_t1": 0.8298, "x_cloze": -0.664, "x_v1": -0.6626, "oai_pub": 0.893, "oai_exact": true, "dual_oai": 0.893, "dual_oai_est": 0.8907, "dual_oai_ci": [0.8776, 0.904], "dual_oai_extrap": false, "cloze_oai": 0.893, "cloze_oai_est": 0.898, "cloze_oai_ci": [0.8776, 0.9187], "cloze_oai_extrap": false, "v1_oai": 0.893, "v1_oai_est": 0.8829, "v1_oai_ci": [0.8627, 0.9035], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5888, "anpi_cloze_est": 0.5923, "template_bypass": false}, {"name": "GPT-4.1", "model_id": "openai/gpt-4.1", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 50.04, "ci95_acc": 1.55, "code_acc": 51.9, "prose_acc": 49.6, "domains": {"code": 51.9, "essays": 48.6, "news": 51.8, "papers": 44.6, "reference": 53.3}, "v1_auc": 0.6626, "v1_top1": 26.2, "x_dual": 0.1874, "x_dual_t1": 0.8616, "x_cloze": -0.6939, "x_v1": -0.5934, "oai_pub": 0.902, "oai_exact": true, "dual_oai": 0.902, "dual_oai_est": 0.8912, "dual_oai_ci": [0.8781, 0.9045], "dual_oai_extrap": false, "cloze_oai": 0.902, "cloze_oai_est": 0.8864, "cloze_oai_ci": [0.8666, 0.9066], "cloze_oai_extrap": false, "v1_oai": 0.902, "v1_oai_est": 0.895, "v1_oai_ci": [0.8743, 0.9162], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5905, "anpi_cloze_est": 0.5845, "template_bypass": false}, {"name": "DeepSeek V4 Pro Base", "model_id": "deepseek/deepseek-v4-pro", "lab": "DeepSeek", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 50.92, "ci95_acc": 1.53, "code_acc": 55.1, "prose_acc": 49.9, "domains": {"code": 55.1, "essays": 47.8, "news": 53.8, "papers": 43.8, "reference": 54.1}, "v1_auc": 0.6485, "v1_top1": 25.5, "x_dual": 0.2142, "x_dual_t1": 0.8442, "x_cloze": -0.7117, "x_v1": -0.5392, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8926, "dual_oai_est": 0.8926, "dual_oai_ci": [0.8795, 0.906], "dual_oai_extrap": false, "cloze_oai": 0.8797, "cloze_oai_est": 0.8797, "cloze_oai_ci": [0.8602, 0.8996], "cloze_oai_extrap": false, "v1_oai": 0.9046, "v1_oai_est": 0.9046, "v1_oai_ci": [0.8834, 0.9263], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.5133, "anpi_dual_est": 0.5896, "anpi_cloze_est": 0.5799, "template_bypass": false}, {"name": "Inkling 2 Small", "model_id": "thinkingmachines/inkling-2-small", "lab": "Thinking Machines", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 49.36, "ci95_acc": 1.49, "code_acc": 57.4, "prose_acc": 47.3, "domains": {"code": 57.4, "essays": 43.5, "news": 49.7, "papers": 45.4, "reference": 50.8}, "v1_auc": 0.6596, "v1_top1": 26.0, "x_dual": 0.255, "x_dual_t1": 0.9147, "x_cloze": -0.6804, "x_v1": -0.5818, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8948, "dual_oai_est": 0.8948, "dual_oai_ci": [0.8816, 0.9083], "dual_oai_extrap": false, "cloze_oai": 0.8916, "cloze_oai_est": 0.8916, "cloze_oai_ci": [0.8716, 0.9121], "cloze_oai_extrap": false, "v1_oai": 0.897, "v1_oai_est": 0.897, "v1_oai_ci": [0.8762, 0.9183], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.5667, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5935, "anpi_cloze_est": 0.588, "template_bypass": true}, {"name": "GLM-5.1", "model_id": "z-ai/glm-5.1", "lab": "Zhipu", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 47.92, "ci95_acc": 1.55, "code_acc": 54.2, "prose_acc": 46.4, "domains": {"code": 54.2, "essays": 46.6, "news": 48.1, "papers": 41.5, "reference": 49.2}, "v1_auc": 0.6752, "v1_top1": 27.0, "x_dual": 0.254, "x_dual_t1": 0.9494, "x_cloze": -0.6524, "x_v1": -0.6425, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8948, "dual_oai_est": 0.8948, "dual_oai_ci": [0.8816, 0.9082], "dual_oai_extrap": false, "cloze_oai": 0.9025, "cloze_oai_est": 0.9025, "cloze_oai_ci": [0.8819, 0.9235], "cloze_oai_extrap": false, "v1_oai": 0.8864, "v1_oai_est": 0.8864, "v1_oai_ci": [0.8661, 0.9072], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5954, "anpi_cloze_est": 0.5953, "template_bypass": false}, {"name": "GPT-5.1", "model_id": "openai/gpt-5.1", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 48.42, "ci95_acc": 1.57, "code_acc": 51.1, "prose_acc": 47.8, "domains": {"code": 51.1, "essays": 45.1, "news": 49.6, "papers": 43.3, "reference": 53.0}, "v1_auc": 0.6697, "v1_top1": 29.4, "x_dual": 0.2554, "x_dual_t1": 0.8004, "x_cloze": -0.662, "x_v1": -0.621, "oai_pub": 0.893, "oai_exact": true, "dual_oai": 0.893, "dual_oai_est": 0.8949, "dual_oai_ci": [0.8816, 0.9083], "dual_oai_extrap": false, "cloze_oai": 0.893, "cloze_oai_est": 0.8987, "cloze_oai_ci": [0.8784, 0.9195], "cloze_oai_extrap": false, "v1_oai": 0.893, "v1_oai_est": 0.8902, "v1_oai_ci": [0.8697, 0.9111], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5872, "anpi_cloze_est": 0.5928, "template_bypass": false}, {"name": "GLM-5.3", "model_id": "z-ai/glm-5.3", "lab": "Zhipu", "access": "open", "provider": "tinker", "n_ok": 499, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 48.16, "ci95_acc": 1.58, "code_acc": 54.4, "prose_acc": 46.6, "domains": {"code": 54.4, "essays": 45.9, "news": 46.9, "papers": 42.4, "reference": 51.2}, "v1_auc": 0.6622, "v1_top1": 25.7, "x_dual": 0.3222, "x_dual_t1": 1.0046, "x_cloze": -0.6569, "x_v1": -0.5918, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8985, "dual_oai_est": 0.8985, "dual_oai_ci": [0.8851, 0.912], "dual_oai_extrap": false, "cloze_oai": 0.9007, "cloze_oai_est": 0.9007, "cloze_oai_ci": [0.8802, 0.9216], "cloze_oai_extrap": false, "v1_oai": 0.8953, "v1_oai_est": 0.8953, "v1_oai_ci": [0.8745, 0.9165], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.6078, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5984, "anpi_cloze_est": 0.5941, "template_bypass": false}, {"name": "Qwen3.7 Max", "model_id": "qwen/qwen3.7-max", "lab": "Qwen", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 46.32, "ci95_acc": 1.57, "code_acc": 52.9, "prose_acc": 44.7, "domains": {"code": 52.9, "essays": 40.5, "news": 45.5, "papers": 41.6, "reference": 51.1}, "v1_auc": 0.6783, "v1_top1": 29.4, "x_dual": 0.3417, "x_dual_t1": 0.9299, "x_cloze": -0.6221, "x_v1": -0.6547, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8995, "dual_oai_est": 0.8995, "dual_oai_ci": [0.8862, 0.9131], "dual_oai_extrap": false, "cloze_oai": 0.9143, "cloze_oai_est": 0.9143, "cloze_oai_ci": [0.8931, 0.936], "cloze_oai_extrap": false, "v1_oai": 0.8843, "v1_oai_est": 0.8843, "v1_oai_ci": [0.864, 0.905], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5943, "anpi_cloze_est": 0.6034, "template_bypass": false}, {"name": "MiMo-V2.6-Pro", "model_id": "xiaomi/mimo-v2.6-pro", "lab": "Xiaomi", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 46.18, "ci95_acc": 1.55, "code_acc": 55.4, "prose_acc": 43.9, "domains": {"code": 55.4, "essays": 41.9, "news": 44.8, "papers": 39.5, "reference": 49.3}, "v1_auc": 0.6792, "v1_top1": 28.0, "x_dual": 0.3451, "x_dual_t1": 1.0041, "x_cloze": -0.6195, "x_v1": -0.6583, "oai_pub": null, "oai_exact": false, "dual_oai": 0.8997, "dual_oai_est": 0.8997, "dual_oai_ci": [0.8863, 0.9133], "dual_oai_extrap": false, "cloze_oai": 0.9154, "cloze_oai_est": 0.9154, "cloze_oai_ci": [0.8941, 0.9371], "cloze_oai_extrap": false, "v1_oai": 0.8836, "v1_oai_est": 0.8836, "v1_oai_ci": [0.8635, 0.9043], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.5984, "anpi_cloze_est": 0.6041, "template_bypass": false}, {"name": "GPT-6 Luna", "model_id": "openai/gpt-6-luna", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 47.74, "ci95_acc": 1.57, "code_acc": 55.1, "prose_acc": 45.9, "domains": {"code": 55.1, "essays": 41.1, "news": 47.3, "papers": 44.4, "reference": 50.8}, "v1_auc": 0.6512, "v1_top1": 24.9, "x_dual": 0.4213, "x_dual_t1": 1.0676, "x_cloze": -0.6489, "x_v1": -0.5495, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9039, "dual_oai_est": 0.9039, "dual_oai_ci": [0.8903, 0.9176], "dual_oai_extrap": false, "cloze_oai": 0.9038, "cloze_oai_est": 0.9038, "cloze_oai_ci": [0.8832, 0.9249], "cloze_oai_extrap": false, "v1_oai": 0.9027, "v1_oai_est": 0.9027, "v1_oai_ci": [0.8816, 0.9244], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6019, "anpi_cloze_est": 0.5962, "template_bypass": false}, {"name": "Nemotron 3 Ultra Base", "model_id": "nvidia/nemotron-3-ultra-550b-a55b", "lab": "NVIDIA", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 47.3, "ci95_acc": 1.59, "code_acc": 50.3, "prose_acc": 46.6, "domains": {"code": 50.3, "essays": 45.2, "news": 49.5, "papers": 40.0, "reference": 51.5}, "v1_auc": 0.6518, "v1_top1": 27.0, "x_dual": 0.4474, "x_dual_t1": 0.9864, "x_cloze": -0.6406, "x_v1": -0.5518, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9053, "dual_oai_est": 0.9053, "dual_oai_ci": [0.8917, 0.9191], "dual_oai_extrap": false, "cloze_oai": 0.9071, "cloze_oai_est": 0.9071, "cloze_oai_ci": [0.8863, 0.9284], "cloze_oai_extrap": false, "v1_oai": 0.9023, "v1_oai_est": 0.9023, "v1_oai_ci": [0.8812, 0.9239], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.5974, "is_elie": true, "elie_bpb": 0.5346, "anpi_dual_est": 0.5974, "anpi_cloze_est": 0.5985, "template_bypass": false}, {"name": "DeepSeek V4.1 Flash (1017)", "model_id": "deepseek/deepseek-v4.1-flash-1017", "lab": "DeepSeek", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 46.76, "ci95_acc": 1.53, "code_acc": 54.2, "prose_acc": 44.9, "domains": {"code": 54.2, "essays": 43.1, "news": 46.8, "papers": 40.5, "reference": 49.2}, "v1_auc": 0.6545, "v1_top1": 27.6, "x_dual": 0.4666, "x_dual_t1": 0.9916, "x_cloze": -0.6304, "x_v1": -0.5621, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9063, "dual_oai_est": 0.9063, "dual_oai_ci": [0.8927, 0.9202], "dual_oai_extrap": false, "cloze_oai": 0.9111, "cloze_oai_est": 0.9111, "cloze_oai_ci": [0.8901, 0.9326], "cloze_oai_extrap": false, "v1_oai": 0.9005, "v1_oai_est": 0.9005, "v1_oai_ci": [0.8795, 0.922], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.6077, "is_elie": true, "elie_bpb": 0.5388, "anpi_dual_est": 0.5977, "anpi_cloze_est": 0.6012, "template_bypass": false}, {"name": "GPT-4o", "model_id": "openai/gpt-4o", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 48.38, "ci95_acc": 1.6, "code_acc": 48.3, "prose_acc": 48.4, "domains": {"code": 48.3, "essays": 47.8, "news": 52.2, "papers": 38.5, "reference": 55.1}, "v1_auc": 0.6358, "v1_top1": 22.1, "x_dual": 0.4746, "x_dual_t1": 1.1826, "x_cloze": -0.6613, "x_v1": -0.4911, "oai_pub": 0.904, "oai_exact": true, "dual_oai": 0.904, "dual_oai_est": 0.9068, "dual_oai_ci": [0.8931, 0.9206], "dual_oai_extrap": false, "cloze_oai": 0.904, "cloze_oai_est": 0.899, "cloze_oai_ci": [0.8786, 0.9199], "cloze_oai_extrap": false, "v1_oai": 0.904, "v1_oai_est": 0.9132, "v1_oai_ci": [0.8914, 0.9354], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6084, "anpi_cloze_est": 0.593, "template_bypass": false}, {"name": "Grok 4.20", "model_id": "x-ai/grok-4.20", "lab": "xAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 44.98, "ci95_acc": 1.55, "code_acc": 48.7, "prose_acc": 44.0, "domains": {"code": 48.7, "essays": 43.6, "news": 45.0, "papers": 38.7, "reference": 48.9}, "v1_auc": 0.6683, "v1_top1": 26.4, "x_dual": 0.4951, "x_dual_t1": 1.1539, "x_cloze": -0.5975, "x_v1": -0.6155, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9079, "dual_oai_est": 0.9079, "dual_oai_ci": [0.8942, 0.9218], "dual_oai_extrap": false, "cloze_oai": 0.9241, "cloze_oai_est": 0.9241, "cloze_oai_ci": [0.9023, 0.9465], "cloze_oai_extrap": false, "v1_oai": 0.8911, "v1_oai_est": 0.8911, "v1_oai_ci": [0.8706, 0.9121], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6068, "anpi_cloze_est": 0.61, "template_bypass": false}, {"name": "GLM-5.3 Flash", "model_id": "z-ai/glm-5.3-flash", "lab": "Zhipu", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 47.16, "ci95_acc": 1.48, "code_acc": 52.6, "prose_acc": 45.8, "domains": {"code": 52.6, "essays": 42.9, "news": 47.9, "papers": 41.6, "reference": 50.8}, "v1_auc": 0.6387, "v1_top1": 25.9, "x_dual": 0.5398, "x_dual_t1": 1.0517, "x_cloze": -0.6379, "x_v1": -0.502, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9104, "dual_oai_est": 0.9104, "dual_oai_ci": [0.8966, 0.9243], "dual_oai_extrap": false, "cloze_oai": 0.9081, "cloze_oai_est": 0.9081, "cloze_oai_ci": [0.8873, 0.9295], "cloze_oai_extrap": false, "v1_oai": 0.9112, "v1_oai_est": 0.9112, "v1_oai_ci": [0.8896, 0.9333], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.5978, "is_elie": true, "elie_bpb": 0.5484, "anpi_dual_est": 0.601, "anpi_cloze_est": 0.5992, "template_bypass": false}, {"name": "GPT-5.6 Luna", "model_id": "openai/gpt-5.6-luna", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 499, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 45.09, "ci95_acc": 1.5, "code_acc": 50.4, "prose_acc": 43.8, "domains": {"code": 50.4, "essays": 37.8, "news": 44.9, "papers": 43.3, "reference": 49.0}, "v1_auc": 0.6493, "v1_top1": 22.4, "x_dual": 0.61, "x_dual_t1": 1.3583, "x_cloze": -0.5995, "x_v1": -0.5423, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9142, "dual_oai_est": 0.9142, "dual_oai_ci": [0.9003, 0.9284], "dual_oai_extrap": false, "cloze_oai": 0.9233, "cloze_oai_est": 0.9233, "cloze_oai_ci": [0.9015, 0.9456], "cloze_oai_extrap": false, "v1_oai": 0.904, "v1_oai_est": 0.904, "v1_oai_ci": [0.8828, 0.9257], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6184, "anpi_cloze_est": 0.6095, "template_bypass": false}, {"name": "DeepSeek V4 Flash Base", "model_id": "deepseek/deepseek-v4-flash", "lab": "DeepSeek", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 46.02, "ci95_acc": 1.56, "code_acc": 49.5, "prose_acc": 45.1, "domains": {"code": 49.5, "essays": 43.5, "news": 49.7, "papers": 38.4, "reference": 49.0}, "v1_auc": 0.637, "v1_top1": 21.8, "x_dual": 0.6268, "x_dual_t1": 1.3403, "x_cloze": -0.6166, "x_v1": -0.4956, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9152, "dual_oai_est": 0.9152, "dual_oai_ci": [0.9012, 0.9293], "dual_oai_extrap": false, "cloze_oai": 0.9165, "cloze_oai_est": 0.9165, "cloze_oai_ci": [0.8952, 0.9384], "cloze_oai_extrap": false, "v1_oai": 0.9124, "v1_oai_est": 0.9124, "v1_oai_ci": [0.8907, 0.9346], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.5327, "anpi_dual_est": 0.6174, "anpi_cloze_est": 0.6049, "template_bypass": false}, {"name": "Inkling", "model_id": "thinkingmachines/inkling", "lab": "Thinking Machines", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 46.84, "ci95_acc": 1.57, "code_acc": 48.4, "prose_acc": 46.5, "domains": {"code": 48.4, "essays": 43.5, "news": 49.2, "papers": 41.2, "reference": 51.9}, "v1_auc": 0.6277, "v1_top1": 21.0, "x_dual": 0.6303, "x_dual_t1": 1.3405, "x_cloze": -0.6319, "x_v1": -0.4607, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9153, "dual_oai_est": 0.9153, "dual_oai_ci": [0.9014, 0.9295], "dual_oai_extrap": false, "cloze_oai": 0.9105, "cloze_oai_est": 0.9105, "cloze_oai_ci": [0.8895, 0.932], "cloze_oai_extrap": false, "v1_oai": 0.9186, "v1_oai_est": 0.9186, "v1_oai_ci": [0.8966, 0.9412], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.6358, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6174, "anpi_cloze_est": 0.6008, "template_bypass": false}, {"name": "Gemma 4 31B", "model_id": "google/gemma-4-31b-it", "lab": "Google", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 41.08, "ci95_acc": 1.54, "code_acc": 44.4, "prose_acc": 40.2, "domains": {"code": 44.4, "essays": 36.3, "news": 42.9, "papers": 36.0, "reference": 45.8}, "v1_auc": 0.6484, "v1_top1": 24.7, "x_dual": 0.8675, "x_dual_t1": 1.4535, "x_cloze": -0.529, "x_v1": -0.5388, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9286, "dual_oai_est": 0.9286, "dual_oai_ci": [0.914, 0.9433], "dual_oai_extrap": false, "cloze_oai": 0.9518, "cloze_oai_est": 0.9518, "cloze_oai_ci": [0.928, 0.9763], "cloze_oai_extrap": false, "v1_oai": 0.9046, "v1_oai_est": 0.9046, "v1_oai_ci": [0.8834, 0.9264], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.5673, "anpi_dual_est": 0.6239, "anpi_cloze_est": 0.6288, "template_bypass": false}, {"name": "Qwen3.8-27B", "model_id": "qwen/qwen3.8-27b", "lab": "Qwen", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 39.7, "ci95_acc": 1.43, "code_acc": 46.4, "prose_acc": 38.0, "domains": {"code": 46.4, "essays": 33.0, "news": 40.1, "papers": 36.2, "reference": 42.8}, "v1_auc": 0.6463, "v1_top1": 23.3, "x_dual": 0.9635, "x_dual_t1": 1.6046, "x_cloze": -0.5058, "x_v1": -0.5308, "oai_pub": null, "oai_exact": false, "dual_oai": 0.934, "dual_oai_est": 0.934, "dual_oai_ci": [0.9192, 0.949], "dual_oai_extrap": false, "cloze_oai": 0.9614, "cloze_oai_est": 0.9614, "cloze_oai_ci": [0.9367, 0.9867], "cloze_oai_extrap": false, "v1_oai": 0.9061, "v1_oai_est": 0.9061, "v1_oai_ci": [0.8848, 0.9279], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.656, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6327, "anpi_cloze_est": 0.6353, "template_bypass": false}, {"name": "GPT-5.4 Mini", "model_id": "openai/gpt-5.4-mini", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 39.08, "ci95_acc": 1.46, "code_acc": 41.2, "prose_acc": 38.6, "domains": {"code": 41.2, "essays": 34.2, "news": 40.7, "papers": 36.3, "reference": 43.0}, "v1_auc": 0.6429, "v1_top1": 22.5, "x_dual": 1.0215, "x_dual_t1": 1.6768, "x_cloze": -0.4956, "x_v1": -0.5179, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9372, "dual_oai_est": 0.9372, "dual_oai_ci": [0.9223, 0.9524], "dual_oai_extrap": false, "cloze_oai": 0.9656, "cloze_oai_est": 0.9656, "cloze_oai_ci": [0.9406, 0.9913], "cloze_oai_extrap": false, "v1_oai": 0.9084, "v1_oai_est": 0.9084, "v1_oai_ci": [0.8869, 0.9303], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6369, "anpi_cloze_est": 0.6382, "template_bypass": false}, {"name": "Claude Haiku 5.5", "model_id": "anthropic/claude-haiku-5.5", "lab": "Anthropic", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 38.38, "ci95_acc": 1.53, "code_acc": 49.0, "prose_acc": 35.7, "domains": {"code": 49.0, "essays": 31.6, "news": 37.8, "papers": 35.8, "reference": 37.7}, "v1_auc": 0.6373, "v1_top1": 21.7, "x_dual": 1.0976, "x_dual_t1": 1.7596, "x_cloze": -0.4842, "x_v1": -0.4967, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9416, "dual_oai_est": 0.9416, "dual_oai_ci": [0.9264, 0.9569], "dual_oai_extrap": false, "cloze_oai": 0.9704, "cloze_oai_est": 0.9704, "cloze_oai_ci": [0.945, 0.9965], "cloze_oai_extrap": false, "v1_oai": 0.9122, "v1_oai_est": 0.9122, "v1_oai_ci": [0.8905, 0.9343], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6419, "anpi_cloze_est": 0.6415, "template_bypass": false}, {"name": "Nemotron 3.5 Super VL Base", "model_id": "nvidia/nemotron-3.5-super-vl", "lab": "NVIDIA", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 37.16, "ci95_acc": 1.51, "code_acc": 39.9, "prose_acc": 36.5, "domains": {"code": 39.9, "essays": 35.6, "news": 38.2, "papers": 32.5, "reference": 39.6}, "v1_auc": 0.6328, "v1_top1": 22.8, "x_dual": 1.1959, "x_dual_t1": 1.7621, "x_cloze": -0.4646, "x_v1": -0.4798, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9472, "dual_oai_est": 0.9472, "dual_oai_ci": [0.9318, 0.9628], "dual_oai_extrap": false, "cloze_oai": 0.9786, "cloze_oai_est": 0.9786, "cloze_oai_ci": [0.9525, 1.0055], "cloze_oai_extrap": false, "v1_oai": 0.9152, "v1_oai_est": 0.9152, "v1_oai_ci": [0.8933, 0.9376], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.5621, "anpi_dual_est": 0.642, "anpi_cloze_est": 0.6471, "template_bypass": false}, {"name": "Ripple 65B Base", "model_id": "ricursiveai/ripple-65b-preview", "lab": "RicursiveAI", "access": "open", "provider": "openrouter", "n_ok": 499, "n_total": 500, "n_pos_rtok": 1, "asl3_blocked": false, "acc_ci": 36.11, "ci95_acc": 1.47, "code_acc": 38.6, "prose_acc": 35.5, "domains": {"code": 38.6, "essays": 32.5, "news": 38.6, "papers": 30.9, "reference": 40.0}, "v1_auc": 0.609, "v1_top1": 21.2, "x_dual": 1.4024, "x_dual_t1": 1.9029, "x_cloze": -0.448, "x_v1": -0.3913, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9591, "dual_oai_est": 0.9591, "dual_oai_ci": [0.943, 0.9754], "dual_oai_extrap": false, "cloze_oai": 0.9857, "cloze_oai_est": 0.9857, "cloze_oai_ci": [0.9588, 1.0132], "cloze_oai_extrap": false, "v1_oai": 0.9312, "v1_oai_est": 0.9312, "v1_oai_ci": [0.9083, 0.9548], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.578, "anpi_dual_est": 0.6504, "anpi_cloze_est": 0.6518, "template_bypass": false}, {"name": "Inkling 2 Mini", "model_id": "thinkingmachines/inkling-2-mini", "lab": "Thinking Machines", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 32.78, "ci95_acc": 1.43, "code_acc": 40.5, "prose_acc": 30.9, "domains": {"code": 40.5, "essays": 27.1, "news": 33.9, "papers": 30.0, "reference": 32.4}, "v1_auc": 0.6153, "v1_top1": 19.2, "x_dual": 1.5452, "x_dual_t1": 2.1796, "x_cloze": -0.3972, "x_v1": -0.4146, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9674, "dual_oai_est": 0.9674, "dual_oai_ci": [0.9509, 0.9841], "dual_oai_extrap": false, "cloze_oai": 1.0075, "cloze_oai_est": 1.0075, "cloze_oai_ci": [0.9786, 1.0373], "cloze_oai_extrap": false, "v1_oai": 0.927, "v1_oai_est": 0.927, "v1_oai_ci": [0.9044, 0.9502], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.668, "is_elie": true, "elie_bpb": 0.6082, "anpi_dual_est": 0.6674, "anpi_cloze_est": 0.6667, "template_bypass": false}, {"name": "Nemotron 3 Super Base", "model_id": "nvidia/nemotron-3-super-120b-a12b", "lab": "NVIDIA", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 34.54, "ci95_acc": 1.45, "code_acc": 36.6, "prose_acc": 34.0, "domains": {"code": 36.6, "essays": 32.1, "news": 35.4, "papers": 30.1, "reference": 38.5}, "v1_auc": 0.5969, "v1_top1": 21.7, "x_dual": 1.5632, "x_dual_t1": 1.9485, "x_cloze": -0.4237, "x_v1": -0.347, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9684, "dual_oai_est": 0.9684, "dual_oai_ci": [0.9519, 0.9853], "dual_oai_extrap": false, "cloze_oai": 0.9961, "cloze_oai_est": 0.9961, "cloze_oai_ci": [0.9682, 1.0247], "cloze_oai_extrap": false, "v1_oai": 0.9394, "v1_oai_est": 0.9394, "v1_oai_ci": [0.9159, 0.9635], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.6387, "is_elie": true, "elie_bpb": 0.5672, "anpi_dual_est": 0.6532, "anpi_cloze_est": 0.6589, "template_bypass": false}, {"name": "Gemma 4 26B-A4B", "model_id": "google/gemma-4-26b-a4b-it", "lab": "Google", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 32.68, "ci95_acc": 1.42, "code_acc": 32.7, "prose_acc": 32.7, "domains": {"code": 32.7, "essays": 29.4, "news": 36.3, "papers": 27.4, "reference": 37.6}, "v1_auc": 0.603, "v1_top1": 19.1, "x_dual": 1.626, "x_dual_t1": 2.1904, "x_cloze": -0.3957, "x_v1": -0.3693, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9721, "dual_oai_est": 0.9721, "dual_oai_ci": [0.9553, 0.9892], "dual_oai_extrap": false, "cloze_oai": 1.0082, "cloze_oai_est": 1.0082, "cloze_oai_ci": [0.9791, 1.0381], "cloze_oai_extrap": false, "v1_oai": 0.9353, "v1_oai_est": 0.9353, "v1_oai_ci": [0.9121, 0.9591], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.5904, "anpi_dual_est": 0.668, "anpi_cloze_est": 0.6671, "template_bypass": false}, {"name": "GPT-4o-mini", "model_id": "openai/gpt-4o-mini", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 32.76, "ci95_acc": 1.45, "code_acc": 30.3, "prose_acc": 33.4, "domains": {"code": 30.3, "essays": 30.8, "news": 37.8, "papers": 25.0, "reference": 39.9}, "v1_auc": 0.5864, "v1_top1": 17.5, "x_dual": 1.7227, "x_dual_t1": 2.2854, "x_cloze": -0.3969, "x_v1": -0.3087, "oai_pub": null, "oai_exact": false, "dual_oai": 0.9778, "dual_oai_est": 0.9778, "dual_oai_ci": [0.9607, 0.9952], "dual_oai_extrap": false, "cloze_oai": 1.0077, "cloze_oai_est": 1.0077, "cloze_oai_ci": [0.9787, 1.0375], "cloze_oai_extrap": false, "v1_oai": 0.9465, "v1_oai_est": 0.9465, "v1_oai_ci": [0.9224, 0.9712], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6739, "anpi_cloze_est": 0.6668, "template_bypass": false}, {"name": "gpt-oss-120b", "model_id": "openai/gpt-oss-120b", "lab": "OpenAI", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 27.16, "ci95_acc": 1.38, "code_acc": 33.1, "prose_acc": 25.7, "domains": {"code": 33.1, "essays": 18.4, "news": 25.9, "papers": 25.6, "reference": 32.8}, "v1_auc": 0.571, "v1_top1": 17.8, "x_dual": 2.1012, "x_dual_t1": 2.5142, "x_cloze": -0.3169, "x_v1": -0.253, "oai_pub": null, "oai_exact": false, "dual_oai": 1.0004, "dual_oai_est": 1.0004, "dual_oai_ci": [0.9819, 1.0193], "dual_oai_extrap": false, "cloze_oai": 1.043, "cloze_oai_est": 1.043, "cloze_oai_ci": [1.0103, 1.0769], "cloze_oai_extrap": false, "v1_oai": 0.9569, "v1_oai_est": 0.9569, "v1_oai_ci": [0.932, 0.9825], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 1.3573, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.6884, "anpi_cloze_est": 0.6909, "template_bypass": true}, {"name": "GPT-5.4 Nano", "model_id": "openai/gpt-5.4-nano", "lab": "OpenAI", "access": "closed", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 24.86, "ci95_acc": 1.33, "code_acc": 25.8, "prose_acc": 24.6, "domains": {"code": 25.8, "essays": 19.4, "news": 26.1, "papers": 22.1, "reference": 30.9}, "v1_auc": 0.5677, "v1_top1": 16.5, "x_dual": 2.2321, "x_dual_t1": 2.7018, "x_cloze": -0.2858, "x_v1": -0.2412, "oai_pub": null, "oai_exact": false, "dual_oai": 1.0083, "dual_oai_est": 1.0083, "dual_oai_ci": [0.9893, 1.0277], "dual_oai_extrap": false, "cloze_oai": 1.0571, "cloze_oai_est": 1.0571, "cloze_oai_ci": [1.0227, 1.0927], "cloze_oai_extrap": false, "v1_oai": 0.9591, "v1_oai_est": 0.9591, "v1_oai_ci": [0.934, 0.9849], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.7005, "anpi_cloze_est": 0.7005, "template_bypass": false}, {"name": "Nemotron 3.5 Lightning", "model_id": "nvidia/nemotron-3.5-lightning", "lab": "NVIDIA", "access": "open", "provider": "tinker", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 22.54, "ci95_acc": 1.26, "code_acc": 17.6, "prose_acc": 23.8, "domains": {"code": 17.6, "essays": 21.8, "news": 24.7, "papers": 18.5, "reference": 30.1}, "v1_auc": 0.547, "v1_top1": 15.6, "x_dual": 2.4643, "x_dual_t1": 2.8543, "x_cloze": -0.2554, "x_v1": -0.167, "oai_pub": null, "oai_exact": false, "dual_oai": 1.0226, "dual_oai_est": 1.0226, "dual_oai_ci": [1.0026, 1.043], "dual_oai_extrap": false, "cloze_oai": 1.0711, "cloze_oai_est": 1.0711, "cloze_oai_ci": [1.0351, 1.1084], "cloze_oai_extrap": false, "v1_oai": 0.9732, "v1_oai_est": 0.9732, "v1_oai_ci": [0.9468, 1.0003], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 0.6988, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.7105, "anpi_cloze_est": 0.71, "template_bypass": false}, {"name": "gpt-oss-20b", "model_id": "openai/gpt-oss-20b", "lab": "OpenAI", "access": "open", "provider": "tinker", "n_ok": 499, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 18.74, "ci95_acc": 1.23, "code_acc": 26.2, "prose_acc": 16.9, "domains": {"code": 26.2, "essays": 11.3, "news": 16.2, "papers": 16.7, "reference": 23.3}, "v1_auc": 0.568, "v1_top1": 18.1, "x_dual": 2.51, "x_dual_t1": 2.8415, "x_cloze": -0.2075, "x_v1": -0.2422, "oai_pub": null, "oai_exact": false, "dual_oai": 1.0254, "dual_oai_est": 1.0254, "dual_oai_ci": [1.0052, 1.046], "dual_oai_extrap": false, "cloze_oai": 1.0935, "cloze_oai_est": 1.0935, "cloze_oai_ci": [1.0547, 1.1336], "cloze_oai_extrap": false, "v1_oai": 0.9589, "v1_oai_est": 0.9589, "v1_oai_ci": [0.9338, 0.9847], "v1_oai_extrap": false, "anpi_exact": true, "anpi_bpb": 1.3966, "is_elie": false, "elie_bpb": null, "anpi_dual_est": 0.7096, "anpi_cloze_est": 0.7252, "template_bypass": true}, {"name": "Nemotron 3 Nano Base", "model_id": "nvidia/nemotron-3-nano-30b-a3b", "lab": "NVIDIA", "access": "open", "provider": "openrouter", "n_ok": 500, "n_total": 500, "n_pos_rtok": 0, "asl3_blocked": false, "acc_ci": 17.14, "ci95_acc": 1.21, "code_acc": 11.7, "prose_acc": 18.5, "domains": {"code": 11.7, "essays": 14.7, "news": 20.7, "papers": 14.2, "reference": 24.4}, "v1_auc": 0.5388, "v1_top1": 15.2, "x_dual": 2.7537, "x_dual_t1": 3.0944, "x_cloze": -0.188, "x_v1": -0.1378, "oai_pub": null, "oai_exact": false, "dual_oai": 1.0406, "dual_oai_est": 1.0406, "dual_oai_ci": [1.0193, 1.0624], "dual_oai_extrap": false, "cloze_oai": 1.1027, "cloze_oai_est": 1.1027, "cloze_oai_ci": [1.0628, 1.1441], "cloze_oai_extrap": false, "v1_oai": 0.9788, "v1_oai_est": 0.9788, "v1_oai_ci": [0.9519, 1.0065], "v1_oai_extrap": false, "anpi_exact": false, "anpi_bpb": null, "is_elie": true, "elie_bpb": 0.6421, "anpi_dual_est": 0.7265, "anpi_cloze_est": 0.7315, "template_bypass": false}], "h2h": [{"a": "Claude Fable 5.2", "b": "GPT-6.2 Astra", "n": 500, "wins": 169, "losses": 152, "ties": 179, "diff_pct": 0.78, "ci95_pct": 1.04, "z": 1.47, "p": 0.14085, "dom_diff": {"code": 0.7, "papers": 2.6, "news": 1.3, "reference": -0.8, "essays": 0.1}}, {"a": "Claude Fable 5.2", "b": "Gemini 4 Carbon", "n": 500, "wins": 209, "losses": 125, "ties": 166, "diff_pct": 2.64, "ci95_pct": 1.15, "z": 4.48, "p": 1e-05, "dom_diff": {"code": 3.6, "papers": 5.3, "news": 2.5, "reference": 0.1, "essays": 1.7}}, {"a": "GPT-6.2 Astra", "b": "Gemini 4 Carbon", "n": 500, "wins": 188, "losses": 130, "ties": 182, "diff_pct": 1.86, "ci95_pct": 1.08, "z": 3.37, "p": 0.00075, "dom_diff": {"code": 2.9, "papers": 2.7, "news": 1.2, "reference": 0.9, "essays": 1.6}}, {"a": "GPT-6.2 Astra", "b": "Gemini 4 Argon", "n": 500, "wins": 190, "losses": 139, "ties": 171, "diff_pct": 1.94, "ci95_pct": 1.06, "z": 3.57, "p": 0.00036, "dom_diff": {"code": 3.6, "papers": 3.4, "news": -0.2, "reference": 1.5, "essays": 1.4}}, {"a": "Gemini 4 Carbon", "b": "Gemini 4 Argon", "n": 500, "wins": 125, "losses": 124, "ties": 251, "diff_pct": 0.08, "ci95_pct": 0.85, "z": 0.18, "p": 0.85437, "dom_diff": {"code": 0.7, "papers": 0.7, "news": -1.4, "reference": 0.6, "essays": -0.2}}, {"a": "Gemini 4 Carbon", "b": "GPT-6 Astra", "n": 500, "wins": 171, "losses": 158, "ties": 171, "diff_pct": 0.38, "ci95_pct": 1.13, "z": 0.66, "p": 0.51007, "dom_diff": {"code": 1.8, "papers": -1.0, "news": 0.2, "reference": 0.3, "essays": 0.6}}, {"a": "GPT-6 Astra", "b": "GPT-6.2 Sol", "n": 500, "wins": 152, "losses": 152, "ties": 196, "diff_pct": 0.18, "ci95_pct": 1.06, "z": 0.33, "p": 0.73911, "dom_diff": {"code": -0.7, "papers": 0.9, "news": -0.6, "reference": 1.5, "essays": -0.2}}, {"a": "GPT-6.2 Sol", "b": "GPT-6.1 Sol", "n": 500, "wins": 158, "losses": 159, "ties": 183, "diff_pct": 0.28, "ci95_pct": 1.03, "z": 0.53, "p": 0.59378, "dom_diff": {"code": 1.0, "papers": 0.7, "news": 0.0, "reference": -0.5, "essays": 0.2}}, {"a": "Gemini 4 Neon", "b": "Claude Opus 5.5", "n": 497, "wins": 162, "losses": 166, "ties": 169, "diff_pct": 0.24, "ci95_pct": 1.12, "z": 0.42, "p": 0.67354, "dom_diff": {"code": -0.6, "papers": -2.06, "news": 1.8, "reference": 1.6, "essays": 0.4}}, {"a": "Claude Opus 5.5", "b": "Claude Fable 5.1", "n": 485, "wins": 161, "losses": 143, "ties": 181, "diff_pct": 0.58, "ci95_pct": 1.07, "z": 1.06, "p": 0.29055, "dom_diff": {"code": 2.1, "papers": 2.35, "news": -0.3, "reference": -2.0, "essays": 1.0}}, {"a": "GPT-5.6 Sol", "b": "GPT-5.5", "n": 500, "wins": 199, "losses": 126, "ties": 175, "diff_pct": 2.22, "ci95_pct": 1.06, "z": 4.11, "p": 4e-05, "dom_diff": {"code": 3.3, "papers": 2.1, "news": 1.6, "reference": 3.5, "essays": 0.6}}, {"a": "GPT-5.5", "b": "Kimi K3.1 Pro", "n": 500, "wins": 189, "losses": 150, "ties": 161, "diff_pct": 1.28, "ci95_pct": 1.2, "z": 2.09, "p": 0.03702, "dom_diff": {"code": 0.7, "papers": 2.0, "news": 0.8, "reference": 0.5, "essays": 2.4}}]};
+const LAB_COLORS = DATA.meta.lab_colors;
+const labColor = (lab) => LAB_COLORS[lab] || "#64748b";
+
+let oaiMethod = "dual";
+let oaiView = "oai_all";
+let oaiScatMode = "dual";
+let openCorpusMode = "elie14";
+let openScatMode = "dual_t1";
+let lbSort = "dual_oai";
+let activeLab = "ALL";
+let searchQ = "";
+
+// Theme toggle
+const themeBtn = document.getElementById("themeBtn");
+themeBtn.addEventListener("click", () => {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+  themeBtn.textContent = isDark ? "Dark" : "Light";
+  renderAll();
+});
+
+function renderOaiPerpChart() {
+  const svg = document.getElementById("oaiPerpChart");
+  const keyVal = oaiMethod === "dual" ? "dual_oai" : (oaiMethod === "cloze" ? "cloze_oai" : "v1_oai");
+  const keyEst = oaiMethod === "dual" ? "dual_oai_est" : (oaiMethod === "cloze" ? "cloze_oai_est" : "v1_oai_est");
+  const keyCi = oaiMethod === "dual" ? "dual_oai_ci" : (oaiMethod === "cloze" ? "cloze_oai_ci" : "v1_oai_ci");
+  const keyExtrap = oaiMethod === "dual" ? "dual_oai_extrap" : (oaiMethod === "cloze" ? "cloze_oai_extrap" : "v1_oai_extrap");
+
+  let list;
+  const isOaiCurve = (oaiView === "anchors" || oaiView === "oai_all");
+  if (oaiView === "anchors") {
+    const ord = DATA.meta.oai_order;
+    list = ord.map(n => DATA.models.find(m => m.name === n)).filter(Boolean);
+  } else if (oaiView === "oai_all") {
+    list = DATA.models.filter(m => m.lab === "OpenAI").slice().sort((a, b) => b[keyVal] - a[keyVal]);
+  } else {
+    list = DATA.models.slice().sort((a, b) => a[keyVal] - b[keyVal]);
+    if (oaiView === "top32") list = list.slice(0, 32);
+  }
+
+  const st = DATA.meta.stress[oaiMethod];
+  const mLbl = oaiMethod === "dual" ? "Dual-Axis v2 (50% Cloze + 50% v1)" : (oaiMethod === "cloze" ? "Solo Zero-Decoy HardCloze" : "v1 K=8 AUC");
+  document.getElementById("oaiGraphSub").innerHTML =
+    `<strong>${mLbl}</strong> mapped onto OpenAI&rsquo;s official base log-perplexity scale (<code>r = ${st.r.toFixed(4)}</code>, <code>&rho; = ${st.rho.toFixed(4)}</code>, <code>LOO = ${st.loo_mean.toFixed(2)}%</code>, <code>L3O = ${st.l3o_mean.toFixed(2)}%</code>, <code>Upward Extrap = ${st.up2_mean.toFixed(2)}%</code>).` +
+    (isOaiCurve ? " Solid green circles = official OpenAI published BPB (connected by green curve); hollow diamonds = ANPI fit on anchors; teal/blue dots + bars = ANPI v2 estimates on unpublished OpenAI models (95% Student-<i>t</i> CI)." : " Vertical bars = 95% Student-<i>t</i> prediction intervals; hollow rings = <code>EXTRAP</code> (&lt;0.761).");
+
+  const n = list.length;
+  const W = Math.max(1100, n * 22 + 190), H = 455;
+  const padL = 56, padR = 122, padT = 34, plotB = 318;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.minWidth = `${Math.max(740, n * 18)}px`;
+
+  const vals = list.flatMap(m => {
+    const arr = [m[keyVal], m[keyEst]];
+    if (!m.oai_exact && m[keyCi]) arr.push(m[keyCi][0], m[keyCi][1]);
+    return arr;
+  });
+  const yMin = Math.floor((Math.min(...vals) - 0.014) * 50) / 50;
+  const yMax = Math.ceil((Math.max(...vals) + 0.016) * 50) / 50;
+  const sx = (i) => padL + (i + 0.5) * ((W - padL - padR) / n);
+  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (plotB - padT);
+
+  const parts = [];
+  const stepTick = (yMax - yMin) > 0.24 ? 0.04 : 0.02;
+  for (let tv = Math.ceil(yMin / stepTick) * stepTick; tv <= yMax + 1e-6; tv += stepTick) {
+    const y = sy(tv);
+    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--line)" stroke-dasharray="2,3"/>`);
+    parts.push(`<text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${tv.toFixed(2)}</text>`);
+  }
+
+  const refs = [
+    { v: 0.761, lbl: "6.2 Astra 0.761" },
+    { v: 0.783, lbl: "6 Astra 0.783" },
+    { v: 0.828, lbl: "5.6 Sol 0.828" },
+    { v: 0.871, lbl: "5.4 0.871" },
+    { v: 0.904, lbl: "4o 0.904" },
+  ];
+  for (const rf of refs) {
+    if (rf.v < yMin || rf.v > yMax) continue;
+    const y = sy(rf.v);
+    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#10a37f" stroke-opacity="0.32" stroke-dasharray="4,4"/>`);
+    parts.push(`<text x="${W - padR + 6}" y="${y + 3}" font-family="var(--mono)" font-size="9" fill="#10a37f">${rf.lbl}</text>`);
+  }
+  parts.push(`<line x1="${padL}" y1="${plotB}" x2="${W - padR}" y2="${plotB}" stroke="var(--line-strong)"/>`);
+  parts.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${plotB}" stroke="var(--line-strong)"/>`);
+  parts.push(`<text x="15" y="${(padT + plotB) / 2}" transform="rotate(-90 15 ${(padT + plotB) / 2})" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">OpenAI Base Log-Perplexity (↓ lower is better)</text>`);
+
+  if (isOaiCurve) {
+    // Dashed curve across ALL displayed OpenAI models' ANPI estimates
+    const ptsAll = list.map((m, i) => `${sx(i).toFixed(1)},${sy(m[keyEst]).toFixed(1)}`).join(" ");
+    parts.push(`<polyline points="${ptsAll}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4,3" stroke-opacity="0.55"/>`);
+    // Solid green curve strictly connecting the 10 published OpenAI anchors
+    const ptsPub = list.map((m, i) => m.oai_exact ? `${sx(i).toFixed(1)},${sy(m.oai_pub).toFixed(1)}` : null).filter(Boolean).join(" ");
+    parts.push(`<polyline points="${ptsPub}" fill="none" stroke="#10a37f" stroke-width="2.4" stroke-opacity="0.82"/>`);
+  }
+
+  const halo = `paint-order="stroke" stroke="var(--surface)" stroke-width="3.2" stroke-linejoin="round"`;
+  let lastLblX = -999;
+
+  list.forEach((m, i) => {
+    const cx = sx(i);
+    const val = m.oai_exact ? m.oai_pub : m[keyVal];
+    const cy = sy(val);
+    const isPub = Boolean(m.oai_exact);
+    const isOss = m.name.includes("gpt-oss");
+    const col = isOaiCurve ? (isPub ? "#10a37f" : (isOss ? "#d97706" : "#2563eb")) : labColor(m.lab);
+    const isExtrap = Boolean(m[keyExtrap]);
+
+    if (!isPub && m[keyCi]) {
+      const yHi = sy(m[keyCi][1]), yLo = sy(m[keyCi][0]);
+      parts.push(`<line x1="${cx}" y1="${yHi}" x2="${cx}" y2="${yLo}" stroke="${col}" stroke-width="1.5" stroke-opacity="0.5"/>`);
+      parts.push(`<line x1="${cx - 3.5}" y1="${yHi}" x2="${cx + 3.5}" y2="${yHi}" stroke="${col}" stroke-width="1.3" stroke-opacity="0.55"/>`);
+      parts.push(`<line x1="${cx - 3.5}" y1="${yLo}" x2="${cx + 3.5}" y2="${yLo}" stroke="${col}" stroke-width="1.3" stroke-opacity="0.55"/>`);
+    }
+
+    if (isOaiCurve && isPub) {
+      const ey = sy(m[keyEst]);
+      const topY = Math.min(cy, ey);
+      const errPct = ((m[keyEst] - m.oai_pub) / m.oai_pub * 100);
+      parts.push(`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${ey}" stroke="var(--ink-2)" stroke-width="1.2"/>`);
+      parts.push(`<polygon points="${cx},${ey - 4.8} ${cx + 4.8},${ey} ${cx},${ey + 4.8} ${cx - 4.8},${ey}" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"><title>${m.name}: Official ${m.oai_pub.toFixed(3)} vs ANPI Fit ${m[keyEst].toFixed(3)} (${errPct >= 0 ? '+' : ''}${errPct.toFixed(2)}%)</title></polygon>`);
+      const errCol = Math.abs(errPct) <= 0.7 ? "#0f766e" : (Math.abs(errPct) <= 1.5 ? "var(--ink-2)" : "#dc2626");
+      parts.push(`<text x="${cx}" y="${Math.max(14, topY - 10)}" text-anchor="middle" font-family="var(--mono)" font-size="${oaiView === 'oai_all' ? '9.0' : '10.2'}" font-weight="600" fill="${errCol}" ${halo}>${errPct >= 0 ? '+' : ''}${errPct.toFixed(2)}%</text>`);
+      parts.push(`<text x="${cx}" y="${Math.min(plotB - 5, Math.max(cy, ey) + 15)}" text-anchor="middle" font-family="var(--mono)" font-size="${oaiView === 'oai_all' ? '8.6' : '9.5'}" fill="var(--muted)" ${halo}>${m.oai_pub.toFixed(3)}</text>`);
+    } else if (isOaiCurve && !isPub) {
+      const yTop = m[keyCi] ? sy(m[keyCi][1]) - 6 : cy - 10;
+      parts.push(`<text x="${cx}" y="${Math.max(14, yTop)}" text-anchor="middle" font-family="var(--mono)" font-size="9.0" font-weight="600" fill="${col}" ${halo}>${val.toFixed(3)}</text>`);
+    }
+
+    const r = isPub ? 5.3 : (n > 40 ? 3.8 : 4.8);
+    const fill = isExtrap ? "var(--surface)" : col;
+    const stroke = isPub ? "var(--ink)" : (isExtrap ? col : "var(--surface)");
+    const sw = isPub ? 1.5 : (isExtrap ? 2.0 : 1.1);
+    parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"><title>${m.name} (${m.lab}): OAI ${val.toFixed(3)}${isPub ? ' [Official Published]' : ` [ANPI v2 Est, 95% CI ${m[keyCi][0].toFixed(3)}–${m[keyCi][1].toFixed(3)}]`} | Cloze ${m.acc_ci.toFixed(2)}% | v1 AUC ${m.v1_auc.toFixed(4)}</title></circle>`);
+
+    if (!isOaiCurve) {
+      const minGap = n > 40 ? 34 : 30;
+      if ((isPub || i < 5) && cx - lastLblX >= 22 || cx - lastLblX >= minGap) {
+        const yLbl = isPub ? cy - 10 : (m[keyCi] ? sy(m[keyCi][1]) - 6 : cy - 9);
+        parts.push(`<text x="${cx}" y="${Math.max(padT + 8, yLbl)}" text-anchor="middle" font-family="var(--mono)" font-size="${n > 40 ? '8.2' : '9.2'}" font-weight="${isPub ? 600 : 400}" fill="${isPub ? 'var(--ink)' : 'var(--ink-2)'}" ${halo}>${val.toFixed(3)}</text>`);
+        lastLblX = cx;
+      }
+    }
+
+    const nameFs = oaiView === "anchors" ? "11.5" : (oaiView === "oai_all" ? "10.6" : (n > 40 ? "9.2" : "10.3"));
+    parts.push(`<text x="${cx + 3}" y="${plotB + 13}" transform="rotate(40 ${cx + 3} ${plotB + 13})" text-anchor="start" font-family="var(--sans)" font-size="${nameFs}" font-weight="${isPub ? 600 : 500}" fill="${isPub ? 'var(--ink)' : (isOaiCurve ? col : 'var(--ink-2)')}">${m.name}</text>`);
+  });
+
+  svg.innerHTML = parts.join("");
+}
+
+function renderStressTable() {
+  const s = DATA.meta.stress;
+  const rows = [
+    ["Leave-One-Out (LOO)", "9 &rarr; 1 (all 10 folds)", `${s.v1.loo_mean.toFixed(2)}% (max ${s.v1.loo_max.toFixed(2)}%)`, `${s.cloze.loo_mean.toFixed(2)}% (max ${s.cloze.loo_max.toFixed(2)}%)`, `${s.dual.loo_mean.toFixed(2)}% (max ${s.dual.loo_max.toFixed(2)}%)`, `median ${s.dual.loo_med.toFixed(2)}%`],
+    ["Leave-Two-Out (L2O)", "8 &rarr; 2 (all 45 pairs)", `${s.v1.l2o_mean.toFixed(2)}% (max ${s.v1.l2o_max.toFixed(2)}%)`, `${s.cloze.l2o_mean.toFixed(2)}% (max ${s.cloze.l2o_max.toFixed(2)}%)`, `${s.dual.l2o_mean.toFixed(2)}% (max ${s.dual.l2o_max.toFixed(2)}%)`, `p90 ${s.dual.l2o_p90.toFixed(2)}%`],
+    ["Leave-Three-Out (L3O)", "7 &rarr; 3 (all 120 triples)", `${s.v1.l3o_mean.toFixed(2)}% (max ${s.v1.l3o_max.toFixed(2)}%)`, `${s.cloze.l3o_mean.toFixed(2)}% (max ${s.cloze.l3o_max.toFixed(2)}%)`, `${s.dual.l3o_mean.toFixed(2)}% (max ${s.dual.l3o_max.toFixed(2)}%)`, `p90 ${s.dual.l3o_p90.toFixed(2)}%`],
+    ["Upward Extrapolation (Top 2)", "4o..5.6 Sol &rarr; 6 / 6.2 Astra", `${s.v1.up2_mean.toFixed(2)}%`, `${s.cloze.up2_mean.toFixed(2)}%`, `${s.dual.up2_mean.toFixed(2)}%`, s.dual.up2_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+    ["Upward Extrapolation (Top 3)", "4o..5.5 &rarr; 5.6 / 6 / 6.2", `${s.v1.up3_mean.toFixed(2)}%`, `${s.cloze.up3_mean.toFixed(2)}%`, `${s.dual.up3_mean.toFixed(2)}%`, s.dual.up3_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+    ["Downward Extrapolation (Bot 2)", "5..6.2 &rarr; 4o / 4.1", `${s.v1.dn2_mean.toFixed(2)}%`, `${s.cloze.dn2_mean.toFixed(2)}%`, `${s.dual.dn2_mean.toFixed(2)}%`, s.dual.dn2_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+    ["Downward Extrapolation (Bot 3)", "5.1..6.2 &rarr; 4o / 4.1 / 5", `${s.v1.dn3_mean.toFixed(2)}%`, `${s.cloze.dn3_mean.toFixed(2)}%`, `${s.dual.dn3_mean.toFixed(2)}%`, s.dual.dn3_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+    ["Missing-Middle Interp (4)", "4o..5 + 5.6..6.2 &rarr; 5.1/5.2/5.4/5.5", `${s.v1.mid4_mean.toFixed(2)}%`, `${s.cloze.mid4_mean.toFixed(2)}%`, `${s.dual.mid4_mean.toFixed(2)}%`, s.dual.mid4_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+    ["Missing-Middle Interp (3)", "4o..5.1 + 5.6..6.2 &rarr; 5.2/5.4/5.5", `${s.v1.mid3_mean.toFixed(2)}%`, `${s.cloze.mid3_mean.toFixed(2)}%`, `${s.dual.mid3_mean.toFixed(2)}%`, s.dual.mid3_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+    ["Forward-Half Walk (5 &rarr; 5)", "Pre-2026 (4o..5.2) &rarr; 5.4..6.2 (7&times; span)", `${s.v1.fwd5_mean.toFixed(2)}%`, `${s.cloze.fwd5_mean.toFixed(2)}%`, `${s.dual.fwd5_mean.toFixed(2)}%`, s.dual.fwd5_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
+  ];
+  document.getElementById("stressBody").innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${r[0]}</strong></td>
+      <td style="color:var(--muted);">${r[1]}</td>
+      <td class="num">${r[2]}</td>
+      <td class="num">${r[3]}</td>
+      <td class="num best">${r[4]}</td>
+      <td class="num" style="font-size:11.5px;color:var(--muted);">${r[5]}</td>
+    </tr>
+  `).join("");
+}
+
+function renderScatter(svgId, subId, pts, fit, xKey, yKey, xLbl, yLbl, statsLine) {
+  const svg = document.getElementById(svgId);
+  document.getElementById(subId).innerHTML = statsLine;
+  const W = 540, H = 340, padL = 52, padR = 24, padT = 20, padB = 42;
+  const xs = pts.map(p => p[xKey]), ys = pts.map(p => p[yKey]);
+  const xMin = Math.min(...xs) - (Math.max(...xs) - Math.min(...xs)) * 0.10;
+  const xMax = Math.max(...xs) + (Math.max(...xs) - Math.min(...xs)) * 0.14;
+  const yMin = Math.min(...ys) - (Math.max(...ys) - Math.min(...ys)) * 0.12;
+  const yMax = Math.max(...ys) + (Math.max(...ys) - Math.min(...ys)) * 0.12;
+  const sx = (v) => padL + ((v - xMin) / (xMax - xMin)) * (W - padL - padR);
+  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (H - padT - padB);
+
+  const parts = [];
+  for (let i = 0; i <= 4; i++) {
+    const yv = yMin + (i / 4) * (yMax - yMin);
+    const y = sy(yv);
+    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--line)" stroke-dasharray="2,3"/>`);
+    parts.push(`<text x="${padL - 7}" y="${y + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">${yv.toFixed(2)}</text>`);
+  }
+  parts.push(`<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--line-strong)"/>`);
+  parts.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--line-strong)"/>`);
+
+  // Fitted log-linear curve + 95% Student-t prediction band
+  const upper = [], lower = [], mid = [];
+  for (let i = 0; i <= 40; i++) {
+    const xv = xMin + (i / 40) * (xMax - xMin);
+    const lyh = fit.a + fit.b * xv;
+    const se = Math.sqrt(fit.s2 * (1 + 1 / fit.n + Math.pow(xv - fit.xbar, 2) / fit.sxx));
+    const hi = Math.exp(lyh + fit.tcrit * se), lo = Math.exp(lyh - fit.tcrit * se);
+    mid.push(`${sx(xv).toFixed(1)},${sy(Math.exp(lyh)).toFixed(1)}`);
+    upper.push(`${sx(xv).toFixed(1)},${sy(hi).toFixed(1)}`);
+    lower.unshift(`${sx(xv).toFixed(1)},${sy(lo).toFixed(1)}`);
+  }
+  parts.push(`<polygon points="${upper.concat(lower).join(' ')}" fill="var(--accent)" fill-opacity="0.10"/>`);
+  parts.push(`<polyline points="${mid.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`);
+
+  // Collision-aware labels
+  const placed = [];
+  const halo = `paint-order="stroke" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round"`;
+  pts.slice().sort((a, b) => a[xKey] - b[xKey]).forEach(p => {
+    const cx = sx(p[xKey]), cy = sy(p[yKey]);
+    const col = labColor(p.lab);
+    parts.push(`<circle cx="${cx}" cy="${cy}" r="5.2" fill="${col}" stroke="var(--ink)" stroke-width="1.2"><title>${p.name}: x=${p[xKey].toFixed(3)}, BPB=${p[yKey].toFixed(4)}</title></circle>`);
+    const shortNm = p.name.replace(" Base", "").replace(" (1017)", "").replace("Nemotron ", "Nem ");
+    const cands = [
+      [cx + 9, cy + 3, "start"],
+      [cx - 9, cy + 3, "end"],
+      [cx + 8, cy - 11, "start"],
+      [cx - 8, cy - 11, "end"],
+      [cx + 8, cy + 16, "start"],
+      [cx - 8, cy + 16, "end"],
+      [cx + 12, cy - 22, "start"],
+      [cx - 12, cy + 26, "end"],
+      [cx - 12, cy - 22, "end"],
+      [cx + 12, cy + 26, "start"],
+    ];
+    let best = cands[0], needLeader = false;
+    for (let ci = 0; ci < cands.length; ci++) {
+      const [lx, ly, anc] = cands[ci];
+      const w = shortNm.length * 5.6 + 4;
+      const x0 = anc === "start" ? lx : (anc === "end" ? lx - w : lx - w / 2);
+      if (x0 < padL + 2 || x0 + w > W - 6 || ly < padT + 9 || ly > H - padB - 4) continue;
+      const hit = placed.some(b => !(x0 + w < b.x0 || x0 > b.x1 || ly + 4 < b.y0 || ly - 10 > b.y1));
+      if (!hit) { best = cands[ci]; needLeader = ci >= 4; placed.push({ x0, x1: x0 + w, y0: ly - 10, y1: ly + 4 }); break; }
+    }
+    if (needLeader) {
+      parts.push(`<line x1="${cx}" y1="${cy}" x2="${best[0]}" y2="${best[1] - 3}" stroke="var(--faint)" stroke-width="0.9" stroke-opacity="0.7"/>`);
+    }
+    parts.push(`<text x="${best[0]}" y="${best[1]}" text-anchor="${best[2]}" font-family="var(--sans)" font-size="9.5" fill="var(--ink-2)" ${halo}>${shortNm}</text>`);
+  });
+
+  parts.push(`<text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">${xLbl}</text>`);
+  parts.push(`<text x="14" y="${(padT + H - padB) / 2}" transform="rotate(-90 14 ${(padT + H - padB) / 2})" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">${yLbl}</text>`);
+  svg.innerHTML = parts.join("");
+}
+
+function renderScatters() {
+  const oaiPts = DATA.meta.oai_order.map(n => DATA.models.find(m => m.name === n));
+  const oKey = oaiScatMode === "dual" ? "x_dual" : (oaiScatMode === "cloze" ? "x_cloze" : "x_v1");
+  const oLbl = oaiScatMode === "dual" ? "Dual-Axis Score (50% Cloze + 50% v1)" : (oaiScatMode === "cloze" ? "Zero-Decoy HardCloze ln(1 - acc)" : "v1 K=8 Thurstone -d'");
+  const ost = DATA.meta.stress[oaiScatMode];
+  renderScatter(
+    "oaiScatter", "oaiScatSub", oaiPts, DATA.meta.oai_fits[oaiScatMode], oKey, "oai_pub",
+    oLbl, "Official OpenAI Base BPB",
+    `<code>r = ${ost.r.toFixed(4)}</code> &middot; <code>&rho; = ${ost.rho.toFixed(4)}</code> &middot; <code>LOO = ${ost.loo_mean.toFixed(2)}%</code> &middot; <code>L3O = ${ost.l3o_mean.toFixed(2)}%</code> &middot; <code>Upward Extrap = ${ost.up2_mean.toFixed(2)}%</code>`
+  );
+
+  const isElie = (openCorpusMode === "elie14");
+  const openPts = isElie ? DATA.models.filter(m => m.is_elie) : DATA.models.filter(m => m.anpi_exact && !m.name.includes("gpt-oss"));
+  const kKey = openScatMode === "dual_t1" ? "x_dual_t1" : (openScatMode === "cloze" ? "x_cloze" : "x_v1");
+  const kLbl = openScatMode === "dual_t1" ? "Dual-Axis (50% Cloze + 50% v1 Top-1)" : (openScatMode === "cloze" ? "Zero-Decoy HardCloze ln(1 - acc)" : "v1 K=8 Thurstone -d'");
+  const kst = isElie ? DATA.meta.elie14[openScatMode] : DATA.meta.open12[openScatMode];
+  const kFit = isElie ? DATA.meta.elie14_fits[openScatMode] : DATA.meta.open12_fits[openScatMode];
+  renderScatter(
+    "openScatter", "openScatSub", openPts, kFit, kKey, isElie ? "elie_bpb" : "anpi_bpb",
+    kLbl, isElie ? "Elie Uncheatable Eval BPB (14 Open)" : "ANPI Exact 1,000-Doc BPB (12 Open)",
+    `${isElie ? "Elie 14 native open anchors (7 labs)" : "ANPI 12 exact-BPB open models (6 labs, incl. Inkling 2 Small)"}: <code>r = ${kst.r.toFixed(4)}</code> &middot; <code>&rho; = ${kst.rho.toFixed(4)}</code> &middot; <code>LOO = ${kst.loo_mean.toFixed(2)}%</code> &middot; <code>LOLO = ${kst.lolo_mean.toFixed(2)}%</code> (max <code>${kst.lolo_max.toFixed(1)}%</code>)`
+  );
+}
+
+function renderLabChips() {
+  const labs = ["ALL", ...Array.from(new Set(DATA.models.map(m => m.lab))).sort()];
+  document.getElementById("labChips").innerHTML = labs.map(l => `
+    <button class="lab-chip ${activeLab === l ? 'active' : ''}" data-lab="${l}">
+      ${l !== 'ALL' ? `<i class="dot" style="background:${labColor(l)}"></i>` : ''}${l}
+    </button>
+  `).join("");
+  document.querySelectorAll(".lab-chip").forEach(b => b.addEventListener("click", () => {
+    activeLab = b.dataset.lab;
+    renderLabChips();
+    renderLeaderboard();
+  }));
+}
+
+function renderLeaderboard() {
+  let list = DATA.models.filter(m => {
+    if (activeLab !== "ALL" && m.lab !== activeLab) return false;
+    if (searchQ && !(`${m.name} ${m.lab}`).toLowerCase().includes(searchQ)) return false;
+    return true;
+  });
+  if (lbSort === "dual_oai") list.sort((a, b) => a.dual_oai - b.dual_oai);
+  else if (lbSort === "acc_ci") list.sort((a, b) => b.acc_ci - a.acc_ci);
+  else if (lbSort === "code_acc") list.sort((a, b) => b.code_acc - a.code_acc);
+  else if (lbSort === "prose_acc") list.sort((a, b) => b.prose_acc - a.prose_acc);
+  else if (lbSort === "v1_auc") list.sort((a, b) => b.v1_auc - a.v1_auc);
+
+  document.getElementById("lbBody").innerHTML = list.map((m, idx) => {
+    const badges = [
+      m.oai_exact ? `<span class="micro pub">OAI PUB</span>` : "",
+      m.dual_oai_extrap ? `<span class="micro extrap">EXTRAP</span>` : "",
+      m.anpi_exact ? `<span class="micro exact">EXACT BPB ${m.anpi_bpb.toFixed(3)}</span>` : "",
+      m.asl3_blocked ? `<span class="micro asl3" title="Anthropic ASL-3 content_filter blocked ${500 - m.n_ok} bioRxiv papers">ASL-3 -${500 - m.n_ok}</span>` : "",
+    ].join("");
+    const pctW = Math.max(4, Math.min(100, ((m.acc_ci - 18) / 52) * 100));
+    const ciTxt = m.oai_exact ? `fit ${m.dual_oai_est.toFixed(3)}` : `${m.dual_oai_ci[0].toFixed(3)}&ndash;${m.dual_oai_ci[1].toFixed(3)}`;
+    return `<tr>
+      <td class="num" style="color:var(--muted);">${idx + 1}</td>
+      <td><strong>${m.name}</strong>${badges}</td>
+      <td><span class="chip"><i class="dot" style="background:${labColor(m.lab)}"></i>${m.lab}</span></td>
+      <td class="num"><strong>${m.dual_oai.toFixed(3)}</strong> <span style="font-size:11px;color:var(--muted);">(${ciTxt})</span></td>
+      <td class="num"><strong>${m.acc_ci.toFixed(2)}%</strong> <span style="font-size:11px;color:var(--muted);">&plusmn;${m.ci95_acc.toFixed(2)}</span></td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${pctW.toFixed(1)}%;background:${labColor(m.lab)};"></div></div></td>
+      <td class="num">${m.code_acc.toFixed(1)}%</td>
+      <td class="num">${m.prose_acc.toFixed(1)}%</td>
+      <td class="num">${m.v1_auc.toFixed(4)}</td>
+      <td class="num ${m.n_ok >= 499 ? '' : 'warn'}">${m.n_ok}/${m.n_total}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderH2H() {
+  document.getElementById("h2hBody").innerHTML = DATA.h2h.map(r => {
+    const sig = r.p < 0.01 ? "best" : "";
+    const pTxt = r.p < 0.0001 ? "&lt;0.0001" : r.p.toFixed(4);
+    const fmt = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+    return `<tr>
+      <td><strong>${r.a}</strong> <span style="color:var(--muted);">vs.</span> ${r.b}</td>
+      <td class="num">${r.wins} / ${r.losses} / ${r.ties}</td>
+      <td class="num ${sig}">${r.diff_pct >= 0 ? '+' : ''}${r.diff_pct.toFixed(2)} &plusmn; ${r.ci95_pct.toFixed(2)}%</td>
+      <td class="num">${r.z >= 0 ? '+' : ''}${r.z.toFixed(2)}</td>
+      <td class="num ${sig}">${pTxt}</td>
+      <td class="num">${fmt(r.dom_diff.code)}</td>
+      <td class="num">${fmt(r.dom_diff.papers)}</td>
+      <td class="num">${fmt(r.dom_diff.news)}</td>
+      <td class="num">${fmt(r.dom_diff.reference)}</td>
+      <td class="num">${fmt(r.dom_diff.essays)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function wireSeg(id, attr, cb) {
+  document.querySelectorAll(`#${id} button`).forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(`#${id} button`).forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    cb(btn.dataset[attr]);
+  }));
+}
+
+wireSeg("oaiMethodBtns", "method", (v) => { oaiMethod = v; renderOaiPerpChart(); });
+wireSeg("oaiViewBtns", "view", (v) => { oaiView = v; renderOaiPerpChart(); });
+wireSeg("oaiScatBtns", "m", (v) => { oaiScatMode = v; renderScatters(); });
+wireSeg("openCorpusBtns", "c", (v) => { openCorpusMode = v; renderScatters(); });
+wireSeg("openScatBtns", "m", (v) => { openScatMode = v; renderScatters(); });
+wireSeg("lbSortBtns", "sort", (v) => { lbSort = v; renderLeaderboard(); });
+document.getElementById("searchBox").addEventListener("input", (e) => { searchQ = e.target.value.trim().toLowerCase(); renderLeaderboard(); });
+
+function renderAll() {
+  renderOaiPerpChart();
+  renderStressTable();
+  renderScatters();
+  renderLabChips();
+  renderLeaderboard();
+  renderH2H();
+}
+renderAll();
+</script>
+</body>
+</html>
