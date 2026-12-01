@@ -118,7 +118,11 @@ def main() -> None:
                     think_in_preds.append((p.stem, r["doc_id"], pr))
 
         trace_doc_ok[p.stem] = doc_map
-        re_acc_pct = round(float(np.mean([r["acc_ci"] for r in ok_rows])) * 100.0, 2) if ok_rows else 0.0
+        re_dom_means = [
+            float(np.mean([r["acc_ci"] for r in ok_rows if r["domain"] == dom]))
+            for dom in ("code", "essays", "news", "papers", "reference")
+        ]
+        re_acc_pct = round(float(np.mean(re_dom_means)) * 100.0, 2) if ok_rows else 0.0
 
         # Match against calibrated JSON
         matched = [m for m in cal["models"] if m["model_id"].replace("/", "__").replace(":", "_") == p.stem]

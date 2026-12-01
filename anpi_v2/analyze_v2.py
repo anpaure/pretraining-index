@@ -56,9 +56,13 @@ def load_traces() -> dict[str, dict]:
         for dom in ("code", "essays", "news", "papers", "reference"):
             sub = [r["acc_ci"] for r in ok if r["domain"] == dom]
             by_dom[dom] = round(float(np.mean(sub)), 5) if sub else 0.0
-        # Equal-weighted 5-domain mean (100 docs/domain when complete)
-        acc_ci = float(np.mean([r["acc_ci"] for r in ok]))
-        acc_cs = float(np.mean([r["acc_cs"] for r in ok]))
+        # Equal-weighted 5-domain mean (exact 20% per domain even when a few docs are blocked in 1 domain)
+        acc_ci = float(np.mean([by_dom[d] for d in ("code", "essays", "news", "papers", "reference")]))
+        acc_cs = float(np.mean([
+            float(np.mean([r["acc_cs"] for r in ok if r["domain"] == d]))
+            for d in ("code", "essays", "news", "papers", "reference")
+            if any(r["domain"] == d for r in ok)
+        ]))
         # Doc-clustered standard error of accuracy
         doc_accs = np.array([r["acc_ci"] for r in ok], dtype=float)
         se_acc = float(np.std(doc_accs, ddof=1) / math.sqrt(len(doc_accs))) if len(doc_accs) > 1 else 0.0
