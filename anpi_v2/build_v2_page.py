@@ -239,15 +239,21 @@ def build_data() -> dict:
             r["name"] = r["name"].replace(" Base", "")
     v2_by = {m["name"]: m for m in v2_raw["models"]}
 
-    # Unsupervised exact z-score standardization across all live models (zero label leakage, zero hand constants)
+    # Anchor-frozen exact z-score standardization across the 29 fixed calibration anchors
+    # (10 OpenAI published + 19 native open-weight anchors) -> ZERO refit drift when adding new models!
     all_names = [r["name"] for r in v2_raw["models"]]
     raw_cl = {nm: math.log(1.0 - v2_by[nm]["acc_ci"]) for nm in all_names}
     raw_v1 = {nm: -_SQRT2 * _NORM.inv_cdf(v1[nm]["auc"]) for nm in all_names}
     raw_t1 = {nm: -_NORM.inv_cdf(v1[nm]["top1_pct"] / 100.0) for nm in all_names}
 
-    mu_cl, sd_cl = float(np.mean(list(raw_cl.values()))), float(np.std(list(raw_cl.values()), ddof=1))
-    mu_v1, sd_v1 = float(np.mean(list(raw_v1.values()))), float(np.std(list(raw_v1.values()), ddof=1))
-    mu_t1, sd_t1 = float(np.mean(list(raw_t1.values()))), float(np.std(list(raw_t1.values()), ddof=1))
+    anch29 = sorted(
+        set(OAI_ASC)
+        | {nm for nm in all_names if v1[nm].get("is_anchor") and not v1[nm].get("template_bypass")}
+        | {nm for nm in all_names if v1[nm].get("anpi_exact") and not v1[nm].get("template_bypass")}
+    )
+    mu_cl, sd_cl = float(np.mean([raw_cl[n] for n in anch29])), float(np.std([raw_cl[n] for n in anch29], ddof=1))
+    mu_v1, sd_v1 = float(np.mean([raw_v1[n] for n in anch29])), float(np.std([raw_v1[n] for n in anch29], ddof=1))
+    mu_t1, sd_t1 = float(np.mean([raw_t1[n] for n in anch29])), float(np.std([raw_t1[n] for n in anch29], ddof=1))
 
     def x_cloze(nm: str) -> float:
         return raw_cl[nm]
