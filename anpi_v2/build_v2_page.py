@@ -574,14 +574,15 @@ table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, tr
 <body>
 <nav class="nav">
   <div class="nav-in">
-    <a class="brand" href="#top">Anpaure Pretraining Index <span class="pill-v2">v2 PREVIEW</span></a>
+    <a class="brand" href="#top">Anpaure Pretraining Index <span class="pill-v2">v2</span></a>
     <div class="nav-links">
       <a href="#oai-perplexity">OpenAI Scale</a>
       <a href="#stress-tests">Extrapolation CV</a>
       <a href="#calibration">Calibration</a>
       <a href="#leaderboard">Leaderboard</a>
       <a href="#h2h">Head-to-Head</a>
-      <a href="index.html">v1 Live &rarr;</a>
+      <a href="writeup.html">Writeup</a>
+      <a href="v1.html">v1 Archive &rarr;</a>
     </div>
     <button class="theme-btn" id="themeBtn">Dark</button>
   </div>
