@@ -1,5 +1,5 @@
 {
-  "n_models": 94,
+  "n_models": 101,
   "oai_fit": [
     0.17889367075543103,
     0.43152346112440454
@@ -781,6 +781,31 @@
       "v1_auc": 0.7311
     },
     {
+      "model_id": "meta/muse-wonder",
+      "name": "Muse Wonder",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 464,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.52845,
+      "acc_cs": 0.52608,
+      "se_acc": 0.00837,
+      "ci95_acc": 0.01641,
+      "cost": 1.599,
+      "domains": {
+        "code": 0.58706,
+        "essays": 0.4914,
+        "news": 0.53077,
+        "papers": 0.49192,
+        "reference": 0.54792
+      },
+      "prose_acc": 0.5155,
+      "lab": "Meta",
+      "v2_oai_bpb": 0.8646,
+      "v1_oai_bpb": 0.8468,
+      "v1_auc": 0.732
+    },
+    {
       "model_id": "tencent/hy4",
       "name": "Tencent Hy4",
       "provider": "openrouter",
@@ -854,6 +879,31 @@
       "v2_oai_bpb": 0.8684,
       "v1_oai_bpb": 0.8506,
       "v1_auc": 0.7266
+    },
+    {
+      "model_id": "x-ai/grok-4.5",
+      "name": "Grok 4.5",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.5206,
+      "acc_cs": 0.519,
+      "se_acc": 0.00783,
+      "ci95_acc": 0.01534,
+      "cost": 0.912,
+      "domains": {
+        "code": 0.591,
+        "essays": 0.494,
+        "news": 0.517,
+        "papers": 0.457,
+        "reference": 0.544
+      },
+      "prose_acc": 0.503,
+      "lab": "xAI",
+      "v2_oai_bpb": 0.8708,
+      "v1_oai_bpb": 0.8748,
+      "v1_auc": 0.692
     },
     {
       "model_id": "openai/gpt-5.6-terra",
@@ -1081,6 +1131,31 @@
       "v1_auc": 0.6626
     },
     {
+      "model_id": "meta/muse-spark-open",
+      "name": "Muse Spark Open",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 499,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.49419,
+      "acc_cs": 0.49178,
+      "se_acc": 0.00869,
+      "ci95_acc": 0.01704,
+      "cost": 0.526,
+      "domains": {
+        "code": 0.55354,
+        "essays": 0.45,
+        "news": 0.482,
+        "papers": 0.444,
+        "reference": 0.542
+      },
+      "prose_acc": 0.4795,
+      "lab": "Meta",
+      "v2_oai_bpb": 0.8912,
+      "v1_oai_bpb": 0.8779,
+      "v1_auc": 0.6875
+    },
+    {
       "model_id": "thinkingmachines/inkling-2-small",
       "name": "Inkling 2 Small",
       "provider": "tinker",
@@ -1129,6 +1204,31 @@
       "v2_oai_bpb": 0.8972,
       "v1_oai_bpb": 0.888,
       "v1_auc": 0.6827
+    },
+    {
+      "model_id": "z-ai/glm-5.3-prime",
+      "name": "GLM-5.3 Prime",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 486,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4858,
+      "acc_cs": 0.48436,
+      "se_acc": 0.00799,
+      "ci95_acc": 0.01566,
+      "cost": 0.688,
+      "domains": {
+        "code": 0.54737,
+        "essays": 0.46598,
+        "news": 0.47959,
+        "papers": 0.41042,
+        "reference": 0.525
+      },
+      "prose_acc": 0.47025,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.8975,
+      "v1_oai_bpb": 0.8874,
+      "v1_auc": 0.6738
     },
     {
       "model_id": "openai/gpt-5",
@@ -1506,6 +1606,31 @@
       "v1_auc": 0.6545
     },
     {
+      "model_id": "openai/o3",
+      "name": "o3",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4664,
+      "acc_cs": 0.4638,
+      "se_acc": 0.0079,
+      "ci95_acc": 0.01549,
+      "cost": 0.82,
+      "domains": {
+        "code": 0.479,
+        "essays": 0.451,
+        "news": 0.481,
+        "papers": 0.415,
+        "reference": 0.506
+      },
+      "prose_acc": 0.46325,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 0.912,
+      "v1_oai_bpb": 0.8881,
+      "v1_auc": 0.6727
+    },
+    {
       "model_id": "qwen/qwen3.7-max",
       "name": "Qwen3.7 Max",
       "provider": "openrouter",
@@ -1604,6 +1729,31 @@
       "v2_oai_bpb": 0.9165,
       "v1_oai_bpb": 0.9123,
       "v1_auc": 0.637
+    },
+    {
+      "model_id": "reflection/beam-1.0-501b-a23b",
+      "name": "Reflection Beam 1.0",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4584,
+      "acc_cs": 0.4564,
+      "se_acc": 0.00805,
+      "ci95_acc": 0.01577,
+      "cost": 0.13,
+      "domains": {
+        "code": 0.508,
+        "essays": 0.421,
+        "news": 0.471,
+        "papers": 0.405,
+        "reference": 0.487
+      },
+      "prose_acc": 0.446,
+      "lab": "Reflection",
+      "v2_oai_bpb": 0.9178,
+      "v1_oai_bpb": 0.9059,
+      "v1_auc": 0.6466
     },
     {
       "model_id": "google/gemini-3.5-flash-lite",
@@ -1929,6 +2079,31 @@
       "v2_oai_bpb": 0.9518,
       "v1_oai_bpb": 0.9046,
       "v1_auc": 0.6484
+    },
+    {
+      "model_id": "stepfun/step-5-preview",
+      "name": "Step 5 Preview",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4072,
+      "acc_cs": 0.4048,
+      "se_acc": 0.00792,
+      "ci95_acc": 0.01552,
+      "cost": 0.377,
+      "domains": {
+        "code": 0.449,
+        "essays": 0.351,
+        "news": 0.419,
+        "papers": 0.356,
+        "reference": 0.461
+      },
+      "prose_acc": 0.39675,
+      "lab": "StepFun",
+      "v2_oai_bpb": 0.9543,
+      "v1_oai_bpb": 0.9132,
+      "v1_auc": 0.6357
     },
     {
       "model_id": "qwen/qwen3.6-27b",

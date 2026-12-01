@@ -61,6 +61,8 @@ LAB_COLORS = {
     "RicursiveAI": "#14b8a6",
     "Mistral": "#ea580c",
     "MiniMax": "#db2777",
+    "Reflection": "#7c3aed",
+    "StepFun": "#0891b2",
 }
 
 

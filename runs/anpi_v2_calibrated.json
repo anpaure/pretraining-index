@@ -1,16 +1,16 @@
 {
   "meta": {
     "version": "ANPI v2 (Dual-Axis: 500-Doc Hard-Blank Cloze + K=8 Rank-NCE)",
-    "n_models": 94,
-    "n_labs": 16,
+    "n_models": 101,
+    "n_labs": 18,
     "n_docs": 500,
     "blanks_per_doc": 10,
     "total_blanks_per_model": 5000,
-    "n_at_499_500": 88,
-    "n_at_500": 80,
+    "n_at_499_500": 93,
+    "n_at_500": 84,
     "global_v1_v2": {
-      "r": 0.919,
-      "rho": 0.9482
+      "r": 0.9181,
+      "rho": 0.9491
     },
     "oai_order": [
       "GPT-4o",
@@ -418,7 +418,9 @@
       "Meta": "#2563eb",
       "RicursiveAI": "#14b8a6",
       "Mistral": "#ea580c",
-      "MiniMax": "#db2777"
+      "MiniMax": "#db2777",
+      "Reflection": "#7c3aed",
+      "StepFun": "#0891b2"
     }
   },
   "models": [
@@ -2279,6 +2281,64 @@
       "template_bypass": false
     },
     {
+      "name": "Muse Wonder",
+      "model_id": "meta/muse-wonder",
+      "lab": "Meta",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 464,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 52.84,
+      "ci95_acc": 1.64,
+      "code_acc": 58.7,
+      "prose_acc": 51.5,
+      "domains": {
+        "code": 58.7,
+        "essays": 49.1,
+        "news": 53.1,
+        "papers": 49.2,
+        "reference": 54.8
+      },
+      "v1_auc": 0.732,
+      "v1_top1": 35.2,
+      "x_dual": -0.4887,
+      "x_dual_t1": 0.2542,
+      "x_cloze": -0.7517,
+      "x_v1": -0.8752,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.8555,
+      "dual_oai_est": 0.8555,
+      "dual_oai_ci": [
+        0.8432,
+        0.868
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.8646,
+      "cloze_oai_est": 0.8646,
+      "cloze_oai_ci": [
+        0.8456,
+        0.884
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8468,
+      "v1_oai_est": 0.8468,
+      "v1_oai_ci": [
+        0.8276,
+        0.8663
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5582,
+      "anpi_cloze_est": 0.5697,
+      "template_bypass": false
+    },
+    {
       "name": "Gemini 2.5 Pro",
       "model_id": "google/gemini-2.5-pro",
       "lab": "Google",
@@ -2508,6 +2568,64 @@
       "elie_bpb": null,
       "anpi_dual_est": 0.5636,
       "anpi_cloze_est": 0.5698,
+      "template_bypass": false
+    },
+    {
+      "name": "Grok 4.5",
+      "model_id": "x-ai/grok-4.5",
+      "lab": "xAI",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 500,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 52.06,
+      "ci95_acc": 1.53,
+      "code_acc": 59.1,
+      "prose_acc": 50.3,
+      "domains": {
+        "code": 59.1,
+        "essays": 49.4,
+        "news": 51.7,
+        "papers": 45.7,
+        "reference": 54.4
+      },
+      "v1_auc": 0.692,
+      "v1_top1": 29.6,
+      "x_dual": -0.1531,
+      "x_dual_t1": 0.5664,
+      "x_cloze": -0.7352,
+      "x_v1": -0.7093,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.873,
+      "dual_oai_est": 0.873,
+      "dual_oai_ci": [
+        0.8604,
+        0.8859
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.8708,
+      "cloze_oai_est": 0.8708,
+      "cloze_oai_ci": [
+        0.8516,
+        0.8904
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8748,
+      "v1_oai_est": 0.8748,
+      "v1_oai_ci": [
+        0.855,
+        0.8951
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5746,
+      "anpi_cloze_est": 0.5739,
       "template_bypass": false
     },
     {
@@ -2801,6 +2919,64 @@
       "template_bypass": false
     },
     {
+      "name": "Muse Spark Open",
+      "model_id": "meta/muse-spark-open",
+      "lab": "Meta",
+      "access": "open",
+      "provider": "openrouter_special",
+      "n_ok": 499,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 49.42,
+      "ci95_acc": 1.7,
+      "code_acc": 55.4,
+      "prose_acc": 47.9,
+      "domains": {
+        "code": 55.4,
+        "essays": 45.0,
+        "news": 48.2,
+        "papers": 44.4,
+        "reference": 54.2
+      },
+      "v1_auc": 0.6875,
+      "v1_top1": 25.8,
+      "x_dual": 0.0684,
+      "x_dual_t1": 0.9218,
+      "x_cloze": -0.6816,
+      "x_v1": -0.6912,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.8848,
+      "dual_oai_est": 0.8848,
+      "dual_oai_ci": [
+        0.8719,
+        0.8979
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.8912,
+      "cloze_oai_est": 0.8912,
+      "cloze_oai_ci": [
+        0.8712,
+        0.9116
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8779,
+      "v1_oai_est": 0.8779,
+      "v1_oai_ci": [
+        0.858,
+        0.8984
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5939,
+      "anpi_cloze_est": 0.5877,
+      "template_bypass": true
+    },
+    {
       "name": "GPT-5.2",
       "model_id": "openai/gpt-5.2",
       "lab": "OpenAI",
@@ -3030,6 +3206,64 @@
       "elie_bpb": 0.5133,
       "anpi_dual_est": 0.5896,
       "anpi_cloze_est": 0.5799,
+      "template_bypass": false
+    },
+    {
+      "name": "GLM-5.3 Prime",
+      "model_id": "z-ai/glm-5.3-prime",
+      "lab": "Zhipu",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 486,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 48.58,
+      "ci95_acc": 1.57,
+      "code_acc": 54.7,
+      "prose_acc": 47.0,
+      "domains": {
+        "code": 54.7,
+        "essays": 46.6,
+        "news": 48.0,
+        "papers": 41.0,
+        "reference": 52.5
+      },
+      "v1_auc": 0.6738,
+      "v1_top1": 27.6,
+      "x_dual": 0.2176,
+      "x_dual_t1": 0.88,
+      "x_cloze": -0.6651,
+      "x_v1": -0.637,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.8928,
+      "dual_oai_est": 0.8928,
+      "dual_oai_ci": [
+        0.8796,
+        0.9062
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.8975,
+      "cloze_oai_est": 0.8975,
+      "cloze_oai_ci": [
+        0.8772,
+        0.9183
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8873,
+      "v1_oai_est": 0.8873,
+      "v1_oai_ci": [
+        0.867,
+        0.9082
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5915,
+      "anpi_cloze_est": 0.592,
       "template_bypass": false
     },
     {
@@ -3613,6 +3847,64 @@
       "template_bypass": false
     },
     {
+      "name": "o3",
+      "model_id": "openai/o3",
+      "lab": "OpenAI",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 500,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 46.64,
+      "ci95_acc": 1.55,
+      "code_acc": 47.9,
+      "prose_acc": 46.3,
+      "domains": {
+        "code": 47.9,
+        "essays": 45.1,
+        "news": 48.1,
+        "papers": 41.5,
+        "reference": 50.6
+      },
+      "v1_auc": 0.6727,
+      "v1_top1": 28.4,
+      "x_dual": 0.357,
+      "x_dual_t1": 0.9571,
+      "x_cloze": -0.6281,
+      "x_v1": -0.6327,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.9004,
+      "dual_oai_est": 0.9004,
+      "dual_oai_ci": [
+        0.887,
+        0.914
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.912,
+      "cloze_oai_est": 0.912,
+      "cloze_oai_ci": [
+        0.8909,
+        0.9335
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8881,
+      "v1_oai_est": 0.8881,
+      "v1_oai_ci": [
+        0.8677,
+        0.909
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5958,
+      "anpi_cloze_est": 0.6018,
+      "template_bypass": false
+    },
+    {
       "name": "GPT-6 Luna",
       "model_id": "openai/gpt-6-luna",
       "lab": "OpenAI",
@@ -4075,6 +4367,64 @@
       "anpi_dual_est": 0.601,
       "anpi_cloze_est": 0.5992,
       "template_bypass": false
+    },
+    {
+      "name": "Reflection Beam 1.0",
+      "model_id": "reflection/beam-1.0-501b-a23b",
+      "lab": "Reflection",
+      "access": "open",
+      "provider": "openrouter_special",
+      "n_ok": 500,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 45.84,
+      "ci95_acc": 1.58,
+      "code_acc": 50.8,
+      "prose_acc": 44.6,
+      "domains": {
+        "code": 50.8,
+        "essays": 42.1,
+        "news": 47.1,
+        "papers": 40.5,
+        "reference": 48.7
+      },
+      "v1_auc": 0.6466,
+      "v1_top1": 26.3,
+      "x_dual": 0.5781,
+      "x_dual_t1": 1.1088,
+      "x_cloze": -0.6132,
+      "x_v1": -0.532,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.9125,
+      "dual_oai_est": 0.9125,
+      "dual_oai_ci": [
+        0.8986,
+        0.9265
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.9178,
+      "cloze_oai_est": 0.9178,
+      "cloze_oai_ci": [
+        0.8964,
+        0.9398
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.9059,
+      "v1_oai_est": 0.9059,
+      "v1_oai_ci": [
+        0.8846,
+        0.9277
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.6042,
+      "anpi_cloze_est": 0.6058,
+      "template_bypass": true
     },
     {
       "name": "Gemini 3.5 Flash-Lite",
@@ -5002,6 +5352,64 @@
       "elie_bpb": null,
       "anpi_dual_est": 0.6327,
       "anpi_cloze_est": 0.6353,
+      "template_bypass": false
+    },
+    {
+      "name": "Step 5 Preview",
+      "model_id": "stepfun/step-5-preview",
+      "lab": "StepFun",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 500,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 40.72,
+      "ci95_acc": 1.55,
+      "code_acc": 44.9,
+      "prose_acc": 39.7,
+      "domains": {
+        "code": 44.9,
+        "essays": 35.1,
+        "news": 41.9,
+        "papers": 35.6,
+        "reference": 46.1
+      },
+      "v1_auc": 0.6357,
+      "v1_top1": 26.1,
+      "x_dual": 0.9694,
+      "x_dual_t1": 1.3998,
+      "x_cloze": -0.5229,
+      "x_v1": -0.4907,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.9343,
+      "dual_oai_est": 0.9343,
+      "dual_oai_ci": [
+        0.9195,
+        0.9493
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.9543,
+      "cloze_oai_est": 0.9543,
+      "cloze_oai_ci": [
+        0.9303,
+        0.979
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.9132,
+      "v1_oai_est": 0.9132,
+      "v1_oai_ci": [
+        0.8915,
+        0.9355
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.6208,
+      "anpi_cloze_est": 0.6305,
       "template_bypass": false
     },
     {

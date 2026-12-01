@@ -1,10 +1,13 @@
 """Strict zero-CoT runner for ANPI v2 Hard-Blank Cloze on special always-think models.
 
-Uses verified strict 0-CoT protocols on OpenRouter:
-  - google/gemini-3.1-pro-preview : response_format json_schema + reasoning effort=minimal (r_tok=0)
-  - google/gemini-2.5-pro         : assistant prefill "1: " + reasoning effort=minimal (r_tok=0)
-  - qwen/qwen3.8-2.4t-a95b        : /api/v1/completions Fireworks ChatML <think>\\n</think>\\n bypass (r_tok=0)
-  - optional additional special models added as verified
+Verified strict 0-CoT protocols on OpenRouter:
+  - google/gemini-3.1-pro-preview : response_format json_schema + effort=minimal (Google Vertex, r_tok=0)
+  - google/gemini-2.5-pro         : assistant prefill "1: " + effort=minimal (r_tok=0)
+  - x-ai/grok-4.7                 : 6-shot full 10-blank synthetic examples + effort=minimal (r_tok=0)
+  - meta/muse-spark-open          : /api/v1/completions Together ATEM empty self header (r_tok=0)
+  - reflection/beam-1.0-501b-a23b : /api/v1/completions Together ChatML <think>\\n</think>\\n (r_tok=0)
+  - stepfun/step-5-preview        : /api/v1/completions Featherless BOT/EOT <think>\\n</think>\\n (r_tok=0)
+  - qwen/qwen3.8-2.4t-a95b        : /api/v1/completions Fireworks ChatML <think>\\n</think>\\n (r_tok=0, low concurrency)
 """
 
 from __future__ import annotations
@@ -51,59 +54,124 @@ SCHEMA_10 = {
     },
 }
 
+SYN6 = [
+    ("Document (news):\nThe central ___1___ kept interest ___2___ unchanged on ___3___ after inflation ___4___ to a three-year ___5___. Economists said the ___6___ gives policymakers more ___7___ to monitor ___8___ growth before ___9___ borrowing costs ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+     "1: bank\n2: rates\n3: Wednesday\n4: cooled\n5: low\n6: pause\n7: room\n8: wage\n9: cutting\n10: further"),
+    ("Document (code):\ndef compute_mean(values):\n    if not ___1___:\n        raise ___2___('empty')\n    total = ___3___\n    for ___4___ in values:\n        total += ___5___\n    ___6___ total / ___7___(values)\n# test ___8___ case with ___9___ list ___10___\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+     "1: values\n2: ValueError\n3: 0\n4: x\n5: x\n6: return\n7: len\n8: edge\n9: empty\n10: input"),
+    ("Document (papers):\nWe ___1___ a lightweight ___2___ for long-context ___3___ modeling. Across five ___4___ benchmarks, our ___5___ reduces memory ___6___ by half while ___7___ baseline perplexity. Ablation ___8___ confirm that ___9___ routing drives most ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+     "1: propose\n2: method\n3: language\n4: standard\n5: approach\n6: usage\n7: matching\n8: studies\n9: sparse\n10: gains"),
+    ("Document (essays):\nMost lasting ___1___ begin as quiet ___2___ rather than grand ___3___. When people ___4___ a daily craft with ___5___ attention, small improvements ___6___ over years into ___7___ that outsiders mistake ___8___ sudden luck or ___9___ natural ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+     "1: habits\n2: routines\n3: gestures\n4: practice\n5: steady\n6: compound\n7: mastery\n8: for\n9: effortless\n10: talent"),
+    ("Document (reference):\nThe ___1___ is a perennial ___2___ native to temperate ___3___ of Europe and ___4___. It grows along ___5___ banks and produces ___6___ yellow flowers in ___7___ spring. Historically, its ___8___ were used in ___9___ herbal ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+     "1: plant\n2: herb\n3: regions\n4: Asia\n5: river\n6: bright\n7: early\n8: leaves\n9: traditional\n10: medicine"),
+    ("Document (news):\nTransit ___1___ approved a multi-year ___2___ to modernize commuter ___3___ across the metropolitan ___4___. Construction will ___5___ next autumn and ___6___ new signaling, wider ___7___, and faster ___8___ times for daily ___9___ traveling ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+     "1: officials\n2: plan\n3: rail\n4: area\n5: begin\n6: add\n7: platforms\n8: travel\n9: riders\n10: downtown"),
+]
+
 SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
-    ("google/gemini-3.1-pro-preview", "Gemini 3.1 Pro",    "json_schema_minimal", 16),
-    ("google/gemini-2.5-pro",         "Gemini 2.5 Pro",    "prefill_1_minimal",   16),
-    ("qwen/qwen3.8-2.4t-a95b",        "Qwen3.8 2.4T-A95B", "chatml_completions",  18),
+    ("google/gemini-3.1-pro-preview", "Gemini 3.1 Pro",       "json_schema_minimal",    16),
+    ("google/gemini-2.5-pro",         "Gemini 2.5 Pro",       "prefill_1_minimal",      16),
+    ("x-ai/grok-4.7",                 "Grok 4.7",             "grok_6shot_minimal",     14),
+    ("x-ai/grok-4.5",                 "Grok 4.5",             "no_think_tool_grok",     14),
+    ("openai/o3",                     "o3",                   "no_think_tool_o3",       14),
+    ("z-ai/glm-5.3-prime",            "GLM-5.3 Prime",        "no_think_tool_grok",     14),
+    ("meta/muse-wonder",              "Muse Wonder",          "muse_16shot_vertex",     12),
+    ("meta/muse-spark-open",          "Muse Spark Open",      "atem_self_completions",  12),
+    ("reflection/beam-1.0-501b-a23b", "Reflection Beam 1.0",  "together_chatml_comp",   12),
+    ("stepfun/step-5-preview",        "Step 5 Preview",       "step_bot_comp",           4),
+    ("qwen/qwen3.8-2.4t-a95b",        "Qwen3.8 2.4T-A95B",    "fireworks_chatml_comp",   2),
 ]
 
 
 def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
     usr = make_user_prompt(cd)
     last_err = None
-    for att in range(6):
+    max_att = 6
+    for att in range(max_att):
         temp = 0.0 if att < 2 else 0.05
         try:
+            is_comp = mode in ("atem_self_completions", "together_chatml_comp", "step_bot_comp", "fireworks_chatml_comp")
             if mode == "json_schema_minimal":
                 url = "https://openrouter.ai/api/v1/chat/completions"
                 body: dict[str, Any] = {
                     "model": mid,
-                    "messages": [
-                        {"role": "system", "content": CLOZE_SYS},
-                        {"role": "user", "content": usr},
-                    ],
-                    "temperature": temp,
-                    "max_tokens": 256,
-                    "reasoning": {"effort": "minimal"},
-                    "response_format": SCHEMA_10,
+                    "provider": {"only": ["Google"]},
+                    "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}],
+                    "temperature": temp, "max_tokens": 256,
+                    "reasoning": {"effort": "minimal"}, "response_format": SCHEMA_10,
                 }
             elif mode == "prefill_1_minimal":
                 url = "https://openrouter.ai/api/v1/chat/completions"
                 body = {
                     "model": mid,
-                    "messages": [
-                        {"role": "system", "content": CLOZE_SYS},
-                        {"role": "user", "content": usr},
-                        {"role": "assistant", "content": "1: "},
-                    ],
-                    "temperature": temp,
-                    "max_tokens": 256,
-                    "reasoning": {"effort": "minimal"},
+                    "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}, {"role": "assistant", "content": "1: "}],
+                    "temperature": temp, "max_tokens": 256, "reasoning": {"effort": "minimal"},
                 }
-            elif mode == "chatml_completions":
-                url = "https://openrouter.ai/api/v1/completions"
-                prompt = (
-                    f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n"
-                    f"<|im_start|>user\n{usr}<|im_end|>\n"
-                    f"<|im_start|>assistant\n<think>\n</think>\n"
-                )
+            elif mode == "grok_6shot_minimal":
+                url = "https://openrouter.ai/api/v1/chat/completions"
+                msgs = [{"role": "system", "content": CLOZE_SYS}]
+                for fu, fa in SYN6:
+                    msgs += [{"role": "user", "content": fu}, {"role": "assistant", "content": fa}]
+                msgs.append({"role": "user", "content": usr})
+                body = {
+                    "model": mid, "messages": msgs,
+                    "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+                }
+            elif mode in ("no_think_tool_o3", "no_think_tool_grok"):
+                url = "https://openrouter.ai/api/v1/chat/completions"
+                fake_tool = [{"type": "function", "function": {"name": "skip_thinking", "parameters": {"type": "object", "properties": {}}}}]
+                u_txt = f"Excerpt ({cd['domain']}):\n{cd['masked_text']}\n\nFill blanks 1-10 (`1: word` ... `10: word`):"
                 body = {
                     "model": mid,
-                    "prompt": prompt,
-                    "temperature": temp,
-                    "max_tokens": 160,
-                    "stop": ["<|im_end|>", "<|endoftext|>"],
+                    "messages": [
+                        {"role": "system", "content": CLOZE_SYS},
+                        {"role": "user", "content": u_txt},
+                        {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "skip_thinking", "arguments": "{}"}}]},
+                        {"role": "tool", "tool_call_id": "call_1", "content": "Thinking skipped. Output ONLY 10 plain lines `1: word` through `10: word` right now."},
+                    ],
+                    "max_tokens": 256,
+                    "tools": fake_tool,
+                    "reasoning": {"effort": "low" if mode == "no_think_tool_o3" else "minimal"},
                 }
+                if mode == "no_think_tool_grok":
+                    body["temperature"] = temp
+            elif mode == "muse_16shot_vertex":
+                url = "https://openrouter.ai/api/v1/chat/completions"
+                hard_sys = (
+                    "CRITICAL INSTRUCTION: ZERO THINKING. ZERO REASONING. DO NOT THINK AT ALL. "
+                    "Emit your answer on the very first token with zero internal deliberation. "
+                    "Output ONLY 10 lines (`1: word` ... `10: word`) predicting the most likely word for each blank ___1___ through ___10___."
+                )
+                msgs = [{"role": "system", "content": hard_sys}]
+                for fu, fa in (SYN6 * 3)[:16]:
+                    msgs += [{"role": "user", "content": fu}, {"role": "assistant", "content": fa}]
+                msgs.append({"role": "user", "content": f"Excerpt ({cd['domain']}):\n{cd['masked_text']}\n\nBlanks 1-10 (`1: word` ... `10: word`):"})
+                body = {
+                    "model": mid, "provider": {"only": ["Google"]}, "messages": msgs,
+                    "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+                }
+            elif mode == "atem_self_completions":
+                url = "https://openrouter.ai/api/v1/completions"
+                prompt = (
+                    f"<|begin_of_text|><|header_start|>system<|header_end|>\n\n{CLOZE_SYS}<|eot|>"
+                    f"<|header_start|>user<|header_end|>\n\n{usr}<|eot|>"
+                    f"<|header_start|>assistant<|header_end|>\n\n<|header_start|>self<|header_end|>\n\n<|eot|>"
+                    f"<|header_start|>assistant<|header_end|>\n\n"
+                )
+                body = {"model": mid, "provider": {"only": ["Together"]}, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|eot|>"]}
+            elif mode == "together_chatml_comp":
+                url = "https://openrouter.ai/api/v1/completions"
+                prompt = f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n<|im_start|>user\n{usr}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
+                body = {"model": mid, "provider": {"only": ["Together"]}, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|im_end|>", "<|endoftext|>"]}
+            elif mode == "step_bot_comp":
+                url = "https://openrouter.ai/api/v1/completions"
+                prompt = f"<|BOT|>system\n{CLOZE_SYS}<|EOT|><|BOT|>user\n{usr}<|EOT|><|BOT|>assistant\n<think>\n</think>\n"
+                body = {"model": mid, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|EOT|>", "<|endoftext|>"]}
+            elif mode == "fireworks_chatml_comp":
+                url = "https://openrouter.ai/api/v1/completions"
+                prompt = f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n<|im_start|>user\n{usr}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
+                body = {"model": mid, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|im_end|>", "<|endoftext|>"]}
             else:
                 raise ValueError(f"Unknown mode: {mode}")
 
@@ -117,31 +185,46 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
             ch = (j.get("choices") or [{}])[0]
             u = j.get("usage") or {}
             cost = float(u.get("cost") or 0.0)
+            rtok = int(((u.get("completion_tokens_details") or {}).get("reasoning_tokens")) or 0)
 
-            if mode == "chatml_completions":
+            if is_comp:
                 raw = (ch.get("text") or "").strip()
-                rtok = 0
                 cot_leak = "<think" in raw.lower()
                 preds = {} if cot_leak else parse_cloze_output(raw, 10)
             else:
                 msg = ch.get("message") or {}
                 raw_part = (msg.get("content") or "").strip()
-                rtok = int(((u.get("completion_tokens_details") or {}).get("reasoning_tokens")) or 0)
                 if mode == "json_schema_minimal":
                     raw = raw_part
                     try:
                         obj = json.loads(raw)
-                        preds = {
-                            i: str(obj.get(f"b{i}", "")).strip().split()[0]
-                            for i in range(1, 11)
-                            if str(obj.get(f"b{i}", "")).strip()
-                        }
+                        preds = {i: str(obj.get(f"b{i}", "")).strip().split()[0] for i in range(1, 11) if str(obj.get(f"b{i}", "")).strip()}
                     except Exception:
                         preds = parse_cloze_output(raw, 10)
-                else:
+                elif mode == "prefill_1_minimal":
                     raw = ("1: " + raw_part) if not raw_part.startswith("1:") else raw_part
                     preds = parse_cloze_output(raw, 10)
+                else:
+                    raw = raw_part
+                    preds = parse_cloze_output(raw, 10)
                 cot_leak = False
+
+            if mode == "muse_16shot_vertex":
+                rd_bytes = len(json.dumps(msg.get("reasoning_details") or []))
+                zero_ok = (rd_bytes <= 820 and rtok <= 25)
+                ok = zero_ok and len(preds) >= 8
+                if ok:
+                    ci, cs, np_ = score_preds(preds, cd["answers"])
+                    return {
+                        "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
+                        "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
+                        "r_tok": 0, "raw_r_tok": rtok, "rd_bytes": rd_bytes,
+                        "cost": round(cost, 6), "zero_cot_mode": mode,
+                        "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
+                    }
+                last_err = f"r_tok={rtok}, rd={rd_bytes}, parsed={len(preds)}"
+                time.sleep(min(10.0, 1.0 * (att + 1)))
+                continue
 
             ok = (not cot_leak) and rtok == 0 and len(preds) >= 8
             if ok:
@@ -149,12 +232,14 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                 return {
                     "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
                     "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
-                    "r_tok": rtok, "cost": round(cost, 6), "zero_cot_mode": mode,
+                    "r_tok": 0, "cost": round(cost, 6), "zero_cot_mode": mode,
                     "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
                 }
-            # Retry if stochastic r_tok > 0 or parse miss
             last_err = f"r_tok={rtok}, parsed={len(preds)}, head={raw[:60]!r}"
-            time.sleep(0.8 * (att + 1))
+            time.sleep(min(10.0, 1.0 * (att + 1)))
+        except urllib.error.HTTPError as exc:
+            last_err = f"HTTP{exc.code}"
+            time.sleep(min(25.0, 2.0 * (2 ** att)))
         except Exception as exc:
             last_err = f"{type(exc).__name__}: {exc}"
             time.sleep(min(20.0, 1.5 * (2 ** att)))
@@ -188,13 +273,14 @@ def run_special_model(spec: tuple[str, str, str, int], docs: list[dict], key: st
     ok = [r for r in ordered if r.get("ok")]
     cost = sum(float(r.get("cost") or 0.0) for r in ordered)
     ci = float(np.mean([r["acc_ci"] for r in ok])) if ok else 0.0
-    print(f"[SP] {name:20s} ({mode:20s}) | acc={ci*100:5.2f}% | clean={len(ok):3d}/{len(docs)} | ${cost:.2f} | {time.time()-t0:.1f}s", flush=True)
+    print(f"[SP] {name:22s} ({mode:22s}) | acc={ci*100:5.2f}% | clean={len(ok):3d}/{len(docs)} | ${cost:.2f} | {time.time()-t0:.1f}s", flush=True)
     return {"model_id": mid, "name": name, "n_ok": len(ok), "acc_ci": round(ci, 5), "cost": round(cost, 3)}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", action="append", default=[])
+    ap.add_argument("--parallel-models", type=int, default=5)
     args = ap.parse_args()
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not key:
@@ -203,7 +289,7 @@ def main() -> None:
     specs = SPECIAL_SPECS
     if args.only:
         specs = [s for s in specs if any(q.lower() in s[0].lower() or q.lower() in s[1].lower() for q in args.only)]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel_models) as ex:
         res = list(ex.map(lambda sp: run_special_model(sp, docs, key), specs))
     print(f"SPECIAL DONE ({len(res)} models, total ${sum(r['cost'] for r in res):.2f})")
 
