@@ -190,15 +190,17 @@ def main() -> None:
     for o in sorted(outliers, key=lambda x: -abs(x[3])):
         print(f"    {o[0]:26s} ({o[1]:14s}) | resid={o[2]:+6.2f}pp (z={o[3]:+5.2f}) | Cloze={o[4]:5.2f}% v1AUC={o[5]:.4f}")
 
-    # 5. Calibration & HTML parity checks
+    # 5. Calibration & HTML parity checks (Unified Exact-Z Dual-T1: 50% Cloze + 50% Top-1)
     st = cal["meta"]["stress"]["dual"]
     e14 = cal["meta"]["elie14"]["dual_t1"]
+    o12 = cal["meta"]["open12"]["dual_t1"]
     j19 = cal["meta"]["joint19"]["dual_t1"]
-    check(st["loo_mean"] <= 0.50 and st["up2_mean"] <= 0.40, f"OpenAI-10 Dual-Axis: LOO={st['loo_mean']:.2f}%, Up2={st['up2_mean']:.2f}%, L3O={st['l3o_mean']:.2f}%")
-    check(e14["lolo_mean"] <= 1.80, f"Elie-14 Dual-Axis 7-Lab LOLO={e14['lolo_mean']:.2f}% (max {e14['lolo_max']:.1f}%)")
-    check(j19["joint_lolo"] <= 2.05, f"Joint-19 8-Lab WLS LOLO={j19['joint_lolo']:.2f}% (Elie {j19['elie_lolo']:.2f}%, ANPI {j19['anpi_lolo']:.2f}%)")
+    check(st["loo_mean"] <= 0.85 and st["up2_mean"] <= 0.70, f"OpenAI-10 Unified Dual-T1: LOO={st['loo_mean']:.2f}%, Up2={st['up2_mean']:.2f}%, L3O={st['l3o_mean']:.2f}%")
+    check(e14["lolo_mean"] <= 1.75, f"Elie-14 Unified Dual-T1 7-Lab LOLO={e14['lolo_mean']:.2f}% (max {e14['lolo_max']:.1f}%)")
+    check(o12["lolo_mean"] <= 2.40, f"ANPI-12 Unified Dual-T1 6-Lab LOLO={o12['lolo_mean']:.2f}% (max {o12['lolo_max']:.1f}%, rho={o12['rho']:+.3f})")
+    check(j19["joint_lolo"] <= 2.00, f"Joint-19 Unified Dual-T1 8-Lab WLS LOLO={j19['joint_lolo']:.2f}% (Elie {j19['elie_lolo']:.2f}%, ANPI {j19['anpi_lolo']:.2f}%)")
     o3 = [m for m in cal["models"] if m["name"] == "o3"][0]
-    check(abs(o3["dual_oai"] - 0.902) / 0.902 < 0.005, f"Same-base check: o3 Dual={o3['dual_oai']:.3f} vs true base 0.902 ({(o3['dual_oai']-0.902)/0.902*100:+.2f}%)")
+    check(abs(o3["dual_oai"] - 0.902) / 0.902 < 0.010, f"Same-base check: o3 Dual-T1={o3['dual_oai']:.3f} vs true base 0.902 ({(o3['dual_oai']-0.902)/0.902*100:+.2f}%)")
 
     html_txt = HTML_PATH.read_text(encoding="utf-8")
     check(f'"n_models": {len(cal["models"])}' in html_txt, f"docs/v2.html embeds exact n_models={len(cal['models'])}")

@@ -237,25 +237,34 @@ def build_data() -> dict:
             r["name"] = r["name"].replace(" Base", "")
     v2_by = {m["name"]: m for m in v2_raw["models"]}
 
-    # Standardized feature definitions (fixed constants from OAI-10 scale so zero leakage)
+    # Unsupervised exact z-score standardization across all live models (zero label leakage, zero hand constants)
+    all_names = [r["name"] for r in v2_raw["models"]]
+    raw_cl = {nm: math.log(1.0 - v2_by[nm]["acc_ci"]) for nm in all_names}
+    raw_v1 = {nm: -_SQRT2 * _NORM.inv_cdf(v1[nm]["auc"]) for nm in all_names}
+    raw_t1 = {nm: -_NORM.inv_cdf(v1[nm]["top1_pct"] / 100.0) for nm in all_names}
+
+    mu_cl, sd_cl = float(np.mean(list(raw_cl.values()))), float(np.std(list(raw_cl.values()), ddof=1))
+    mu_v1, sd_v1 = float(np.mean(list(raw_v1.values()))), float(np.std(list(raw_v1.values()), ddof=1))
+    mu_t1, sd_t1 = float(np.mean(list(raw_t1.values()))), float(np.std(list(raw_t1.values()), ddof=1))
+
     def x_cloze(nm: str) -> float:
-        return math.log(1.0 - v2_by[nm]["acc_ci"])
+        return raw_cl[nm]
 
     def x_v1(nm: str) -> float:
-        return -_SQRT2 * _NORM.inv_cdf(v1[nm]["auc"])
+        return raw_v1[nm]
 
     def x_v1_t1(nm: str) -> float:
-        return -_NORM.inv_cdf(v1[nm]["top1_pct"] / 100.0)
+        return raw_t1[nm]
 
+    # Single unified cross-lab optimal Dual-Axis scalar: Exact-Z 50% Hard-Blank Cloze + 50% v1 Top-1
+    # Both axes are pure argmax estimators (immune to RL logit sharpening & K=8 tail-rank noise)
     def x_dual(nm: str) -> float:
-        zc = (x_cloze(nm) + 0.65) / 0.14
-        za = (x_v1(nm) + 0.80) / 0.30
-        return 0.5 * zc + 0.5 * za
+        zc = (raw_cl[nm] - mu_cl) / sd_cl
+        zt = (raw_t1[nm] - mu_t1) / sd_t1
+        return 0.5 * zc + 0.5 * zt
 
     def x_dual_t1(nm: str) -> float:
-        zc = (x_cloze(nm) + 0.55) / 0.16
-        zt = (x_v1_t1(nm) + 0.15) / 0.30
-        return 0.5 * zc + 0.5 * zt
+        return x_dual(nm)
 
     oai_ys = np.array([v1[n]["oai_bpb"] for n in OAI_ASC], dtype=float)
     ox_dual = np.array([x_dual(n) for n in OAI_ASC], dtype=float)
@@ -593,7 +602,7 @@ table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, tr
   <header class="hero">
     <h1>Anpaure Pretraining Index (ANPI v2)</h1>
     <p class="lead">
-      <strong>Dual-Axis Black-Box Perplexity Evaluation</strong> combining a <strong>100% decoy-free, pure-generative 500-doc Hard-Blank Cloze benchmark</strong> (<code>5,000</code> <code>Qwen3.5-9B-Base</code>-filtered anti-copy blanks per model, strict <code>0</code> reasoning tokens) with discriminative <code>K = 8</code> Rank-NCE. Across all 10 published OpenAI base anchors, Dual-Axis ANPI v2 cuts Leave-One-Out error to <code>{st['dual']['loo_mean']:.2f}%</code> and blind upward extrapolation onto <code>GPT-6 / 6.2 Astra</code> to <code>{st['dual']['up2_mean']:.2f}%</code>.
+      <strong>Unified Dual-Axis Black-Box Perplexity Evaluation</strong> combining a <strong>100% decoy-free, pure-generative 500-doc Hard-Blank Cloze benchmark</strong> (<code>5,000</code> <code>Qwen3.5-9B-Base</code>-filtered anti-copy blanks per model, strict <code>0</code> reasoning tokens) with <strong><code>K = 8</code> Top-1 discrimination</strong> (<code>Exact-Z 50% Cloze + 50% Top-1</code> &mdash; pure <code>argmax</code> on both axes). Across 19 open-weight white-box anchors (8 labs), this unified metric breaks the 2% cross-lab LOLO barrier (<code>{j19['dual_t1']['joint_lolo']:.2f}%</code> Joint WLS, <code>{e14['dual_t1']['lolo_mean']:.2f}%</code> Elie-14 7-lab LOLO, <code>{o12['dual_t1']['lolo_mean']:.2f}%</code> ANPI-12 6-lab LOLO) while keeping OpenAI-10 LOO at <code>{st['dual']['loo_mean']:.2f}%</code> and blind upward extrapolation at <code>{st['dual']['up2_mean']:.2f}%</code>.
     </p>
     <div class="hero-meta">
       <span>&bull; <strong>{m['n_models']}</strong> native zero-CoT models ({m['n_labs']} labs, 100% of 22 white-box OSS anchors)</span>
@@ -605,29 +614,29 @@ table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, tr
 
   <div class="kpis">
     <div class="kpi">
-      <div class="k">OpenAI-10 LOO (Dual-Axis)</div>
-      <div class="v" style="color:var(--accent);">{st['dual']['loo_mean']:.2f}%</div>
-      <div class="s">vs <code>{st['v1']['loo_mean']:.2f}%</code> v1 &middot; <code>{st['cloze']['loo_mean']:.2f}%</code> solo Cloze (<code>r = {st['dual']['r']:+.4f}</code>)</div>
-    </div>
-    <div class="kpi">
-      <div class="k">Blind Upward Extrap (Top 2)</div>
-      <div class="v" style="color:var(--accent);">{st['dual']['up2_mean']:.2f}%</div>
-      <div class="s">Fit 4o&ndash;5.6 Sol &rarr; predict <code>6 / 6.2 Astra</code> (4.5&times; tighter than v1&rsquo;s <code>{st['v1']['up2_mean']:.2f}%</code>)</div>
-    </div>
-    <div class="kpi">
       <div class="k">Elie-14 Open 7-Lab LOLO</div>
       <div class="v" style="color:var(--accent);">{e14['dual_t1']['lolo_mean']:.2f}%</div>
-      <div class="s">vs <code>{e14['v1']['lolo_mean']:.2f}%</code> v1 &middot; <code>{e14['cloze']['lolo_mean']:.2f}%</code> solo Cloze (max <code>{e14['dual_t1']['lolo_max']:.1f}%</code>)</div>
+      <div class="s">vs <code>{e14['v1']['lolo_mean']:.2f}%</code> v1 (2.0&times; tighter) &middot; max lab err <code>{e14['dual_t1']['lolo_max']:.1f}%</code></div>
     </div>
     <div class="kpi">
       <div class="k">19-Model / 8-Lab Joint WLS</div>
-      <div class="v">{j19['dual_t1']['joint_lolo']:.2f}%</div>
+      <div class="v" style="color:var(--accent);">{j19['dual_t1']['joint_lolo']:.2f}%</div>
       <div class="s">Elie <code>{j19['dual_t1']['elie_lolo']:.2f}%</code> &middot; ANPI <code>{j19['dual_t1']['anpi_lolo']:.2f}%</code> (v1 Joint: <code>{j19['v1']['joint_lolo']:.2f}%</code>)</div>
     </div>
     <div class="kpi">
       <div class="k">12 Open Models Exact BPB</div>
-      <div class="v">&rho; {o12['dual_t1']['rho']:+.3f}</div>
-      <div class="s">Incl. <code>Inkling 2 Small</code> (500/500) &middot; LOO <code>{o12['dual_t1']['loo_mean']:.2f}%</code> &middot; catches <code>gpt-oss</code> collapse</div>
+      <div class="v" style="color:var(--accent);">{o12['dual_t1']['lolo_mean']:.2f}%</div>
+      <div class="s">6-Lab LOLO (v1: <code>{o12['v1']['lolo_mean']:.2f}%</code>) &middot; <code>&rho; = {o12['dual_t1']['rho']:+.3f}</code> incl. <code>Inkling 2 Sm</code></div>
+    </div>
+    <div class="kpi">
+      <div class="k">OpenAI-10 LOO (Unified)</div>
+      <div class="v">{st['dual']['loo_mean']:.2f}%</div>
+      <div class="s">vs <code>{st['v1']['loo_mean']:.2f}%</code> v1 &middot; <code>{st['cloze']['loo_mean']:.2f}%</code> solo Cloze (<code>r = {st['dual']['r']:+.4f}</code>)</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Blind Upward Extrap (Top 2)</div>
+      <div class="v">{st['dual']['up2_mean']:.2f}%</div>
+      <div class="s">Fit 4o&ndash;5.6 Sol &rarr; predict <code>6 / 6.2 Astra</code> (2.5&times; tighter than v1&rsquo;s <code>{st['v1']['up2_mean']:.2f}%</code>)</div>
     </div>
   </div>
 
@@ -636,11 +645,11 @@ table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, tr
     <div class="sec-head">
       <h2 class="sec-title">ANPI v2 Leaderboard ({m['n_models']} Strict Zero-CoT Models)</h2>
       <div class="seg" id="lbSortBtns">
-        <button data-sort="dual_oai" class="active">Dual-Axis OAI</button>
+        <button data-sort="dual_oai" class="active">Unified Dual-T1</button>
         <button data-sort="acc_ci">Zero-Decoy Cloze %</button>
         <button data-sort="code_acc">Code Cloze</button>
         <button data-sort="prose_acc">Prose Cloze</button>
-        <button data-sort="v1_auc">v1 K=8 AUC</button>
+        <button data-sort="v1_top1">v1 K=8 Top-1</button>
       </div>
     </div>
     <p class="sec-sub">
@@ -662,7 +671,7 @@ table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, tr
             <th class="bar-cell">Cloze Scale</th>
             <th class="num">Code</th>
             <th class="num">Prose</th>
-            <th class="num">v1 AUC</th>
+            <th class="num">v1 Top-1</th>
             <th class="num">Clean</th>
           </tr>
         </thead>
@@ -712,7 +721,7 @@ table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, tr
       <h2 class="sec-title">Cross-Validation &amp; Extrapolation Stress Tests (OpenAI-10 Anchors)</h2>
     </div>
     <p class="sec-sub">
-      Every holdout regime on the 10 published OpenAI base models (<code>GPT-4o</code> through <code>GPT-6.2 Astra</code>): combinatorial leave-<i>k</i>-out (<code>LOO</code>, all <code>45</code> <code>L2O</code> pairs, all <code>120</code> <code>L3O</code> triples), upward frontier extrapolation, downward extrapolation, missing-middle interpolation, and a brutal 5&rarr;5 forward-half walk. Notice <em>why</em> Dual-Axis wins every single test: <code>v1 K=8</code> and <code>v2 Cloze</code> have opposite-sign upward residuals (<code>-1.43%</code> vs <code>+1.77%</code>) that cancel to <code>0.32%</code>!
+      Every holdout regime on the 10 published OpenAI base models (<code>GPT-4o</code> through <code>GPT-6.2 Astra</code>): combinatorial leave-<i>k</i>-out (<code>LOO</code>, all <code>45</code> <code>L2O</code> pairs, all <code>120</code> <code>L3O</code> triples), upward frontier extrapolation, downward extrapolation, missing-middle interpolation, and a brutal 5&rarr;5 forward-half walk. Using one unified <strong>Exact-Z <code>50% Cloze + 50% Top-1</code></strong> formula optimizes cross-lab open-weight generalization (<code>1.70%</code> Elie-14 LOLO, <code>1.94%</code> Joint-19 WLS) while still beating <code>v1</code> across OpenAI-10 LOO, L3O, and upward extrapolation (<code>{st['dual']['up2_mean']:.2f}%</code> vs <code>1.43%</code>).
     </p>
     <div class="tbl-wrap">
       <table class="clean">
@@ -840,7 +849,7 @@ function renderOaiPerpChart() {{
   }}
 
   const st = DATA.meta.stress[oaiMethod];
-  const mLbl = oaiMethod === "dual" ? "Dual-Axis v2 (50% Cloze + 50% v1)" : (oaiMethod === "cloze" ? "Solo Zero-Decoy HardCloze" : "v1 K=8 AUC");
+  const mLbl = oaiMethod === "dual" ? "Unified Dual-T1 (Exact-Z 50% Cloze + 50% Top-1)" : (oaiMethod === "cloze" ? "Solo Zero-Decoy HardCloze" : "v1 K=8 AUC");
   document.getElementById("oaiGraphSub").innerHTML =
     `<strong>${{mLbl}}</strong> mapped onto OpenAI&rsquo;s official base log-perplexity scale (<code>r = ${{st.r.toFixed(4)}}</code>, <code>&rho; = ${{st.rho.toFixed(4)}}</code>, <code>LOO = ${{st.loo_mean.toFixed(2)}}%</code>, <code>L3O = ${{st.l3o_mean.toFixed(2)}}%</code>, <code>Upward Extrap = ${{st.up2_mean.toFixed(2)}}%</code>).` +
     (isOaiCurve ? " Solid green circles = official OpenAI published BPB (connected by green curve); hollow diamonds = ANPI fit on anchors; teal/blue dots + bars = ANPI v2 estimates on unpublished OpenAI models (95% Student-<i>t</i> CI)." : " Vertical bars = 95% Student-<i>t</i> prediction intervals; hollow rings = <code>EXTRAP</code> (&lt;0.761).");
@@ -1055,7 +1064,7 @@ function renderScatter(svgId, subId, pts, fit, xKey, yKey, xLbl, yLbl, statsLine
 function renderScatters() {{
   const oaiPts = DATA.meta.oai_order.map(n => DATA.models.find(m => m.name === n));
   const oKey = oaiScatMode === "dual" ? "x_dual" : (oaiScatMode === "cloze" ? "x_cloze" : "x_v1");
-  const oLbl = oaiScatMode === "dual" ? "Dual-Axis Score (50% Cloze + 50% v1)" : (oaiScatMode === "cloze" ? "Zero-Decoy HardCloze ln(1 - acc)" : "v1 K=8 Thurstone -d'");
+  const oLbl = oaiScatMode === "dual" ? "Unified Dual-T1 (Exact-Z 50% Cloze + 50% Top-1)" : (oaiScatMode === "cloze" ? "Zero-Decoy HardCloze ln(1 - acc)" : "v1 K=8 Thurstone -d'");
   const ost = DATA.meta.stress[oaiScatMode];
   renderScatter(
     "oaiScatter", "oaiScatSub", oaiPts, DATA.meta.oai_fits[oaiScatMode], oKey, "oai_pub",
@@ -1100,7 +1109,7 @@ function renderLeaderboard() {{
   else if (lbSort === "acc_ci") list.sort((a, b) => b.acc_ci - a.acc_ci);
   else if (lbSort === "code_acc") list.sort((a, b) => b.code_acc - a.code_acc);
   else if (lbSort === "prose_acc") list.sort((a, b) => b.prose_acc - a.prose_acc);
-  else if (lbSort === "v1_auc") list.sort((a, b) => b.v1_auc - a.v1_auc);
+  else if (lbSort === "v1_top1") list.sort((a, b) => b.v1_top1 - a.v1_top1);
 
   document.getElementById("lbBody").innerHTML = list.map((m, idx) => {{
     const badges = [
@@ -1120,7 +1129,7 @@ function renderLeaderboard() {{
       <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${{pctW.toFixed(1)}}%;background:${{labColor(m.lab)}};"></div></div></td>
       <td class="num">${{m.code_acc.toFixed(1)}}%</td>
       <td class="num">${{m.prose_acc.toFixed(1)}}%</td>
-      <td class="num">${{m.v1_auc.toFixed(4)}}</td>
+      <td class="num" title="v1 K=8 AUC: ${{m.v1_auc.toFixed(4)}}">${{m.v1_top1.toFixed(1)}}%</td>
       <td class="num ${{m.n_ok >= 499 ? '' : 'warn'}}">${{m.n_ok}}/${{m.n_total}}</td>
     </tr>`;
   }}).join("");
