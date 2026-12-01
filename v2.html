@@ -106,10 +106,10 @@ table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, tra
   <div class="nav-in">
     <a class="brand" href="#top">Anpaure Pretraining Index <span class="pill-v2">v2</span></a>
     <div class="nav-links">
+      <a href="#leaderboard">Leaderboard</a>
       <a href="#oai-perplexity">OpenAI Scale</a>
       <a href="#stress-tests">Extrapolation CV</a>
       <a href="#calibration">Calibration</a>
-      <a href="#leaderboard">Leaderboard</a>
       <a href="#h2h">Head-to-Head</a>
       <a href="writeup.html">Writeup</a>
       <a href="v1.html">v1 Archive &rarr;</a>
@@ -160,7 +160,47 @@ table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, tra
     </div>
   </div>
 
-  <!-- SECTION 1: OpenAI Base Perplexity Scale Graph -->
+  <!-- SECTION 1: Interactive Leaderboard -->
+  <section id="leaderboard">
+    <div class="sec-head">
+      <h2 class="sec-title">ANPI v2 Leaderboard (101 Strict Zero-CoT Models)</h2>
+      <div class="seg" id="lbSortBtns">
+        <button data-sort="dual_oai" class="active">Dual-Axis OAI</button>
+        <button data-sort="acc_ci">Zero-Decoy Cloze %</button>
+        <button data-sort="code_acc">Code Cloze</button>
+        <button data-sort="prose_acc">Prose Cloze</button>
+        <button data-sort="v1_auc">v1 K=8 AUC</button>
+      </div>
+    </div>
+    <p class="sec-sub">
+      All 101 models evaluated on the same frozen 500-doc (<code>5,000</code> hard blanks) benchmark at strict <code>0</code> reasoning tokens across 18 labs. <strong>93/101</strong> models are <code>499&ndash;500/500</code> clean; <code>ASL-3</code> badge marks the 3 Anthropic models where Anthropic&rsquo;s bioRxiv <code>content_filter</code> blocked 3&ndash;15 biology papers.
+    </p>
+    <div class="controls">
+      <input class="search" id="searchBox" type="search" placeholder="Filter model or lab..."/>
+      <div class="lab-chips" id="labChips"></div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="clean">
+        <thead>
+          <tr>
+            <th class="num" style="width:36px;">#</th>
+            <th>Model</th>
+            <th>Lab</th>
+            <th class="num">Dual &rarr; OAI (95% CI)</th>
+            <th class="num">v2 Cloze (5,000 blanks)</th>
+            <th class="bar-cell">Cloze Scale</th>
+            <th class="num">Code</th>
+            <th class="num">Prose</th>
+            <th class="num">v1 AUC</th>
+            <th class="num">Clean</th>
+          </tr>
+        </thead>
+        <tbody id="lbBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 2: OpenAI Base Perplexity Scale Graph -->
   <section id="oai-perplexity">
     <div class="chart-frame">
       <div class="sec-head" style="margin-bottom:8px;">
@@ -180,7 +220,7 @@ table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, tra
         </div>
       </div>
       <p class="sec-sub" id="oaiGraphSub">
-        Official OpenAI base log-perplexity curve (<code>GPT-4o 0.904</code> &rarr; <code>GPT-6.2 Astra 0.761</code>, <strong>&darr; lower is better</strong>) overlaid with ANPI v2 estimates (hollow diamonds) and signed % residuals. Switch to <strong>Top 32 Frontier</strong> or <strong>All 54 Models</strong> to inspect every model with 95% Student-<i>t</i> prediction intervals.
+        Official OpenAI base log-perplexity curve (<code>GPT-4o 0.904</code> &rarr; <code>GPT-6.2 Astra 0.761</code>, <strong>&darr; lower is better</strong>) overlaid with ANPI v2 estimates (hollow diamonds) and signed % residuals. Switch to <strong>Top 32 Frontier</strong> or <strong>All 101 Models</strong> to inspect every model with 95% Student-<i>t</i> prediction intervals.
       </p>
       <div class="chart-legend">
         <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4.5" fill="#10a37f" stroke="var(--ink)" stroke-width="1.3"/></svg>Published OpenAI Anchor</span>
@@ -195,7 +235,7 @@ table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, tra
     </div>
   </section>
 
-  <!-- SECTION 2: Exhaustive Extrapolation & Cross-Validation Stress Tests -->
+  <!-- SECTION 3: Exhaustive Extrapolation & Cross-Validation Stress Tests -->
   <section id="stress-tests">
     <div class="sec-head">
       <h2 class="sec-title">Cross-Validation &amp; Extrapolation Stress Tests (OpenAI-10 Anchors)</h2>
@@ -220,7 +260,7 @@ table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, tra
     </div>
   </section>
 
-  <!-- SECTION 3: Calibration Scatters (OpenAI-10 + Exact White-Box Open-12) -->
+  <!-- SECTION 4: Calibration Scatters (OpenAI-10 + Exact White-Box Open-12) -->
   <section id="calibration">
     <div class="grid-2">
       <div class="chart-frame">
@@ -253,46 +293,6 @@ table.clean tr:hover td { background: color-mix(in srgb, var(--bg-soft) 65%, tra
         <p class="sec-sub" id="openScatSub" style="font-size:12.5px;margin-bottom:10px;"></p>
         <svg id="openScatter" viewBox="0 0 540 340"></svg>
       </div>
-    </div>
-  </section>
-
-  <!-- SECTION 4: 54-Model Interactive Leaderboard -->
-  <section id="leaderboard">
-    <div class="sec-head">
-      <h2 class="sec-title">ANPI v2 Leaderboard (101 Native Zero-CoT Models)</h2>
-      <div class="seg" id="lbSortBtns">
-        <button data-sort="dual_oai" class="active">Dual-Axis OAI</button>
-        <button data-sort="acc_ci">Zero-Decoy Cloze %</button>
-        <button data-sort="code_acc">Code Cloze</button>
-        <button data-sort="prose_acc">Prose Cloze</button>
-        <button data-sort="v1_auc">v1 K=8 AUC</button>
-      </div>
-    </div>
-    <p class="sec-sub">
-      All 54 models evaluated on the same frozen 500-doc (<code>5,000</code> hard blanks) benchmark at strict <code>0</code> reasoning tokens. <strong>51/54</strong> models are <code>499&ndash;500/500</code> clean; <code>ASL-3</code> badge marks the 3 Anthropic models where Anthropic&rsquo;s bioRxiv <code>content_filter</code> blocked 3&ndash;15 biology papers.
-    </p>
-    <div class="controls">
-      <input class="search" id="searchBox" type="search" placeholder="Filter model or lab..."/>
-      <div class="lab-chips" id="labChips"></div>
-    </div>
-    <div class="tbl-wrap">
-      <table class="clean">
-        <thead>
-          <tr>
-            <th class="num" style="width:36px;">#</th>
-            <th>Model</th>
-            <th>Lab</th>
-            <th class="num">Dual &rarr; OAI (95% CI)</th>
-            <th class="num">v2 Cloze (5,000 blanks)</th>
-            <th class="bar-cell">Cloze Scale</th>
-            <th class="num">Code</th>
-            <th class="num">Prose</th>
-            <th class="num">v1 AUC</th>
-            <th class="num">Clean</th>
-          </tr>
-        </thead>
-        <tbody id="lbBody"></tbody>
-      </table>
     </div>
   </section>
 
