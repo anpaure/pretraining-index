@@ -136,6 +136,13 @@ OPENROUTER_SPECS: list[tuple[str, str, dict | None, int, int]] = [
     ("mistralai/mistral-small-2603",  "Mistral Small 4",            {"enabled": False}, 160, 20),
     ("meta-llama/llama-4-maverick",   "Llama 4 Maverick",           {"enabled": False}, 160, 20),
     ("minimax/minimax-m3",            "MiniMax M3",                 {"enabled": False}, 160, 18),
+    # --- 6 Expiring Dec-2026 Models (captured before sunset) ---
+    ("upstage/solar-mini4",           "Solar Mini 4",               {"enabled": False}, 160, 18),
+    ("openai/gpt-5-mini",             "GPT-5 Mini",                 {"effort": "minimal"}, 256, 20),
+    ("openai/gpt-5-nano",             "GPT-5 Nano",                 {"effort": "minimal"}, 256, 20),
+    ("microsoft/phi-4",               "Phi 4",                      None,               160, 18),
+    ("z-ai/glm-4.5",                  "GLM-4.5",                    {"enabled": False}, 160, 18),
+    ("moonshotai/kimi-k2-0905",       "Kimi K2 (0905)",             None,               160, 10),
 ]
 
 TINKER_SPECS: list[tuple[str, str, str]] = [

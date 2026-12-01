@@ -1,5 +1,5 @@
 {
-  "n_models": 102,
+  "n_models": 108,
   "oai_fit": [
     0.17889367075543103,
     0.43152346112440454
@@ -1456,6 +1456,31 @@
       "v1_auc": 0.6752
     },
     {
+      "model_id": "z-ai/glm-4.5",
+      "name": "GLM-4.5",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 499,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.47915,
+      "acc_cs": 0.47655,
+      "se_acc": 0.00802,
+      "ci95_acc": 0.01573,
+      "cost": 0.215,
+      "domains": {
+        "code": 0.546,
+        "essays": 0.463,
+        "news": 0.47374,
+        "papers": 0.411,
+        "reference": 0.502
+      },
+      "prose_acc": 0.46243,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.9025,
+      "v1_oai_bpb": 0.8889,
+      "v1_auc": 0.6716
+    },
+    {
       "model_id": "openai/gpt-6-luna",
       "name": "GPT-6 Luna",
       "provider": "openrouter",
@@ -1504,6 +1529,31 @@
       "v2_oai_bpb": 0.9048,
       "v1_oai_bpb": 0.8889,
       "v1_auc": 0.6716
+    },
+    {
+      "model_id": "moonshotai/kimi-k2-0905",
+      "name": "Kimi K2 (0905)",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4738,
+      "acc_cs": 0.4706,
+      "se_acc": 0.00831,
+      "ci95_acc": 0.0163,
+      "cost": 0.225,
+      "domains": {
+        "code": 0.535,
+        "essays": 0.453,
+        "news": 0.483,
+        "papers": 0.382,
+        "reference": 0.516
+      },
+      "prose_acc": 0.4585,
+      "lab": "Moonshot",
+      "v2_oai_bpb": 0.9065,
+      "v1_oai_bpb": 0.8969,
+      "v1_auc": 0.6598
     },
     {
       "model_id": "nvidia/nemotron-3-ultra-550b-a55b",
@@ -2331,6 +2381,31 @@
       "v1_auc": 0.609
     },
     {
+      "model_id": "openai/gpt-5-mini",
+      "name": "GPT-5 Mini",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.3474,
+      "acc_cs": 0.3442,
+      "se_acc": 0.00744,
+      "ci95_acc": 0.01458,
+      "cost": 0.13,
+      "domains": {
+        "code": 0.365,
+        "essays": 0.295,
+        "news": 0.35,
+        "papers": 0.334,
+        "reference": 0.393
+      },
+      "prose_acc": 0.343,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 0.9947,
+      "v1_oai_bpb": 0.9176,
+      "v1_auc": 0.6293
+    },
+    {
       "model_id": "nvidia/nemotron-3-super-120b-a12b",
       "name": "Nemotron 3 Super Base",
       "provider": "tinker",
@@ -2431,6 +2506,31 @@
       "v1_auc": 0.603
     },
     {
+      "model_id": "microsoft/phi-4",
+      "name": "Phi 4",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.28,
+      "acc_cs": 0.2752,
+      "se_acc": 0.00685,
+      "ci95_acc": 0.01343,
+      "cost": 0.023,
+      "domains": {
+        "code": 0.283,
+        "essays": 0.258,
+        "news": 0.285,
+        "papers": 0.24,
+        "reference": 0.334
+      },
+      "prose_acc": 0.27925,
+      "lab": "Microsoft",
+      "v2_oai_bpb": 1.0378,
+      "v1_oai_bpb": 0.9421,
+      "v1_auc": 0.5928
+    },
+    {
       "model_id": "openai/gpt-oss-120b",
       "name": "gpt-oss-120b",
       "provider": "tinker",
@@ -2479,6 +2579,31 @@
       "v2_oai_bpb": 1.0571,
       "v1_oai_bpb": 0.9592,
       "v1_auc": 0.5677
+    },
+    {
+      "model_id": "upstage/solar-mini4",
+      "name": "Solar Mini 4",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.2284,
+      "acc_cs": 0.226,
+      "se_acc": 0.00646,
+      "ci95_acc": 0.01266,
+      "cost": 0.02,
+      "domains": {
+        "code": 0.226,
+        "essays": 0.194,
+        "news": 0.225,
+        "papers": 0.224,
+        "reference": 0.273
+      },
+      "prose_acc": 0.229,
+      "lab": "Upstage",
+      "v2_oai_bpb": 1.0693,
+      "v1_oai_bpb": 0.9555,
+      "v1_auc": 0.5731
     },
     {
       "model_id": "nvidia/nemotron-3.5-lightning",
@@ -2554,6 +2679,31 @@
       "v2_oai_bpb": 1.1027,
       "v1_oai_bpb": 0.9788,
       "v1_auc": 0.5388
+    },
+    {
+      "model_id": "openai/gpt-5-nano",
+      "name": "GPT-5 Nano",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 499,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.13265,
+      "acc_cs": 0.13124,
+      "se_acc": 0.00559,
+      "ci95_acc": 0.01095,
+      "cost": 0.026,
+      "domains": {
+        "code": 0.12525,
+        "essays": 0.095,
+        "news": 0.146,
+        "papers": 0.105,
+        "reference": 0.192
+      },
+      "prose_acc": 0.1345,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 1.1247,
+      "v1_oai_bpb": 0.9553,
+      "v1_auc": 0.5734
     }
   ]
 }

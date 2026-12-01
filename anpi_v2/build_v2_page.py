@@ -64,6 +64,8 @@ LAB_COLORS = {
     "Reflection": "#7c3aed",
     "StepFun": "#0891b2",
     "Amazon": "#f59e0b",
+    "Microsoft": "#0078d4",
+    "Upstage": "#9333ea",
 }
 
 

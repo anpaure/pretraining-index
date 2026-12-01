@@ -132,6 +132,12 @@ MODEL_META = {
     "xiaomi/mimo-v2.6-flash":            ("MiMo-V2.6-Flash",       "Xiaomi",            "open",   None),
     "tencent/hy4":                       ("Tencent Hy4",           "Tencent",           "closed", None),
     "amazon/ergo-1.0":                   ("Amazon Ergo 1.0",       "Amazon",            "open",   None),
+    "upstage/solar-mini4":               ("Solar Mini 4",          "Upstage",           "closed", None),
+    "openai/gpt-5-mini":                 ("GPT-5 Mini",            "OpenAI",            "closed", None),
+    "openai/gpt-5-nano":                 ("GPT-5 Nano",            "OpenAI",            "closed", None),
+    "microsoft/phi-4":                   ("Phi 4",                 "Microsoft",         "open",   None),
+    "z-ai/glm-4.5":                      ("GLM-4.5",               "Zhipu",             "open",   None),
+    "moonshotai/kimi-k2-0905":           ("Kimi K2 (0905)",        "Moonshot",          "open",   None),
     "deepseek/deepseek-v3.2":            ("DeepSeek V3.2",         "DeepSeek",          "open",   None),
     "mistralai/mistral-large-2512":      ("Mistral Large 3",       "Mistral",           "open",   None),
     "mistralai/mistral-medium-3-5":      ("Mistral Medium 3.5",    "Mistral",           "closed", None),
@@ -992,6 +998,8 @@ def build() -> None:
     --lab-tencent: #1c78c0;
     --lab-stepfun: #1a9c7d;
     --lab-amazon: #e67e00;
+    --lab-microsoft: #0078d4;
+    --lab-upstage: #7c3aed;
     --lab-other: #8c8b85;
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
     color-scheme: light;
@@ -1028,6 +1036,8 @@ def build() -> None:
     --lab-tencent: #46a0e6;
     --lab-stepfun: #34c7a4;
     --lab-amazon: #ff9900;
+    --lab-microsoft: #38bdf8;
+    --lab-upstage: #a78bfa;
     --lab-other: #8a8a84;
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
     color-scheme: dark;
@@ -1895,6 +1905,8 @@ const ICONS = {{
   Tencent: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 6h14M12 6v13M8 10h8"/></svg>`,
   StepFun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 18h5v-5h5V8h6"/></svg>`,
   Amazon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 16c4.5 3 11.5 3 16 0M17.5 14.5l2.5 1.5-1.5 2.5"/></svg>`,
+  Microsoft: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1" opacity="0.8"/><rect x="3" y="13" width="8" height="8" rx="1" opacity="0.8"/><rect x="13" y="13" width="8" height="8" rx="1" opacity="0.65"/></svg>`,
+  Upstage: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M5 17l7-10 7 10M8.5 17h7"/></svg>`,
   _default: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5" opacity="0.65"/></svg>`
 }};
 
@@ -1919,6 +1931,8 @@ function labColor(lab) {{
     Tencent: "var(--lab-tencent)",
     StepFun: "var(--lab-stepfun)",
     Amazon: "var(--lab-amazon)",
+    Microsoft: "var(--lab-microsoft)",
+    Upstage: "var(--lab-upstage)",
   }};
   return map[lab] || "var(--lab-other)";
 }}
