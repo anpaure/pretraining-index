@@ -7,10 +7,10 @@
     "blanks_per_doc": 10,
     "total_blanks_per_model": 5000,
     "n_at_499_500": 93,
-    "n_at_500": 84,
+    "n_at_500": 85,
     "global_v1_v2": {
-      "r": 0.9181,
-      "rho": 0.9491
+      "r": 0.9177,
+      "rho": 0.9496
     },
     "oai_order": [
       "GPT-4o",
@@ -2861,6 +2861,64 @@
       "template_bypass": false
     },
     {
+      "name": "Muse Spark Open",
+      "model_id": "meta/muse-spark-open",
+      "lab": "Meta",
+      "access": "open",
+      "provider": "openrouter_special",
+      "n_ok": 500,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 51.08,
+      "ci95_acc": 1.55,
+      "code_acc": 58.0,
+      "prose_acc": 49.4,
+      "domains": {
+        "code": 58.0,
+        "essays": 46.6,
+        "news": 50.0,
+        "papers": 46.0,
+        "reference": 54.8
+      },
+      "v1_auc": 0.6875,
+      "v1_top1": 25.8,
+      "x_dual": -0.0508,
+      "x_dual_t1": 0.8175,
+      "x_cloze": -0.715,
+      "x_v1": -0.6912,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.8785,
+      "dual_oai_est": 0.8785,
+      "dual_oai_ci": [
+        0.8657,
+        0.8914
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.8784,
+      "cloze_oai_est": 0.8784,
+      "cloze_oai_ci": [
+        0.859,
+        0.8983
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8779,
+      "v1_oai_est": 0.8779,
+      "v1_oai_ci": [
+        0.858,
+        0.8984
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5881,
+      "anpi_cloze_est": 0.579,
+      "template_bypass": true
+    },
+    {
       "name": "Kimi K2.6",
       "model_id": "moonshotai/kimi-k2.6",
       "lab": "Moonshot",
@@ -2917,64 +2975,6 @@
       "anpi_dual_est": 0.584,
       "anpi_cloze_est": 0.5802,
       "template_bypass": false
-    },
-    {
-      "name": "Muse Spark Open",
-      "model_id": "meta/muse-spark-open",
-      "lab": "Meta",
-      "access": "open",
-      "provider": "openrouter_special",
-      "n_ok": 499,
-      "n_total": 500,
-      "n_pos_rtok": 0,
-      "asl3_blocked": false,
-      "acc_ci": 49.42,
-      "ci95_acc": 1.7,
-      "code_acc": 55.4,
-      "prose_acc": 47.9,
-      "domains": {
-        "code": 55.4,
-        "essays": 45.0,
-        "news": 48.2,
-        "papers": 44.4,
-        "reference": 54.2
-      },
-      "v1_auc": 0.6875,
-      "v1_top1": 25.8,
-      "x_dual": 0.0684,
-      "x_dual_t1": 0.9218,
-      "x_cloze": -0.6816,
-      "x_v1": -0.6912,
-      "oai_pub": null,
-      "oai_exact": false,
-      "dual_oai": 0.8848,
-      "dual_oai_est": 0.8848,
-      "dual_oai_ci": [
-        0.8719,
-        0.8979
-      ],
-      "dual_oai_extrap": false,
-      "cloze_oai": 0.8912,
-      "cloze_oai_est": 0.8912,
-      "cloze_oai_ci": [
-        0.8712,
-        0.9116
-      ],
-      "cloze_oai_extrap": false,
-      "v1_oai": 0.8779,
-      "v1_oai_est": 0.8779,
-      "v1_oai_ci": [
-        0.858,
-        0.8984
-      ],
-      "v1_oai_extrap": false,
-      "anpi_exact": false,
-      "anpi_bpb": null,
-      "is_elie": false,
-      "elie_bpb": null,
-      "anpi_dual_est": 0.5939,
-      "anpi_cloze_est": 0.5877,
-      "template_bypass": true
     },
     {
       "name": "GPT-5.2",

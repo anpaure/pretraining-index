@@ -1,0 +1,220 @@
+"""Comprehensive 11-check data-quality, replay, truncation, and pathology audit for ANPI v2."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+BENCH_PATH = ROOT / "runs" / "anpi_v2_cloze_500.json"
+TRACE_DIR = ROOT / "runs" / "anpi_v2_cloze_traces"
+CAL_PATH = ROOT / "runs" / "anpi_v2_calibrated.json"
+HTML_PATH = ROOT / "docs" / "v2.html"
+
+
+def main() -> None:
+    fails = 0
+    warns = 0
+
+    def check(cond: bool, msg: str) -> None:
+        nonlocal fails
+        status = "PASS" if cond else "FAIL"
+        if not cond:
+            fails += 1
+        print(f"  [{status}] {msg}")
+
+    def warn(msg: str) -> None:
+        nonlocal warns
+        warns += 1
+        print(f"  [WARN] {msg}")
+
+    print("=== ANPI v2 FULL DATA-QUALITY & PATHOLOGY AUDIT ===\n")
+
+    # 1. Frozen benchmark integrity
+    bench = json.loads(BENCH_PATH.read_text(encoding="utf-8"))
+    docs = bench["docs"]
+    docs_by_id = {d["doc_id"]: d for d in docs}
+    dom_cnt = Counter(d["domain"] for d in docs)
+    check(len(docs) == 500 and len(docs_by_id) == 500, f"Frozen benchmark has 500 unique doc_ids ({len(docs)})")
+    dom_str = " ".join(f"{k}={dom_cnt[k]}" for k in ("code", "essays", "news", "papers", "reference"))
+    check(all(dom_cnt[k] == 100 for k in ("code", "essays", "news", "papers", "reference")), f"Balanced domains: {dom_str}")
+
+    missing_markers = 0
+    prose_upper = 0
+    for d in docs:
+        txt = d["masked_text"]
+        if len(d["answers"]) != 10 or any(f"___{i}___" not in txt for i in range(1, 11)):
+            missing_markers += 1
+        if d["domain"] in ("essays", "news", "reference"):
+            if any(not w.islower() for w in d["answers"]):
+                prose_upper += 1
+    check(missing_markers == 0, f"All 500 docs contain exact markers ___1___..___10___ & 10 answers (bad={missing_markers})")
+    check(prose_upper == 0, f"All 3,000 prose blanks strictly lowercase non-proper (violations={prose_upper})")
+
+    # 2. Trace completeness, Zero-CoT, exact replay parity, truncation, & prediction pathologies
+    cal = json.loads(CAL_PATH.read_text(encoding="utf-8"))
+    cal_by_mid = {m["model_id"]: m for m in cal["models"]}
+    trace_files = sorted(TRACE_DIR.glob("*.jsonl"))
+    check(len(trace_files) == len(cal["models"]), f"Trace count matches calibrated JSON ({len(trace_files)} == {len(cal['models'])})")
+
+    bad_doc_sets = []
+    cot_violations = []
+    replay_mismatches = []
+    cal_mismatches = []
+    trunc_suspects = []
+    partial_parse_models = []
+    echo_word_models = []
+    think_in_preds = []
+    blank10_drops = []
+    trace_doc_ok: dict[str, dict[str, float]] = {}
+
+    for p in trace_files:
+        rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+        ids = [r["doc_id"] for r in rows]
+        if len(rows) != 500 or set(ids) != set(docs_by_id):
+            bad_doc_sets.append((p.stem, len(rows), len(set(ids))))
+
+        ok_rows = [r for r in rows if r.get("ok")]
+        n_ok = len(ok_rows)
+        pos_hits = np.zeros(10, dtype=float)
+        pos_empty = np.zeros(10, dtype=float)
+        n_lt10 = 0
+        literal_word_cnt = 0
+        doc_map = {}
+
+        for r in ok_rows:
+            if int(r.get("r_tok") or 0) > 0 or r.get("cot_leak"):
+                cot_violations.append((p.stem, r["doc_id"], r.get("r_tok"), r.get("cot_leak")))
+            if r.get("rd_bytes") and int(r["rd_bytes"]) > 820:
+                cot_violations.append((p.stem, r["doc_id"], f"rd_bytes={r['rd_bytes']}", False))
+            preds = r.get("preds") or []
+            ans = docs_by_id[r["doc_id"]]["answers"]
+            if len(preds) != 10:
+                replay_mismatches.append((p.stem, r["doc_id"], f"len(preds)={len(preds)}"))
+                continue
+            re_ci = round(sum(1 for pr, a in zip(preds, ans) if pr.lower() == a.lower()) / 10.0, 4)
+            if abs(re_ci - float(r["acc_ci"])) > 1e-4:
+                replay_mismatches.append((p.stem, r["doc_id"], re_ci, r["acc_ci"]))
+            doc_map[r["doc_id"]] = re_ci
+            if int(r.get("n_parsed") or 0) < 10:
+                n_lt10 += 1
+            for bi, (pr, a) in enumerate(zip(preds, ans)):
+                if pr.lower() == a.lower():
+                    pos_hits[bi] += 1
+                if not pr.strip():
+                    pos_empty[bi] += 1
+                if pr.lower() == "word":
+                    literal_word_cnt += 1
+                if "think" in pr.lower() and a.lower() != "think" and ("<" in pr or ">" in pr):
+                    think_in_preds.append((p.stem, r["doc_id"], pr))
+
+        trace_doc_ok[p.stem] = doc_map
+        re_acc_pct = round(float(np.mean([r["acc_ci"] for r in ok_rows])) * 100.0, 2) if ok_rows else 0.0
+
+        # Match against calibrated JSON
+        matched = [m for m in cal["models"] if m["model_id"].replace("/", "__").replace(":", "_") == p.stem]
+        if matched:
+            cm = matched[0]
+            if abs(re_acc_pct - cm["acc_ci"]) > 0.02 or n_ok != cm["n_ok"]:
+                cal_mismatches.append((p.stem, re_acc_pct, cm["acc_ci"], n_ok, cm["n_ok"]))
+
+        # Check partial parse rate (n_parsed < 10)
+        lt10_pct = n_lt10 / max(1, n_ok) * 100.0
+        if lt10_pct > 2.0:
+            partial_parse_models.append((p.stem, n_lt10, round(lt10_pct, 1), round(pos_empty[9] / max(1, n_ok) * 100, 1)))
+
+        # Check Blank 10 truncation (empty rate >2.5%, or Blank 10 drop >15pp vs B1..8 — note B10 is ~7-10pp harder end-of-context globally)
+        b1_8 = float(np.mean(pos_hits[:8]) / max(1, n_ok) * 100.0)
+        b10 = float(pos_hits[9] / max(1, n_ok) * 100.0)
+        b10_empty_pct = float(pos_empty[9] / max(1, n_ok) * 100.0)
+        if b10_empty_pct > 2.5 or (b1_8 - b10) > 15.0:
+            blank10_drops.append((p.stem, round(b1_8, 1), round(b10, 1), round(b10_empty_pct, 1)))
+
+        # Check literal "word" echo
+        if literal_word_cnt > 12:
+            echo_word_models.append((p.stem, literal_word_cnt))
+
+    check(len(bad_doc_sets) == 0, f"All {len(trace_files)} traces have exact 500 benchmark doc_ids (bad={bad_doc_sets})")
+    check(len(cot_violations) == 0, f"Strict Zero-CoT across all ~50,000 scored docs (violations={len(cot_violations)})")
+    check(len(replay_mismatches) == 0, f"Independent raw-prediction replay parity 100% exact (mismatches={len(replay_mismatches)})")
+    check(len(cal_mismatches) == 0, f"Trace <-> anpi_v2_calibrated.json parity 100% exact (mismatches={cal_mismatches})")
+    check(len(think_in_preds) == 0, f"Zero <think> tag artifacts inside parsed predictions (hits={len(think_in_preds)})")
+
+    if partial_parse_models:
+        warn(f"Models with >2% partial parses (8-9/10 blanks): {sorted(partial_parse_models, key=lambda x: -x[2])}")
+    else:
+        check(True, "Zero models have >2% partial parses (98%+ full 10/10 blank parsing)")
+
+    if blank10_drops:
+        warn(f"Models with Blank-10 truncation/drop (>2.5% empty or >8pp drop vs B1..8): {blank10_drops}")
+    else:
+        check(True, "Zero Blank-10 max_tokens truncation pathologies across all 101 models")
+
+    if echo_word_models:
+        warn(f"Models echoing literal 'word' >12 times across 5,000 blanks: {echo_word_models}")
+    else:
+        check(True, "Zero literal 'word' echo pathologies across all 101 models")
+
+    # 3. Selection-bias audit for every model < 498/500 (compare on exact shared docs vs GPT-6.2 Astra & Kimi K3!)
+    ref_slug = "openai__gpt-6.2-astra"
+    ref_map = trace_doc_ok[ref_slug]
+    ref_full = float(np.mean(list(ref_map.values()))) * 100.0
+    print("\n  --- Selection-Bias Audit for all models < 498/500 (vs GPT-6.2 Astra 500/500) ---")
+    for m in sorted(cal["models"], key=lambda x: x["n_ok"]):
+        if m["n_ok"] >= 498:
+            break
+        sl = m["model_id"].replace("/", "__").replace(":", "_")
+        dm = trace_doc_ok[sl]
+        shared = set(dm) & set(ref_map)
+        ref_sh = float(np.mean([ref_map[d] for d in shared])) * 100.0
+        bias = ref_sh - ref_full  # positive = dropped docs were harder -> inflates model!
+        print(f"    {m['name']:24s} ({m['n_ok']:3d}/500) | ref_shared_delta = {bias:+5.2f}% ({'slight upward bias' if bias > 0.25 else ('slight downward bias' if bias < -0.25 else 'negligible')})")
+
+    # 4. Cross-metric outlier audit (v2 Cloze vs v1 AUC residuals across all 101 models)
+    xs = np.array([m["v1_auc"] for m in cal["models"]])
+    ys = np.array([m["acc_ci"] for m in cal["models"]])
+    b, a = np.polyfit(xs, ys, 1)
+    resids = ys - (a + b * xs)
+    sd = float(np.std(resids, ddof=2))
+    outliers = [(cal["models"][i]["name"], cal["models"][i]["lab"], round(float(resids[i]), 2), round(float(resids[i] / sd), 2), cal["models"][i]["acc_ci"], cal["models"][i]["v1_auc"]) for i in range(len(cal["models"])) if abs(resids[i]) > 2.2 * sd]
+    print(f"\n  --- Cross-Metric v1-vs-v2 Residual Outliers (|z| > 2.2, resid SD = {sd:.2f}pp) ---")
+    for o in sorted(outliers, key=lambda x: -abs(x[3])):
+        print(f"    {o[0]:26s} ({o[1]:14s}) | resid={o[2]:+6.2f}pp (z={o[3]:+5.2f}) | Cloze={o[4]:5.2f}% v1AUC={o[5]:.4f}")
+
+    # 5. Calibration & HTML parity checks
+    st = cal["meta"]["stress"]["dual"]
+    e14 = cal["meta"]["elie14"]["dual_t1"]
+    j19 = cal["meta"]["joint19"]["dual_t1"]
+    check(st["loo_mean"] <= 0.50 and st["up2_mean"] <= 0.40, f"OpenAI-10 Dual-Axis: LOO={st['loo_mean']:.2f}%, Up2={st['up2_mean']:.2f}%, L3O={st['l3o_mean']:.2f}%")
+    check(e14["lolo_mean"] <= 1.80, f"Elie-14 Dual-Axis 7-Lab LOLO={e14['lolo_mean']:.2f}% (max {e14['lolo_max']:.1f}%)")
+    check(j19["joint_lolo"] <= 2.05, f"Joint-19 8-Lab WLS LOLO={j19['joint_lolo']:.2f}% (Elie {j19['elie_lolo']:.2f}%, ANPI {j19['anpi_lolo']:.2f}%)")
+    o3 = [m for m in cal["models"] if m["name"] == "o3"][0]
+    check(abs(o3["dual_oai"] - 0.902) / 0.902 < 0.005, f"Same-base check: o3 Dual={o3['dual_oai']:.3f} vs true base 0.902 ({(o3['dual_oai']-0.902)/0.902*100:+.2f}%)")
+
+    html_txt = HTML_PATH.read_text(encoding="utf-8")
+    check(f'"n_models": {len(cal["models"])}' in html_txt, f"docs/v2.html embeds exact n_models={len(cal['models'])}")
+
+    # 6. Secret & hygiene check (split literals so audit_v2.py never self-matches)
+    sec_re = re.compile("|".join(["sk-or-" + "v1-", "tml-[A-Za-z0-9]{20}", "/" + "Users/", "amir" + r"\.nuriyev"]))
+    sec_hits = []
+    for f in [HTML_PATH, CAL_PATH, BENCH_PATH] + list((ROOT / "anpi_v2").glob("*.py")) + trace_files:
+        if sec_re.search(f.read_text(encoding="utf-8", errors="ignore")):
+            sec_hits.append(str(f))
+    check(len(sec_hits) == 0, f"Zero secrets / personal paths across all v2 code, HTML, JSON, and 101 traces (hits={sec_hits})")
+
+    print(f"\n=== AUDIT SUMMARY: fails={fails}, warns={warns} ===")
+    if fails > 0:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

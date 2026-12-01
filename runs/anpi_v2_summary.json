@@ -1006,6 +1006,31 @@
       "v1_auc": 0.6857
     },
     {
+      "model_id": "meta/muse-spark-open",
+      "name": "Muse Spark Open",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.5108,
+      "acc_cs": 0.5082,
+      "se_acc": 0.00792,
+      "ci95_acc": 0.01552,
+      "cost": 0.532,
+      "domains": {
+        "code": 0.58,
+        "essays": 0.466,
+        "news": 0.5,
+        "papers": 0.46,
+        "reference": 0.548
+      },
+      "prose_acc": 0.4935,
+      "lab": "Meta",
+      "v2_oai_bpb": 0.8784,
+      "v1_oai_bpb": 0.8779,
+      "v1_auc": 0.6875
+    },
+    {
       "model_id": "anthropic/claude-sonnet-4.6",
       "name": "Claude Sonnet 4.6",
       "provider": "openrouter",
@@ -1129,31 +1154,6 @@
       "v2_oai_bpb": 0.8864,
       "v1_oai_bpb": 0.902,
       "v1_auc": 0.6626
-    },
-    {
-      "model_id": "meta/muse-spark-open",
-      "name": "Muse Spark Open",
-      "provider": "openrouter_special",
-      "n_total": 500,
-      "n_ok": 499,
-      "n_pos_rtok": 0,
-      "acc_ci": 0.49419,
-      "acc_cs": 0.49178,
-      "se_acc": 0.00869,
-      "ci95_acc": 0.01704,
-      "cost": 0.526,
-      "domains": {
-        "code": 0.55354,
-        "essays": 0.45,
-        "news": 0.482,
-        "papers": 0.444,
-        "reference": 0.542
-      },
-      "prose_acc": 0.4795,
-      "lab": "Meta",
-      "v2_oai_bpb": 0.8912,
-      "v1_oai_bpb": 0.8779,
-      "v1_auc": 0.6875
     },
     {
       "model_id": "thinkingmachines/inkling-2-small",
