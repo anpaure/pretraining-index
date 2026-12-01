@@ -1,5 +1,5 @@
 {
-  "n_models": 101,
+  "n_models": 102,
   "oai_fit": [
     0.17889367075543103,
     0.43152346112440454
@@ -1179,6 +1179,31 @@
       "v2_oai_bpb": 0.8916,
       "v1_oai_bpb": 0.897,
       "v1_auc": 0.6596
+    },
+    {
+      "model_id": "amazon/ergo-1.0",
+      "name": "Amazon Ergo 1.0",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4916,
+      "acc_cs": 0.49,
+      "se_acc": 0.00796,
+      "ci95_acc": 0.01561,
+      "cost": 0.354,
+      "domains": {
+        "code": 0.576,
+        "essays": 0.433,
+        "news": 0.496,
+        "papers": 0.436,
+        "reference": 0.517
+      },
+      "prose_acc": 0.4705,
+      "lab": "Amazon",
+      "v2_oai_bpb": 0.8931,
+      "v1_oai_bpb": 0.8853,
+      "v1_auc": 0.6768
     },
     {
       "model_id": "openai/gpt-5.2",

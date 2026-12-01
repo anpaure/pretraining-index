@@ -1,16 +1,16 @@
 {
   "meta": {
     "version": "ANPI v2 (Dual-Axis: 500-Doc Hard-Blank Cloze + K=8 Rank-NCE)",
-    "n_models": 101,
-    "n_labs": 18,
+    "n_models": 102,
+    "n_labs": 19,
     "n_docs": 500,
     "blanks_per_doc": 10,
     "total_blanks_per_model": 5000,
-    "n_at_499_500": 93,
-    "n_at_500": 86,
+    "n_at_499_500": 94,
+    "n_at_500": 87,
     "global_v1_v2": {
-      "r": 0.9177,
-      "rho": 0.9496
+      "r": 0.9173,
+      "rho": 0.9498
     },
     "oai_order": [
       "GPT-4o",
@@ -420,7 +420,8 @@
       "Mistral": "#ea580c",
       "MiniMax": "#db2777",
       "Reflection": "#7c3aed",
-      "StepFun": "#0891b2"
+      "StepFun": "#0891b2",
+      "Amazon": "#f59e0b"
     }
   },
   "models": [
@@ -3032,6 +3033,64 @@
       "elie_bpb": null,
       "anpi_dual_est": 0.5922,
       "anpi_cloze_est": 0.5918,
+      "template_bypass": false
+    },
+    {
+      "name": "Amazon Ergo 1.0",
+      "model_id": "amazon/ergo-1.0",
+      "lab": "Amazon",
+      "access": "open",
+      "provider": "openrouter_special",
+      "n_ok": 500,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 49.16,
+      "ci95_acc": 1.56,
+      "code_acc": 57.6,
+      "prose_acc": 47.0,
+      "domains": {
+        "code": 57.6,
+        "essays": 43.3,
+        "news": 49.6,
+        "papers": 43.6,
+        "reference": 51.7
+      },
+      "v1_auc": 0.6768,
+      "v1_top1": 26.5,
+      "x_dual": 0.1574,
+      "x_dual_t1": 0.9004,
+      "x_cloze": -0.6765,
+      "x_v1": -0.6488,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.8896,
+      "dual_oai_est": 0.8896,
+      "dual_oai_ci": [
+        0.8765,
+        0.9028
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.8931,
+      "cloze_oai_est": 0.8931,
+      "cloze_oai_ci": [
+        0.8731,
+        0.9137
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8853,
+      "v1_oai_est": 0.8853,
+      "v1_oai_ci": [
+        0.865,
+        0.906
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.5927,
+      "anpi_cloze_est": 0.589,
       "template_bypass": false
     },
     {

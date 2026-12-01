@@ -71,6 +71,7 @@ SYN6 = [
 
 SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
     ("google/gemini-3.1-pro-preview", "Gemini 3.1 Pro",       "json_schema_minimal",    16),
+    ("amazon/ergo-1.0",               "Amazon Ergo 1.0",      "morph_json_schema",      18),
     ("google/gemini-2.5-pro",         "Gemini 2.5 Pro",       "prefill_1_minimal",      16),
     ("x-ai/grok-4.7",                 "Grok 4.7",             "grok_6shot_minimal",     14),
     ("x-ai/grok-4.5",                 "Grok 4.5",             "no_think_tool_grok",     14),
@@ -92,11 +93,12 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
         temp = 0.0 if att < 2 else 0.05
         try:
             is_comp = mode in ("atem_self_completions", "together_chatml_comp", "step_bot_comp", "fireworks_chatml_comp")
-            if mode == "json_schema_minimal":
+            if mode in ("json_schema_minimal", "morph_json_schema"):
                 url = "https://openrouter.ai/api/v1/chat/completions"
+                prov_only = "Google" if mode == "json_schema_minimal" else "Morph"
                 body: dict[str, Any] = {
                     "model": mid,
-                    "provider": {"only": ["Google"]},
+                    "provider": {"only": [prov_only]},
                     "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}],
                     "temperature": temp, "max_tokens": 256,
                     "reasoning": {"effort": "minimal"}, "response_format": SCHEMA_10,
@@ -194,7 +196,7 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
             else:
                 msg = ch.get("message") or {}
                 raw_part = (msg.get("content") or "").strip()
-                if mode == "json_schema_minimal":
+                if mode in ("json_schema_minimal", "morph_json_schema"):
                     raw = raw_part
                     try:
                         obj = json.loads(raw)

@@ -16,7 +16,7 @@
     },
     "k_candidates": 8,
     "decoy_model": "mistralai/mistral-small-24b-instruct-2501",
-    "total_eval_cost": 119.42,
+    "total_eval_cost": 119.86,
     "calibration": {
       "transform": "ln(BPB) = intercept + slope * (-d'), d' = sqrt(2) * Phi^{-1}(AUC)",
       "open_bpb_method": "joint_bridge_wls_equal_model",
@@ -817,7 +817,7 @@
         0.4259,
         0.4664
       ],
-      "win_rate": 43.1,
+      "win_rate": 43.2,
       "prose_mrr": 0.4241,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -963,7 +963,7 @@
         0.4602,
         0.5021
       ],
-      "win_rate": 46.0,
+      "win_rate": 46.1,
       "prose_mrr": 0.4641,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2620,7 +2620,7 @@
         0.6904,
         0.7334
       ],
-      "win_rate": 67.6,
+      "win_rate": 67.7,
       "prose_mrr": 0.6715,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2970,7 +2970,7 @@
         0.6607,
         0.7049
       ],
-      "win_rate": 64.2,
+      "win_rate": 64.3,
       "prose_mrr": 0.6446,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -3593,7 +3593,7 @@
         0.6064,
         0.6512
       ],
-      "win_rate": 60.2,
+      "win_rate": 60.3,
       "prose_mrr": 0.5908,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4750,7 +4750,7 @@
         0.5524,
         0.5964
       ],
-      "win_rate": 55.2,
+      "win_rate": 55.3,
       "prose_mrr": 0.549,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4922,7 +4922,7 @@
         0.5465,
         0.5906
       ],
-      "win_rate": 55.7,
+      "win_rate": 55.8,
       "prose_mrr": 0.5378,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5005,7 +5005,7 @@
         0.5318,
         0.5763
       ],
-      "win_rate": 55.1,
+      "win_rate": 55.2,
       "prose_mrr": 0.5245,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5272,7 +5272,7 @@
         0.5259,
         0.5688
       ],
-      "win_rate": 53.9,
+      "win_rate": 54.0,
       "prose_mrr": 0.5134,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5628,7 +5628,7 @@
         0.4959,
         0.5394
       ],
-      "win_rate": 51.1,
+      "win_rate": 51.2,
       "prose_mrr": 0.4817,
       "n_ok": 952,
       "r_tok": 0.0,
@@ -5717,7 +5717,7 @@
         0.4941,
         0.5389
       ],
-      "win_rate": 51.1,
+      "win_rate": 51.2,
       "prose_mrr": 0.4847,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -6610,6 +6610,95 @@
       "extrapolated": false
     },
     {
+      "name": "Amazon Ergo 1.0",
+      "lab": "Amazon",
+      "access": "open",
+      "kind": "post",
+      "unch_bpb": 0.5256,
+      "unch_ci": [
+        0.4887,
+        0.5653
+      ],
+      "unch_sci": [
+        0.5121,
+        0.5395
+      ],
+      "anpi_bpb": 0.5947,
+      "anpi_est": 0.5947,
+      "anpi_ci": [
+        0.5524,
+        0.6402
+      ],
+      "anpi_sci": [
+        0.5793,
+        0.6104
+      ],
+      "anpi_exact": false,
+      "anpi_anchor": false,
+      "anpi_extrap": false,
+      "index_5050": 0.4454,
+      "index_ci": [
+        0.3992,
+        0.4969
+      ],
+      "index_sci": [
+        0.4295,
+        0.4619
+      ],
+      "oai_bpb": 0.8853,
+      "oai_est": 0.8853,
+      "oai_ci": [
+        0.8659,
+        0.9051
+      ],
+      "oai_sci": [
+        0.8725,
+        0.8982
+      ],
+      "oai_exact": false,
+      "oai_extrap": false,
+      "nce_doc_bpb": -0.649,
+      "neg_d_prime": -0.649,
+      "d_prime": 0.649,
+      "auc": 0.6768,
+      "auc_ci": [
+        0.6583,
+        0.6953
+      ],
+      "prose_auc": 0.6602,
+      "top1_pct": 26.52,
+      "mrr": 0.4849,
+      "mrr_ci": [
+        0.465,
+        0.5058
+      ],
+      "win_rate": 47.9,
+      "prose_mrr": 0.463,
+      "n_ok": 954,
+      "r_tok": 0.0,
+      "n_pos_rtok": 0,
+      "pct_pos_rtok": 0.0,
+      "cot_flagged": false,
+      "strict_zero_cot": true,
+      "dom_auc": {
+        "code": 0.7584,
+        "papers": 0.689,
+        "news": 0.6217,
+        "reference": 0.686,
+        "essays": 0.6443
+      },
+      "dom_t1": {
+        "code": 40.1,
+        "papers": 25.3,
+        "news": 23.1,
+        "reference": 21.8,
+        "essays": 24.7
+      },
+      "is_anchor": false,
+      "template_bypass": false,
+      "extrapolated": false
+    },
+    {
       "name": "GLM-5",
       "lab": "Zhipu",
       "access": "open",
@@ -6761,7 +6850,7 @@
         0.4685,
         0.5111
       ],
-      "win_rate": 47.3,
+      "win_rate": 47.4,
       "prose_mrr": 0.4667,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -7117,7 +7206,7 @@
         0.4635,
         0.5062
       ],
-      "win_rate": 47.2,
+      "win_rate": 47.3,
       "prose_mrr": 0.4622,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -7900,7 +7989,7 @@
         0.443,
         0.4842
       ],
-      "win_rate": 44.5,
+      "win_rate": 44.6,
       "prose_mrr": 0.4456,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8078,7 +8167,7 @@
         0.4304,
         0.4705
       ],
-      "win_rate": 43.9,
+      "win_rate": 44.0,
       "prose_mrr": 0.4342,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8517,7 +8606,7 @@
         0.4294,
         0.47
       ],
-      "win_rate": 43.7,
+      "win_rate": 43.8,
       "prose_mrr": 0.4347,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -9834,7 +9923,7 @@
         0.3765,
         0.4147
       ],
-      "win_rate": 38.0,
+      "win_rate": 38.1,
       "prose_mrr": 0.3721,
       "n_ok": 953,
       "r_tok": 0.0,

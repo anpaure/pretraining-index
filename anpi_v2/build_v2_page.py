@@ -63,6 +63,7 @@ LAB_COLORS = {
     "MiniMax": "#db2777",
     "Reflection": "#7c3aed",
     "StepFun": "#0891b2",
+    "Amazon": "#f59e0b",
 }
 
 
