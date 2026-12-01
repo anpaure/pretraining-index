@@ -135,6 +135,8 @@ MODEL_META = {
     "upstage/solar-mini4":               ("Solar Mini 4",          "Upstage",           "closed", None),
     "openai/gpt-5-mini":                 ("GPT-5 Mini",            "OpenAI",            "closed", None),
     "openai/gpt-5-nano":                 ("GPT-5 Nano",            "OpenAI",            "closed", None),
+    "openai/gpt-4.1-mini":               ("GPT-4.1 Mini",          "OpenAI",            "closed", None),
+    "openai/gpt-4.1-nano":               ("GPT-4.1 Nano",          "OpenAI",            "closed", None),
     "microsoft/phi-4":                   ("Phi 4",                 "Microsoft",         "open",   None),
     "z-ai/glm-4.5":                      ("GLM-4.5",               "Zhipu",             "open",   None),
     "moonshotai/kimi-k2-0905":           ("Kimi K2 (0905)",        "Moonshot",          "open",   None),

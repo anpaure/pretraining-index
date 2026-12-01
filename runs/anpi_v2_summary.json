@@ -1,5 +1,5 @@
 {
-  "n_models": 108,
+  "n_models": 110,
   "oai_fit": [
     0.17889367075543103,
     0.43152346112440454
@@ -2281,6 +2281,31 @@
       "v1_auc": 0.6429
     },
     {
+      "model_id": "openai/gpt-4.1-mini",
+      "name": "GPT-4.1 Mini",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.39,
+      "acc_cs": 0.3862,
+      "se_acc": 0.00774,
+      "ci95_acc": 0.01516,
+      "cost": 0.148,
+      "domains": {
+        "code": 0.409,
+        "essays": 0.338,
+        "news": 0.398,
+        "papers": 0.37,
+        "reference": 0.435
+      },
+      "prose_acc": 0.38525,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 0.9662,
+      "v1_oai_bpb": 0.9199,
+      "v1_auc": 0.6258
+    },
+    {
       "model_id": "anthropic/claude-haiku-5.5",
       "name": "Claude Haiku 5.5",
       "provider": "openrouter",
@@ -2629,6 +2654,31 @@
       "v2_oai_bpb": 1.0711,
       "v1_oai_bpb": 0.9732,
       "v1_auc": 0.547
+    },
+    {
+      "model_id": "openai/gpt-4.1-nano",
+      "name": "GPT-4.1 Nano",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 496,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.22169,
+      "acc_cs": 0.21847,
+      "se_acc": 0.00667,
+      "ci95_acc": 0.01308,
+      "cost": 0.037,
+      "domains": {
+        "code": 0.19596,
+        "essays": 0.18247,
+        "news": 0.248,
+        "papers": 0.182,
+        "reference": 0.3
+      },
+      "prose_acc": 0.22812,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 1.0733,
+      "v1_oai_bpb": 0.9701,
+      "v1_auc": 0.5517
     },
     {
       "model_id": "openai/gpt-oss-20b",

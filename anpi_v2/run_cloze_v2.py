@@ -66,6 +66,8 @@ OPENROUTER_SPECS: list[tuple[str, str, dict | None, int, int]] = [
     ("openai/gpt-5.1",                "GPT-5.1",           {"effort": "none"},    160, 20),
     ("openai/gpt-5",                  "GPT-5",             {"effort": "minimal"}, 256, 20),
     ("openai/gpt-4.1",                "GPT-4.1",           None,                  160, 22),
+    ("openai/gpt-4.1-mini",           "GPT-4.1 Mini",      None,                  160, 22),
+    ("openai/gpt-4.1-nano",           "GPT-4.1 Nano",      None,                  160, 22),
     ("openai/gpt-4o",                 "GPT-4o",            None,                  160, 22),
     # --- 15 Normal Top Anthropic ---
     ("anthropic/claude-fable-5.2",    "Claude Fable 5.2",  {"effort": "minimal"}, 160, 14),
