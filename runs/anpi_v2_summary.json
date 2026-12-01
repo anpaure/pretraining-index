@@ -1,5 +1,5 @@
 {
-  "n_models": 75,
+  "n_models": 94,
   "oai_fit": [
     0.17889367075543103,
     0.43152346112440454
@@ -1206,6 +1206,56 @@
       "v1_auc": 0.6358
     },
     {
+      "model_id": "google/gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash-Lite",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4818,
+      "acc_cs": 0.4792,
+      "se_acc": 0.00797,
+      "ci95_acc": 0.01563,
+      "cost": 0.105,
+      "domains": {
+        "code": 0.535,
+        "essays": 0.441,
+        "news": 0.514,
+        "papers": 0.398,
+        "reference": 0.521
+      },
+      "prose_acc": 0.4685,
+      "lab": "Google",
+      "v2_oai_bpb": 0.9005,
+      "v1_oai_bpb": 0.8926,
+      "v1_auc": 0.6661
+    },
+    {
+      "model_id": "z-ai/glm-5.2",
+      "name": "GLM-5.2",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4818,
+      "acc_cs": 0.4796,
+      "se_acc": 0.00842,
+      "ci95_acc": 0.0165,
+      "cost": 0.18,
+      "domains": {
+        "code": 0.546,
+        "essays": 0.446,
+        "news": 0.481,
+        "papers": 0.416,
+        "reference": 0.52
+      },
+      "prose_acc": 0.46575,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.9005,
+      "v1_oai_bpb": 0.889,
+      "v1_auc": 0.6713
+    },
+    {
       "model_id": "z-ai/glm-5.3",
       "name": "GLM-5.3",
       "provider": "tinker",
@@ -1229,6 +1279,31 @@
       "v2_oai_bpb": 0.9007,
       "v1_oai_bpb": 0.8953,
       "v1_auc": 0.6622
+    },
+    {
+      "model_id": "deepseek/deepseek-v3.2",
+      "name": "DeepSeek V3.2",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4808,
+      "acc_cs": 0.4784,
+      "se_acc": 0.00811,
+      "ci95_acc": 0.0159,
+      "cost": 0.082,
+      "domains": {
+        "code": 0.531,
+        "essays": 0.46,
+        "news": 0.504,
+        "papers": 0.395,
+        "reference": 0.514
+      },
+      "prose_acc": 0.46825,
+      "lab": "DeepSeek",
+      "v2_oai_bpb": 0.9013,
+      "v1_oai_bpb": 0.9089,
+      "v1_auc": 0.6421
     },
     {
       "model_id": "z-ai/glm-5.1",
@@ -1281,6 +1356,31 @@
       "v1_auc": 0.6512
     },
     {
+      "model_id": "z-ai/glm-5-turbo",
+      "name": "GLM-5 Turbo",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 498,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4761,
+      "acc_cs": 0.47329,
+      "se_acc": 0.00815,
+      "ci95_acc": 0.01597,
+      "cost": 0.393,
+      "domains": {
+        "code": 0.544,
+        "essays": 0.459,
+        "news": 0.46224,
+        "papers": 0.409,
+        "reference": 0.506
+      },
+      "prose_acc": 0.45906,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.9048,
+      "v1_oai_bpb": 0.8889,
+      "v1_auc": 0.6716
+    },
+    {
       "model_id": "nvidia/nemotron-3-ultra-550b-a55b",
       "name": "Nemotron 3 Ultra Base",
       "provider": "tinker",
@@ -1329,6 +1429,31 @@
       "v2_oai_bpb": 0.9081,
       "v1_oai_bpb": 0.9112,
       "v1_auc": 0.6387
+    },
+    {
+      "model_id": "z-ai/glm-5",
+      "name": "GLM-5",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4704,
+      "acc_cs": 0.4678,
+      "se_acc": 0.0081,
+      "ci95_acc": 0.01587,
+      "cost": 0.267,
+      "domains": {
+        "code": 0.527,
+        "essays": 0.456,
+        "news": 0.483,
+        "papers": 0.394,
+        "reference": 0.492
+      },
+      "prose_acc": 0.45625,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.909,
+      "v1_oai_bpb": 0.8863,
+      "v1_auc": 0.6753
     },
     {
       "model_id": "thinkingmachines/inkling",
@@ -1406,6 +1531,31 @@
       "v1_auc": 0.6783
     },
     {
+      "model_id": "x-ai/grok-4.3",
+      "name": "Grok 4.3",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4624,
+      "acc_cs": 0.46,
+      "se_acc": 0.00776,
+      "ci95_acc": 0.01521,
+      "cost": 0.39,
+      "domains": {
+        "code": 0.52,
+        "essays": 0.431,
+        "news": 0.454,
+        "papers": 0.396,
+        "reference": 0.511
+      },
+      "prose_acc": 0.448,
+      "lab": "xAI",
+      "v2_oai_bpb": 0.9149,
+      "v1_oai_bpb": 0.8934,
+      "v1_auc": 0.6649
+    },
+    {
       "model_id": "xiaomi/mimo-v2.6-pro",
       "name": "MiMo-V2.6-Pro",
       "provider": "openrouter",
@@ -1454,6 +1604,81 @@
       "v2_oai_bpb": 0.9165,
       "v1_oai_bpb": 0.9123,
       "v1_auc": 0.637
+    },
+    {
+      "model_id": "google/gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4572,
+      "acc_cs": 0.4554,
+      "se_acc": 0.00804,
+      "ci95_acc": 0.01577,
+      "cost": 0.141,
+      "domains": {
+        "code": 0.52,
+        "essays": 0.414,
+        "news": 0.484,
+        "papers": 0.385,
+        "reference": 0.483
+      },
+      "prose_acc": 0.4415,
+      "lab": "Google",
+      "v2_oai_bpb": 0.9187,
+      "v1_oai_bpb": 0.9069,
+      "v1_auc": 0.6451
+    },
+    {
+      "model_id": "mistralai/mistral-large-2512",
+      "name": "Mistral Large 3",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 497,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.45292,
+      "acc_cs": 0.4505,
+      "se_acc": 0.00776,
+      "ci95_acc": 0.01521,
+      "cost": 0.194,
+      "domains": {
+        "code": 0.474,
+        "essays": 0.414,
+        "news": 0.468,
+        "papers": 0.403,
+        "reference": 0.50722
+      },
+      "prose_acc": 0.44806,
+      "lab": "Mistral",
+      "v2_oai_bpb": 0.9218,
+      "v1_oai_bpb": 0.9135,
+      "v1_auc": 0.6354
+    },
+    {
+      "model_id": "minimax/minimax-m3",
+      "name": "MiniMax M3",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4512,
+      "acc_cs": 0.4498,
+      "se_acc": 0.00783,
+      "ci95_acc": 0.01535,
+      "cost": 0.091,
+      "domains": {
+        "code": 0.497,
+        "essays": 0.399,
+        "news": 0.459,
+        "papers": 0.416,
+        "reference": 0.485
+      },
+      "prose_acc": 0.43975,
+      "lab": "MiniMax",
+      "v2_oai_bpb": 0.9231,
+      "v1_oai_bpb": 0.9323,
+      "v1_auc": 0.6074
     },
     {
       "model_id": "openai/gpt-5.6-luna",
@@ -1506,6 +1731,181 @@
       "v1_auc": 0.6683
     },
     {
+      "model_id": "z-ai/glm-4.7",
+      "name": "GLM-4.7",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4468,
+      "acc_cs": 0.444,
+      "se_acc": 0.00795,
+      "ci95_acc": 0.01559,
+      "cost": 0.173,
+      "domains": {
+        "code": 0.492,
+        "essays": 0.431,
+        "news": 0.457,
+        "papers": 0.378,
+        "reference": 0.476
+      },
+      "prose_acc": 0.4355,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.9263,
+      "v1_oai_bpb": 0.9028,
+      "v1_auc": 0.6511
+    },
+    {
+      "model_id": "qwen/qwen3.7-plus",
+      "name": "Qwen3.7-Plus",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.445,
+      "acc_cs": 0.4424,
+      "se_acc": 0.00803,
+      "ci95_acc": 0.01573,
+      "cost": 0.123,
+      "domains": {
+        "code": 0.51,
+        "essays": 0.396,
+        "news": 0.422,
+        "papers": 0.403,
+        "reference": 0.494
+      },
+      "prose_acc": 0.42875,
+      "lab": "Qwen",
+      "v2_oai_bpb": 0.9276,
+      "v1_oai_bpb": 0.915,
+      "v1_auc": 0.6331
+    },
+    {
+      "model_id": "qwen/qwen3.6-plus",
+      "name": "Qwen3.6 Plus",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4446,
+      "acc_cs": 0.4414,
+      "se_acc": 0.0082,
+      "ci95_acc": 0.01608,
+      "cost": 0.139,
+      "domains": {
+        "code": 0.521,
+        "essays": 0.384,
+        "news": 0.424,
+        "papers": 0.407,
+        "reference": 0.487
+      },
+      "prose_acc": 0.4255,
+      "lab": "Qwen",
+      "v2_oai_bpb": 0.9279,
+      "v1_oai_bpb": 0.9154,
+      "v1_auc": 0.6325
+    },
+    {
+      "model_id": "mistralai/mistral-medium-3-5",
+      "name": "Mistral Medium 3.5",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4404,
+      "acc_cs": 0.4382,
+      "se_acc": 0.00757,
+      "ci95_acc": 0.01484,
+      "cost": 0.643,
+      "domains": {
+        "code": 0.454,
+        "essays": 0.412,
+        "news": 0.468,
+        "papers": 0.374,
+        "reference": 0.494
+      },
+      "prose_acc": 0.437,
+      "lab": "Mistral",
+      "v2_oai_bpb": 0.9309,
+      "v1_oai_bpb": 0.9128,
+      "v1_auc": 0.6363
+    },
+    {
+      "model_id": "qwen/qwen3.8-flash",
+      "name": "Qwen3.8 Flash",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4296,
+      "acc_cs": 0.426,
+      "se_acc": 0.00772,
+      "ci95_acc": 0.01514,
+      "cost": 0.055,
+      "domains": {
+        "code": 0.503,
+        "essays": 0.368,
+        "news": 0.426,
+        "papers": 0.376,
+        "reference": 0.475
+      },
+      "prose_acc": 0.41125,
+      "lab": "Qwen",
+      "v2_oai_bpb": 0.9386,
+      "v1_oai_bpb": 0.9042,
+      "v1_auc": 0.649
+    },
+    {
+      "model_id": "xiaomi/mimo-v2.6-flash",
+      "name": "MiMo-V2.6-Flash",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4258,
+      "acc_cs": 0.4238,
+      "se_acc": 0.00746,
+      "ci95_acc": 0.01463,
+      "cost": 0.043,
+      "domains": {
+        "code": 0.475,
+        "essays": 0.389,
+        "news": 0.415,
+        "papers": 0.388,
+        "reference": 0.462
+      },
+      "prose_acc": 0.4135,
+      "lab": "Xiaomi",
+      "v2_oai_bpb": 0.9413,
+      "v1_oai_bpb": 0.9052,
+      "v1_auc": 0.6475
+    },
+    {
+      "model_id": "anthropic/claude-haiku-4.5",
+      "name": "Claude Haiku 4.5",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.4182,
+      "acc_cs": 0.4148,
+      "se_acc": 0.00774,
+      "ci95_acc": 0.01517,
+      "cost": 0.447,
+      "domains": {
+        "code": 0.488,
+        "essays": 0.373,
+        "news": 0.413,
+        "papers": 0.355,
+        "reference": 0.462
+      },
+      "prose_acc": 0.40075,
+      "lab": "Anthropic",
+      "v2_oai_bpb": 0.9466,
+      "v1_oai_bpb": 0.8982,
+      "v1_auc": 0.6578
+    },
+    {
       "model_id": "google/gemma-4-31b-it",
       "name": "Gemma 4 31B",
       "provider": "openrouter",
@@ -1531,6 +1931,31 @@
       "v1_auc": 0.6484
     },
     {
+      "model_id": "qwen/qwen3.6-27b",
+      "name": "Qwen3.6-27B",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.407,
+      "acc_cs": 0.4034,
+      "se_acc": 0.00774,
+      "ci95_acc": 0.01517,
+      "cost": 0.203,
+      "domains": {
+        "code": 0.458,
+        "essays": 0.362,
+        "news": 0.409,
+        "papers": 0.36,
+        "reference": 0.446
+      },
+      "prose_acc": 0.39425,
+      "lab": "Qwen",
+      "v2_oai_bpb": 0.9545,
+      "v1_oai_bpb": 0.9124,
+      "v1_auc": 0.6369
+    },
+    {
       "model_id": "qwen/qwen3.8-27b",
       "name": "Qwen3.8-27B",
       "provider": "tinker",
@@ -1554,6 +1979,31 @@
       "v2_oai_bpb": 0.9614,
       "v1_oai_bpb": 0.9061,
       "v1_auc": 0.6463
+    },
+    {
+      "model_id": "meta-llama/llama-4-maverick",
+      "name": "Llama 4 Maverick",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.3948,
+      "acc_cs": 0.3912,
+      "se_acc": 0.00764,
+      "ci95_acc": 0.01497,
+      "cost": 0.115,
+      "domains": {
+        "code": 0.441,
+        "essays": 0.356,
+        "news": 0.423,
+        "papers": 0.328,
+        "reference": 0.426
+      },
+      "prose_acc": 0.38325,
+      "lab": "Meta",
+      "v2_oai_bpb": 0.9629,
+      "v1_oai_bpb": 0.9168,
+      "v1_auc": 0.6304
     },
     {
       "model_id": "openai/gpt-5.4-mini",
@@ -1629,6 +2079,31 @@
       "v2_oai_bpb": 0.9786,
       "v1_oai_bpb": 0.9152,
       "v1_auc": 0.6328
+    },
+    {
+      "model_id": "mistralai/mistral-small-2603",
+      "name": "Mistral Small 4",
+      "provider": "openrouter",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.362,
+      "acc_cs": 0.3594,
+      "se_acc": 0.00734,
+      "ci95_acc": 0.01438,
+      "cost": 0.058,
+      "domains": {
+        "code": 0.362,
+        "essays": 0.339,
+        "news": 0.381,
+        "papers": 0.32,
+        "reference": 0.408
+      },
+      "prose_acc": 0.362,
+      "lab": "Mistral",
+      "v2_oai_bpb": 0.9851,
+      "v1_oai_bpb": 0.9528,
+      "v1_auc": 0.5771
     },
     {
       "model_id": "ricursiveai/ripple-65b-preview",

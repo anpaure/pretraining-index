@@ -59,6 +59,8 @@ LAB_COLORS = {
     "Xiaomi": "#f97316",
     "Meta": "#2563eb",
     "RicursiveAI": "#14b8a6",
+    "Mistral": "#ea580c",
+    "MiniMax": "#db2777",
 }
 
 

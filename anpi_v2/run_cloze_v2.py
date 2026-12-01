@@ -116,6 +116,26 @@ OPENROUTER_SPECS: list[tuple[str, str, dict | None, int, int]] = [
     ("ricursiveai/ripple-65b-preview","Ripple 65B Base",            {"enabled": False}, 160, 18),
     ("google/gemma-4-26b-a4b-it",     "Gemma 4 26B-A4B",            {"enabled": False}, 160, 20),
     ("nvidia/nemotron-3-nano-30b-a3b","Nemotron 3 Nano Base",       {"enabled": False}, 160, 20),
+    # --- 19 Remaining Clean Zero-CoT Models from v1 ---
+    ("z-ai/glm-5",                    "GLM-5",                      {"enabled": False}, 160, 18),
+    ("z-ai/glm-5-turbo",              "GLM-5 Turbo",                {"enabled": False}, 160, 18),
+    ("z-ai/glm-5.2",                  "GLM-5.2",                    {"enabled": False}, 160, 18),
+    ("z-ai/glm-4.7",                  "GLM-4.7",                    {"enabled": False}, 160, 18),
+    ("google/gemini-3.1-flash-lite",  "Gemini 3.1 Flash-Lite",      {"enabled": False}, 160, 20),
+    ("google/gemini-3.5-flash-lite",  "Gemini 3.5 Flash-Lite",      {"effort": "minimal"}, 256, 20),
+    ("x-ai/grok-4.3",                 "Grok 4.3",                   {"enabled": False}, 160, 18),
+    ("anthropic/claude-haiku-4.5",    "Claude Haiku 4.5",           {"enabled": False}, 160, 20),
+    ("qwen/qwen3.8-flash",            "Qwen3.8 Flash",              {"enabled": False}, 160, 20),
+    ("qwen/qwen3.7-plus",             "Qwen3.7-Plus",               {"enabled": False}, 160, 18),
+    ("qwen/qwen3.6-plus",             "Qwen3.6 Plus",               {"enabled": False}, 160, 18),
+    ("qwen/qwen3.6-27b",              "Qwen3.6-27B",                {"enabled": False}, 160, 20),
+    ("xiaomi/mimo-v2.6-flash",        "MiMo-V2.6-Flash",            {"enabled": False}, 160, 20),
+    ("deepseek/deepseek-v3.2",        "DeepSeek V3.2",              {"enabled": False}, 160, 20),
+    ("mistralai/mistral-large-2512",  "Mistral Large 3",            {"enabled": False}, 160, 18),
+    ("mistralai/mistral-medium-3-5",  "Mistral Medium 3.5",         {"enabled": False}, 160, 20),
+    ("mistralai/mistral-small-2603",  "Mistral Small 4",            {"enabled": False}, 160, 20),
+    ("meta-llama/llama-4-maverick",   "Llama 4 Maverick",           {"enabled": False}, 160, 20),
+    ("minimax/minimax-m3",            "MiniMax M3",                 {"enabled": False}, 160, 18),
 ]
 
 TINKER_SPECS: list[tuple[str, str, str]] = [
