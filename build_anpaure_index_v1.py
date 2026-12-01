@@ -137,6 +137,8 @@ MODEL_META = {
     "openai/gpt-5-nano":                 ("GPT-5 Nano",            "OpenAI",            "closed", None),
     "openai/gpt-4.1-mini":               ("GPT-4.1 Mini",          "OpenAI",            "closed", None),
     "openai/gpt-4.1-nano":               ("GPT-4.1 Nano",          "OpenAI",            "closed", None),
+    "openai/gpt-5.1-codex":              ("GPT-5.1 Codex",         "OpenAI",            "closed", None),
+    "openai/gpt-5.2-codex":              ("GPT-5.2 Codex",         "OpenAI",            "closed", None),
     "microsoft/phi-4":                   ("Phi 4",                 "Microsoft",         "open",   None),
     "z-ai/glm-4.5":                      ("GLM-4.5",               "Zhipu",             "open",   None),
     "moonshotai/kimi-k2-0905":           ("Kimi K2 (0905)",        "Moonshot",          "open",   None),

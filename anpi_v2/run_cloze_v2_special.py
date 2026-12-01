@@ -76,6 +76,8 @@ SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
     ("x-ai/grok-4.7",                 "Grok 4.7",             "grok_6shot_minimal",     14),
     ("x-ai/grok-4.5",                 "Grok 4.5",             "no_think_tool_grok",     14),
     ("openai/o3",                     "o3",                   "no_think_tool_o3",       14),
+    ("openai/gpt-5.1-codex",          "GPT-5.1 Codex",        "no_think_tool_o3",       16),
+    ("openai/gpt-5.2-codex",          "GPT-5.2 Codex",        "no_think_tool_o3",       16),
     ("z-ai/glm-5.3-prime",            "GLM-5.3 Prime",        "no_think_tool_grok",     14),
     ("meta/muse-wonder",              "Muse Wonder",          "muse_16shot_vertex",     12),
     ("meta/muse-spark-open",          "Muse Spark Open",      "atem_self_completions",  12),

@@ -1,5 +1,5 @@
 {
-  "n_models": 110,
+  "n_models": 112,
   "oai_fit": [
     0.17889367075543103,
     0.43152346112440454
@@ -1931,6 +1931,31 @@
       "v1_auc": 0.6493
     },
     {
+      "model_id": "openai/gpt-5.2-codex",
+      "name": "GPT-5.2 Codex",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 497,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.45068,
+      "acc_cs": 0.44868,
+      "se_acc": 0.00792,
+      "ci95_acc": 0.01552,
+      "cost": 0.871,
+      "domains": {
+        "code": 0.524,
+        "essays": 0.4134,
+        "news": 0.455,
+        "papers": 0.392,
+        "reference": 0.469
+      },
+      "prose_acc": 0.43235,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 0.9235,
+      "v1_oai_bpb": 0.8841,
+      "v1_auc": 0.6786
+    },
+    {
       "model_id": "x-ai/grok-4.20",
       "name": "Grok 4.20",
       "provider": "openrouter",
@@ -1954,6 +1979,31 @@
       "v2_oai_bpb": 0.9241,
       "v1_oai_bpb": 0.8911,
       "v1_auc": 0.6683
+    },
+    {
+      "model_id": "openai/gpt-5.1-codex",
+      "name": "GPT-5.1 Codex",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 497,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.44824,
+      "acc_cs": 0.44404,
+      "se_acc": 0.00785,
+      "ci95_acc": 0.01538,
+      "cost": 0.621,
+      "domains": {
+        "code": 0.463,
+        "essays": 0.40722,
+        "news": 0.461,
+        "papers": 0.39,
+        "reference": 0.52
+      },
+      "prose_acc": 0.44456,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 0.9252,
+      "v1_oai_bpb": 0.9057,
+      "v1_auc": 0.6468
     },
     {
       "model_id": "z-ai/glm-4.7",

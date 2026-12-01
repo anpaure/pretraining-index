@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "ANPI v2 (Dual-Axis: 500-Doc Hard-Blank Cloze + K=8 Rank-NCE)",
-    "n_models": 110,
+    "n_models": 112,
     "n_labs": 21,
     "n_docs": 500,
     "blanks_per_doc": 10,
@@ -9,8 +9,8 @@
     "n_at_499_500": 101,
     "n_at_500": 92,
     "global_v1_v2": {
-      "r": 0.9085,
-      "rho": 0.955
+      "r": 0.9082,
+      "rho": 0.9497
     },
     "oai_order": [
       "GPT-4o",
@@ -4488,6 +4488,64 @@
       "template_bypass": false
     },
     {
+      "name": "GPT-5.2 Codex",
+      "model_id": "openai/gpt-5.2-codex",
+      "lab": "OpenAI",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 497,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 45.07,
+      "ci95_acc": 1.55,
+      "code_acc": 52.4,
+      "prose_acc": 43.2,
+      "domains": {
+        "code": 52.4,
+        "essays": 41.3,
+        "news": 45.5,
+        "papers": 39.2,
+        "reference": 46.9
+      },
+      "v1_auc": 0.6786,
+      "v1_top1": 26.8,
+      "x_dual": 0.0891,
+      "x_dual_t1": 0.0891,
+      "x_cloze": -0.5991,
+      "x_v1": -0.6559,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.9037,
+      "dual_oai_est": 0.9037,
+      "dual_oai_ci": [
+        0.8844,
+        0.9235
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.9235,
+      "cloze_oai_est": 0.9235,
+      "cloze_oai_ci": [
+        0.9017,
+        0.9458
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8841,
+      "v1_oai_est": 0.8841,
+      "v1_oai_ci": [
+        0.8639,
+        0.9047
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.6047,
+      "anpi_cloze_est": 0.6096,
+      "template_bypass": false
+    },
+    {
       "name": "Grok 4.20",
       "model_id": "x-ai/grok-4.20",
       "lab": "xAI",
@@ -4775,6 +4833,64 @@
       "elie_bpb": null,
       "anpi_dual_est": 0.6116,
       "anpi_cloze_est": 0.6126,
+      "template_bypass": false
+    },
+    {
+      "name": "GPT-5.1 Codex",
+      "model_id": "openai/gpt-5.1-codex",
+      "lab": "OpenAI",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 497,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 44.82,
+      "ci95_acc": 1.54,
+      "code_acc": 46.3,
+      "prose_acc": 44.5,
+      "domains": {
+        "code": 46.3,
+        "essays": 40.7,
+        "news": 46.1,
+        "papers": 39.0,
+        "reference": 52.0
+      },
+      "v1_auc": 0.6468,
+      "v1_top1": 24.3,
+      "x_dual": 0.2405,
+      "x_dual_t1": 0.2405,
+      "x_cloze": -0.5946,
+      "x_v1": -0.5327,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.9128,
+      "dual_oai_est": 0.9128,
+      "dual_oai_ci": [
+        0.8929,
+        0.933
+      ],
+      "dual_oai_extrap": false,
+      "cloze_oai": 0.9252,
+      "cloze_oai_est": 0.9252,
+      "cloze_oai_ci": [
+        0.9033,
+        0.9477
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.9057,
+      "v1_oai_est": 0.9057,
+      "v1_oai_ci": [
+        0.8844,
+        0.9275
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.6138,
+      "anpi_cloze_est": 0.6108,
       "template_bypass": false
     },
     {

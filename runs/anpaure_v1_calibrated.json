@@ -16,7 +16,7 @@
     },
     "k_candidates": 8,
     "decoy_model": "mistralai/mistral-small-24b-instruct-2501",
-    "total_eval_cost": 120.78,
+    "total_eval_cost": 122.39,
     "calibration": {
       "transform": "ln(BPB) = intercept + slope * (-d'), d' = sqrt(2) * Phi^{-1}(AUC)",
       "open_bpb_method": "joint_bridge_wls_equal_model",
@@ -1237,7 +1237,7 @@
         0.4679,
         0.5092
       ],
-      "win_rate": 48.5,
+      "win_rate": 48.6,
       "prose_mrr": 0.4763,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -1505,7 +1505,7 @@
         0.3521,
         0.3878
       ],
-      "win_rate": 36.3,
+      "win_rate": 36.4,
       "prose_mrr": 0.3593,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2289,7 +2289,7 @@
         0.4525,
         0.4954
       ],
-      "win_rate": 46.6,
+      "win_rate": 46.7,
       "prose_mrr": 0.4502,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2359,7 +2359,7 @@
         0.4415,
         0.4849
       ],
-      "win_rate": 44.9,
+      "win_rate": 45.0,
       "prose_mrr": 0.4368,
       "n_ok": 953,
       "r_tok": 0.0,
@@ -2448,7 +2448,7 @@
         0.7143,
         0.7569
       ],
-      "win_rate": 70.0,
+      "win_rate": 70.1,
       "prose_mrr": 0.6986,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2537,7 +2537,7 @@
         0.7087,
         0.7514
       ],
-      "win_rate": 69.0,
+      "win_rate": 69.1,
       "prose_mrr": 0.6927,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2620,7 +2620,7 @@
         0.6904,
         0.7334
       ],
-      "win_rate": 68.1,
+      "win_rate": 68.2,
       "prose_mrr": 0.6715,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2709,7 +2709,7 @@
         0.7002,
         0.7422
       ],
-      "win_rate": 68.1,
+      "win_rate": 68.2,
       "prose_mrr": 0.6869,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -2887,7 +2887,7 @@
         0.6647,
         0.7077
       ],
-      "win_rate": 65.9,
+      "win_rate": 66.0,
       "prose_mrr": 0.6514,
       "n_ok": 953,
       "r_tok": 0.0,
@@ -3059,7 +3059,7 @@
         0.6483,
         0.6926
       ],
-      "win_rate": 64.0,
+      "win_rate": 64.1,
       "prose_mrr": 0.6353,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -3148,7 +3148,7 @@
         0.6538,
         0.6999
       ],
-      "win_rate": 65.2,
+      "win_rate": 65.3,
       "prose_mrr": 0.6388,
       "n_ok": 933,
       "r_tok": 0.0,
@@ -3326,7 +3326,7 @@
         0.6183,
         0.6624
       ],
-      "win_rate": 61.4,
+      "win_rate": 61.5,
       "prose_mrr": 0.6145,
       "n_ok": 950,
       "r_tok": 0.0,
@@ -3593,7 +3593,7 @@
         0.6064,
         0.6512
       ],
-      "win_rate": 60.8,
+      "win_rate": 60.9,
       "prose_mrr": 0.5908,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -3682,7 +3682,7 @@
         0.5996,
         0.6436
       ],
-      "win_rate": 60.9,
+      "win_rate": 61.0,
       "prose_mrr": 0.5893,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -3860,7 +3860,7 @@
         0.5915,
         0.6364
       ],
-      "win_rate": 59.2,
+      "win_rate": 59.3,
       "prose_mrr": 0.5768,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -3949,7 +3949,7 @@
         0.5803,
         0.6245
       ],
-      "win_rate": 59.2,
+      "win_rate": 59.3,
       "prose_mrr": 0.569,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4038,7 +4038,7 @@
         0.5748,
         0.6183
       ],
-      "win_rate": 57.5,
+      "win_rate": 57.6,
       "prose_mrr": 0.5625,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4305,7 +4305,7 @@
         0.5686,
         0.6146
       ],
-      "win_rate": 56.8,
+      "win_rate": 56.9,
       "prose_mrr": 0.558,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4483,7 +4483,7 @@
         0.5527,
         0.5998
       ],
-      "win_rate": 57.0,
+      "win_rate": 57.1,
       "prose_mrr": 0.5354,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4661,7 +4661,7 @@
         0.5635,
         0.6073
       ],
-      "win_rate": 56.2,
+      "win_rate": 56.3,
       "prose_mrr": 0.5603,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -4839,7 +4839,7 @@
         0.5443,
         0.5873
       ],
-      "win_rate": 56.5,
+      "win_rate": 56.6,
       "prose_mrr": 0.5323,
       "n_ok": 953,
       "r_tok": 0.0,
@@ -5094,7 +5094,7 @@
         0.5323,
         0.5777
       ],
-      "win_rate": 55.5,
+      "win_rate": 55.6,
       "prose_mrr": 0.5305,
       "n_ok": 944,
       "r_tok": 0.0,
@@ -5183,7 +5183,7 @@
         0.5371,
         0.5814
       ],
-      "win_rate": 55.4,
+      "win_rate": 55.5,
       "prose_mrr": 0.5376,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5361,7 +5361,7 @@
         0.5288,
         0.5723
       ],
-      "win_rate": 54.3,
+      "win_rate": 54.4,
       "prose_mrr": 0.5197,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5539,7 +5539,7 @@
         0.5008,
         0.5444
       ],
-      "win_rate": 50.7,
+      "win_rate": 50.8,
       "prose_mrr": 0.4875,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5628,7 +5628,7 @@
         0.4959,
         0.5394
       ],
-      "win_rate": 51.8,
+      "win_rate": 51.9,
       "prose_mrr": 0.4817,
       "n_ok": 952,
       "r_tok": 0.0,
@@ -5717,7 +5717,7 @@
         0.4941,
         0.5389
       ],
-      "win_rate": 51.8,
+      "win_rate": 51.9,
       "prose_mrr": 0.4847,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5984,7 +5984,7 @@
         0.48,
         0.522
       ],
-      "win_rate": 50.3,
+      "win_rate": 50.4,
       "prose_mrr": 0.4772,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -6073,7 +6073,7 @@
         0.4766,
         0.5187
       ],
-      "win_rate": 50.4,
+      "win_rate": 50.5,
       "prose_mrr": 0.4669,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -6411,7 +6411,7 @@
         0.4718,
         0.516
       ],
-      "win_rate": 49.1,
+      "win_rate": 49.2,
       "prose_mrr": 0.4665,
       "n_ok": 950,
       "r_tok": 0.0,
@@ -6432,6 +6432,95 @@
         "news": 20.2,
         "reference": 25.0,
         "essays": 24.0
+      },
+      "is_anchor": false,
+      "template_bypass": false,
+      "extrapolated": false
+    },
+    {
+      "name": "GPT-5.2 Codex",
+      "lab": "OpenAI",
+      "access": "closed",
+      "kind": "closed_est",
+      "unch_bpb": 0.5243,
+      "unch_ci": [
+        0.4874,
+        0.5641
+      ],
+      "unch_sci": [
+        0.5105,
+        0.5385
+      ],
+      "anpi_bpb": 0.5932,
+      "anpi_est": 0.5932,
+      "anpi_ci": [
+        0.5509,
+        0.6388
+      ],
+      "anpi_sci": [
+        0.5776,
+        0.6092
+      ],
+      "anpi_exact": false,
+      "anpi_anchor": false,
+      "anpi_extrap": false,
+      "index_5050": 0.4439,
+      "index_ci": [
+        0.3976,
+        0.4954
+      ],
+      "index_sci": [
+        0.4277,
+        0.4606
+      ],
+      "oai_bpb": 0.8841,
+      "oai_est": 0.8841,
+      "oai_ci": [
+        0.8645,
+        0.9041
+      ],
+      "oai_sci": [
+        0.871,
+        0.8973
+      ],
+      "oai_exact": false,
+      "oai_extrap": false,
+      "nce_doc_bpb": -0.6559,
+      "neg_d_prime": -0.6559,
+      "d_prime": 0.6559,
+      "auc": 0.6786,
+      "auc_ci": [
+        0.6593,
+        0.6976
+      ],
+      "prose_auc": 0.6547,
+      "top1_pct": 26.77,
+      "mrr": 0.4881,
+      "mrr_ci": [
+        0.4673,
+        0.5101
+      ],
+      "win_rate": 49.2,
+      "prose_mrr": 0.4608,
+      "n_ok": 949,
+      "r_tok": 0.0,
+      "n_pos_rtok": 0,
+      "pct_pos_rtok": 0.0,
+      "cot_flagged": false,
+      "strict_zero_cot": true,
+      "dom_auc": {
+        "code": 0.7945,
+        "papers": 0.6876,
+        "news": 0.599,
+        "reference": 0.6715,
+        "essays": 0.6608
+      },
+      "dom_t1": {
+        "code": 42.0,
+        "papers": 27.8,
+        "news": 20.3,
+        "reference": 20.3,
+        "essays": 26.2
       },
       "is_anchor": false,
       "template_bypass": false,
@@ -6761,7 +6850,7 @@
         0.463,
         0.505
       ],
-      "win_rate": 48.5,
+      "win_rate": 48.6,
       "prose_mrr": 0.4624,
       "n_ok": 952,
       "r_tok": 0.0,
@@ -6850,7 +6939,7 @@
         0.4685,
         0.5111
       ],
-      "win_rate": 48.0,
+      "win_rate": 48.1,
       "prose_mrr": 0.4667,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -7117,7 +7206,7 @@
         0.4613,
         0.5031
       ],
-      "win_rate": 47.7,
+      "win_rate": 47.8,
       "prose_mrr": 0.4569,
       "n_ok": 950,
       "r_tok": 0.0,
@@ -7295,7 +7384,7 @@
         0.4635,
         0.5062
       ],
-      "win_rate": 47.9,
+      "win_rate": 48.0,
       "prose_mrr": 0.4622,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -7378,7 +7467,7 @@
         0.4772,
         0.5212
       ],
-      "win_rate": 49.0,
+      "win_rate": 49.1,
       "prose_mrr": 0.4796,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -7467,7 +7556,7 @@
         0.4585,
         0.5011
       ],
-      "win_rate": 47.5,
+      "win_rate": 47.6,
       "prose_mrr": 0.4522,
       "n_ok": 951,
       "r_tok": 0.0,
@@ -7811,7 +7900,7 @@
         0.4561,
         0.4986
       ],
-      "win_rate": 46.9,
+      "win_rate": 47.0,
       "prose_mrr": 0.4517,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -7989,7 +8078,7 @@
         0.4495,
         0.491
       ],
-      "win_rate": 46.4,
+      "win_rate": 46.5,
       "prose_mrr": 0.4444,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8167,7 +8256,7 @@
         0.443,
         0.4842
       ],
-      "win_rate": 45.2,
+      "win_rate": 45.3,
       "prose_mrr": 0.4456,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8256,7 +8345,7 @@
         0.4405,
         0.4812
       ],
-      "win_rate": 46.0,
+      "win_rate": 46.1,
       "prose_mrr": 0.4431,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8345,7 +8434,7 @@
         0.4304,
         0.4705
       ],
-      "win_rate": 44.6,
+      "win_rate": 44.7,
       "prose_mrr": 0.4342,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8523,7 +8612,7 @@
         0.4355,
         0.4758
       ],
-      "win_rate": 44.9,
+      "win_rate": 45.0,
       "prose_mrr": 0.4344,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8544,6 +8633,95 @@
         "news": 17.1,
         "reference": 22.3,
         "essays": 19.7
+      },
+      "is_anchor": false,
+      "template_bypass": false,
+      "extrapolated": false
+    },
+    {
+      "name": "GPT-5.1 Codex",
+      "lab": "OpenAI",
+      "access": "closed",
+      "kind": "closed_est",
+      "unch_bpb": 0.5476,
+      "unch_ci": [
+        0.5096,
+        0.5884
+      ],
+      "unch_sci": [
+        0.5333,
+        0.5622
+      ],
+      "anpi_bpb": 0.6195,
+      "anpi_est": 0.6195,
+      "anpi_ci": [
+        0.576,
+        0.6664
+      ],
+      "anpi_sci": [
+        0.6034,
+        0.6361
+      ],
+      "anpi_exact": false,
+      "anpi_anchor": false,
+      "anpi_extrap": false,
+      "index_5050": 0.4715,
+      "index_ci": [
+        0.4232,
+        0.5252
+      ],
+      "index_sci": [
+        0.4545,
+        0.4891
+      ],
+      "oai_bpb": 0.9057,
+      "oai_est": 0.9057,
+      "oai_ci": [
+        0.8852,
+        0.9267
+      ],
+      "oai_sci": [
+        0.8925,
+        0.9191
+      ],
+      "oai_exact": false,
+      "oai_extrap": false,
+      "nce_doc_bpb": -0.5329,
+      "neg_d_prime": -0.5329,
+      "d_prime": 0.5329,
+      "auc": 0.6468,
+      "auc_ci": [
+        0.6275,
+        0.6658
+      ],
+      "prose_auc": 0.6299,
+      "top1_pct": 24.34,
+      "mrr": 0.4624,
+      "mrr_ci": [
+        0.4415,
+        0.4824
+      ],
+      "win_rate": 45.0,
+      "prose_mrr": 0.4464,
+      "n_ok": 949,
+      "r_tok": 0.0,
+      "n_pos_rtok": 0,
+      "pct_pos_rtok": 0.0,
+      "cot_flagged": false,
+      "strict_zero_cot": true,
+      "dom_auc": {
+        "code": 0.7293,
+        "papers": 0.6623,
+        "news": 0.6048,
+        "reference": 0.6374,
+        "essays": 0.6147
+      },
+      "dom_t1": {
+        "code": 32.1,
+        "papers": 24.2,
+        "news": 22.8,
+        "reference": 24.9,
+        "essays": 19.0
       },
       "is_anchor": false,
       "template_bypass": false,
@@ -8606,7 +8784,7 @@
         0.4344,
         0.4759
       ],
-      "win_rate": 45.1,
+      "win_rate": 45.2,
       "prose_mrr": 0.4313,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8695,7 +8873,7 @@
         0.4537,
         0.4959
       ],
-      "win_rate": 46.3,
+      "win_rate": 46.4,
       "prose_mrr": 0.4496,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -8873,7 +9051,7 @@
         0.4325,
         0.4722
       ],
-      "win_rate": 44.5,
+      "win_rate": 44.6,
       "prose_mrr": 0.4287,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -9140,7 +9318,7 @@
         0.4173,
         0.4569
       ],
-      "win_rate": 43.2,
+      "win_rate": 43.3,
       "prose_mrr": 0.4203,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -9401,7 +9579,7 @@
         0.4207,
         0.4606
       ],
-      "win_rate": 44.0,
+      "win_rate": 44.1,
       "prose_mrr": 0.4164,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -9490,7 +9668,7 @@
         0.4458,
         0.4873
       ],
-      "win_rate": 44.7,
+      "win_rate": 44.8,
       "prose_mrr": 0.4425,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -10196,7 +10374,7 @@
         0.3827,
         0.4206
       ],
-      "win_rate": 40.0,
+      "win_rate": 40.1,
       "prose_mrr": 0.3854,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -10285,7 +10463,7 @@
         0.3664,
         0.4024
       ],
-      "win_rate": 37.2,
+      "win_rate": 37.3,
       "prose_mrr": 0.3839,
       "n_ok": 950,
       "r_tok": 0.0,
@@ -10463,7 +10641,7 @@
         0.3692,
         0.4061
       ],
-      "win_rate": 38.0,
+      "win_rate": 38.1,
       "prose_mrr": 0.3798,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -10629,7 +10807,7 @@
         0.3788,
         0.4162
       ],
-      "win_rate": 39.1,
+      "win_rate": 39.2,
       "prose_mrr": 0.3856,
       "n_ok": 952,
       "r_tok": 0.0,
