@@ -150,7 +150,7 @@
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener" class="gh-nav">GitHub</a>
     </div>
     <div class="nav-r">
-      <span class="upd">27 Nov 2026</span>
+      <span class="upd">2 Dec 2026</span>
       <button class="theme-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>
@@ -161,8 +161,27 @@
 </nav>
 
 <article>
-  <div class="kicker">Technical Report &middot; Anpaure Pretraining Index (ANPI) v1</div>
+  <div class="kicker">Technical Report &middot; December 2, 2026</div>
   <h1>Measuring Pretraining Perplexity Through a Black Box</h1>
+  <section id="v2-refit">
+    <h2>Official v2 refit &middot; 4,694 scored blanks</h2>
+    <p>Across 112 models, accuracy averaged 74.5% on code blanks whose answer appeared elsewhere in the masked passage and 45.2% on the rest. We excluded those 306 visible answers using a case-insensitive whole-word match. The original responses still contain ten predictions per document.</p>
+    <p>Code now contributes 694 scored blanks. Essays, news, papers and reference contribute 1,000 each. We pool correct answers over retained blanks within each domain and give each domain 20% of the cloze score. We standardize cloze and eight-choice top-1 accuracy on the 29 reference models, weight them equally, and refit each loss calibration.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Mean absolute percentage error</th><th>Original 5,000</th><th>Official 4,694</th></tr></thead>
+      <tbody>
+        <tr><td>Elie BPB, 14 models, fixed metric, leave one lab out with fold-specific rescaling</td><td>1.75%</td><td>1.68%</td></tr>
+        <tr><td>Tinker full-document BPB, 12 models, same test</td><td>2.24%</td><td>2.14%</td></tr>
+        <tr><td>Joint calibration, 19 models across eight labs, leave one lab out</td><td>1.84%</td><td>1.75%</td></tr>
+        <tr><td>OpenAI, hold out the two strongest anchors</td><td>0.68%</td><td>0.74%</td></tr>
+        <tr><td>Seven held-out models with direct BPB measurements</td><td>4.34%</td><td>4.35%</td></tr>
+        <tr><td>Eight measured models including Inkling Small</td><td>8.62%</td><td>8.62%</td></tr>
+      </tbody>
+    </table></div>
+    <p>The median absolute change on the OpenAI scale was 0.056%. The first 23 ranks held, and 90 of 112 positions were identical. Fable 5 moved from 0.8017 to 0.8016. Gemini 3.1 Pro stayed at 0.8107 to four decimals. The largest shift was Nemotron 3 Nano Base (&minus;0.54%). The held-out panel shows essentially unchanged accuracy.</p>
+    <p><a href="./v2.html">Official leaderboard</a> &middot; <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/anpi_v2_refit_changes.csv">Before and after for all 112 models</a></p>
+  </section>
+  <h2>Archived v1 analysis &middot; November 27, 2026</h2>
   <p class="subtitle">
     A zero-logprob, strictly zero-CoT continuation-ranking benchmark across 954 post-cutoff Nov-2026 items—placing 105 live open and closed endpoints from 18 labs on one scale with 0.85% within-OpenAI LOO and 3.41% cross-lab LOLO across 7 independent open labs.
   </p>
