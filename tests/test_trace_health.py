@@ -62,6 +62,7 @@ KNOWN_PATHOLOGY_EXCEPTIONS: dict[str, set[str]] = {
     "thinkingmachines/inkling":        {"slot1_max_pct", "slot8_max_pct", "abs_pos_corr"}, # 46.2% A #1, 48.6% H #8
     "openai/gpt-4o":                   {"slot1_max_pct"},                          # 38.9% slot A #1
     "openai/gpt-4o-mini":              {"slot1_max_pct", "abs_pos_corr"},          # 38.6% slot A #1
+    "openai/gpt-4.1-nano":             {"slot8_max_pct"},                          # 65.0% H last; first pick unaffected (bias-free Top-1 17.6% vs 17.5%)
     "openai/gpt-oss-120b":             {"slot1_max_pct"},                          # 36.2% slot A #1 (template bypass)
     "openai/gpt-oss-20b":              {"alpha_pct", "max_perm_pct", "abs_pos_corr"},
     "minimax/minimax-m3":              {"slot1_max_pct"},                          # 59.6% slot A #1 primacy bias
