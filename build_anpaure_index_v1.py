@@ -148,6 +148,7 @@ MODEL_META = {
     "mistralai/mistral-medium-3-5":      ("Mistral Medium 3.5",    "Mistral",           "closed", None),
     "mistralai/mistral-small-2603":      ("Mistral Small 4",       "Mistral",           "open",   None),
     "nvidia/nemotron-3.5-lightning":     ("Nemotron 3.5 Lightning","NVIDIA",            "open",   None),
+    "stepfun/step-5":                    ("Step 5",                "StepFun",           "closed", None),
     "stepfun/step-5-preview":            ("Step 5 Preview",        "StepFun",           "closed", None),
     # 15 Closed Frontier Models
     "anthropic/claude-fable-5.2":        ("Claude Fable 5.2",      "Anthropic",         "closed", None),

@@ -2,18 +2,18 @@
   "meta": {
     "scoring_rule": "Retained blanks pooled within domain; equal weight across five domains. Code excludes whole-word answers visible elsewhere in the masked text, ignoring case.",
     "version": "ANPI v2 (Dual-Axis: 500-Doc Hard-Blank Cloze + K=8 Rank-NCE)",
-    "n_models": 113,
+    "n_models": 114,
     "n_labs": 21,
     "n_docs": 500,
     "presented_blanks_per_doc": 10,
     "blanks_per_doc": 10,
     "presented_blanks_per_model": 5000,
     "total_blanks_per_model": 4694,
-    "n_at_499_500": 102,
+    "n_at_499_500": 103,
     "n_at_500": 93,
     "global_v1_v2": {
       "r": 0.9156,
-      "rho": 0.9494
+      "rho": 0.9474
     },
     "oai_order": [
       "GPT-4o",
@@ -6114,6 +6114,72 @@
       "rank": 80
     },
     {
+      "name": "Step 5",
+      "model_id": "stepfun/step-5",
+      "lab": "StepFun",
+      "access": "closed",
+      "provider": "openrouter_special",
+      "n_ok": 499,
+      "n_scored_blanks": 4686,
+      "n_total": 500,
+      "n_pos_rtok": 0,
+      "asl3_blocked": false,
+      "acc_ci": 40.11,
+      "ci95_acc": 1.46,
+      "code_acc": 39.1,
+      "prose_acc": 40.4,
+      "domains": {
+        "code": 39.1,
+        "essays": 36.0,
+        "news": 42.7,
+        "papers": 36.3,
+        "reference": 46.5
+      },
+      "v1_auc": 0.6575,
+      "v1_top1": 25.7,
+      "x_dual": 0.2889,
+      "x_dual_t1": 0.2889,
+      "x_cloze": -0.5127,
+      "x_v1": -0.5737,
+      "oai_pub": null,
+      "oai_exact": false,
+      "dual_oai": 0.9148,
+      "dual_oai_est": 0.9148,
+      "dual_oai_ci": [
+        0.8961,
+        0.9339
+      ],
+      "dual_oai_extrap": false,
+      "interval": [
+        0.8861,
+        0.9445
+      ],
+      "interval_kind": "cross-lab",
+      "floor": false,
+      "cloze_oai": 0.9414,
+      "cloze_oai_est": 0.9414,
+      "cloze_oai_ci": [
+        0.92,
+        0.9633
+      ],
+      "cloze_oai_extrap": false,
+      "v1_oai": 0.8985,
+      "v1_oai_est": 0.8985,
+      "v1_oai_ci": [
+        0.8776,
+        0.9198
+      ],
+      "v1_oai_extrap": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "anpi_dual_est": 0.6166,
+      "anpi_cloze_est": 0.6241,
+      "template_bypass": false,
+      "rank": 81
+    },
+    {
       "name": "Claude Haiku 4.5",
       "model_id": "anthropic/claude-haiku-4.5",
       "lab": "Anthropic",
@@ -6177,7 +6243,7 @@
       "anpi_dual_est": 0.618,
       "anpi_cloze_est": 0.6244,
       "template_bypass": false,
-      "rank": 81
+      "rank": 82
     },
     {
       "name": "Step 5 Preview",
@@ -6243,7 +6309,7 @@
       "anpi_dual_est": 0.6181,
       "anpi_cloze_est": 0.6294,
       "template_bypass": false,
-      "rank": 82
+      "rank": 83
     },
     {
       "name": "DeepSeek V4 Flash Base",
@@ -6309,7 +6375,7 @@
       "anpi_dual_est": 0.6199,
       "anpi_cloze_est": 0.6049,
       "template_bypass": false,
-      "rank": 83
+      "rank": 84
     },
     {
       "name": "GPT-5.6 Luna",
@@ -6375,7 +6441,7 @@
       "anpi_dual_est": 0.6205,
       "anpi_cloze_est": 0.6102,
       "template_bypass": false,
-      "rank": 84
+      "rank": 85
     },
     {
       "name": "Inkling",
@@ -6441,7 +6507,7 @@
       "anpi_dual_est": 0.6208,
       "anpi_cloze_est": 0.6009,
       "template_bypass": false,
-      "rank": 85
+      "rank": 86
     },
     {
       "name": "Mistral Large 3",
@@ -6507,7 +6573,7 @@
       "anpi_dual_est": 0.6233,
       "anpi_cloze_est": 0.6087,
       "template_bypass": false,
-      "rank": 86
+      "rank": 87
     },
     {
       "name": "Gemma 4 31B",
@@ -6573,7 +6639,7 @@
       "anpi_dual_est": 0.6234,
       "anpi_cloze_est": 0.6298,
       "template_bypass": false,
-      "rank": 87
+      "rank": 88
     },
     {
       "name": "Qwen3.6-27B",
@@ -6639,7 +6705,7 @@
       "anpi_dual_est": 0.6238,
       "anpi_cloze_est": 0.6306,
       "template_bypass": false,
-      "rank": 88
+      "rank": 89
     },
     {
       "name": "MiMo-V2.6-Flash",
@@ -6705,7 +6771,7 @@
       "anpi_dual_est": 0.6249,
       "anpi_cloze_est": 0.6211,
       "template_bypass": false,
-      "rank": 89
+      "rank": 90
     },
     {
       "name": "Mistral Medium 3.5",
@@ -6771,7 +6837,7 @@
       "anpi_dual_est": 0.6309,
       "anpi_cloze_est": 0.6159,
       "template_bypass": false,
-      "rank": 90
+      "rank": 91
     },
     {
       "name": "Qwen3.8-27B",
@@ -6837,7 +6903,7 @@
       "anpi_dual_est": 0.6328,
       "anpi_cloze_est": 0.6368,
       "template_bypass": false,
-      "rank": 91
+      "rank": 92
     },
     {
       "name": "GPT-5.4 Mini",
@@ -6903,7 +6969,7 @@
       "anpi_dual_est": 0.6373,
       "anpi_cloze_est": 0.6397,
       "template_bypass": false,
-      "rank": 92
+      "rank": 93
     },
     {
       "name": "MiniMax M3",
@@ -6969,7 +7035,7 @@
       "anpi_dual_est": 0.6392,
       "anpi_cloze_est": 0.6096,
       "template_bypass": false,
-      "rank": 93
+      "rank": 94
     },
     {
       "name": "Llama 4 Maverick",
@@ -7035,7 +7101,7 @@
       "anpi_dual_est": 0.6395,
       "anpi_cloze_est": 0.637,
       "template_bypass": false,
-      "rank": 94
+      "rank": 95
     },
     {
       "name": "Nemotron 3.5 Super VL Base",
@@ -7101,7 +7167,7 @@
       "anpi_dual_est": 0.6408,
       "anpi_cloze_est": 0.6472,
       "template_bypass": false,
-      "rank": 95
+      "rank": 96
     },
     {
       "name": "Claude Haiku 5.5",
@@ -7167,7 +7233,7 @@
       "anpi_dual_est": 0.6411,
       "anpi_cloze_est": 0.6405,
       "template_bypass": false,
-      "rank": 96
+      "rank": 97
     },
     {
       "name": "GPT-4.1 Mini",
@@ -7233,7 +7299,7 @@
       "anpi_dual_est": 0.6425,
       "anpi_cloze_est": 0.6407,
       "template_bypass": false,
-      "rank": 97
+      "rank": 98
     },
     {
       "name": "Ripple 65B Base",
@@ -7299,7 +7365,7 @@
       "anpi_dual_est": 0.6507,
       "anpi_cloze_est": 0.6535,
       "template_bypass": false,
-      "rank": 98
+      "rank": 99
     },
     {
       "name": "Nemotron 3 Super Base",
@@ -7365,7 +7431,7 @@
       "anpi_dual_est": 0.6521,
       "anpi_cloze_est": 0.6597,
       "template_bypass": false,
-      "rank": 99
+      "rank": 100
     },
     {
       "name": "GPT-5 Mini",
@@ -7431,7 +7497,7 @@
       "anpi_dual_est": 0.6543,
       "anpi_cloze_est": 0.6576,
       "template_bypass": false,
-      "rank": 100
+      "rank": 101
     },
     {
       "name": "Inkling 2 Mini",
@@ -7497,7 +7563,7 @@
       "anpi_dual_est": 0.6676,
       "anpi_cloze_est": 0.6678,
       "template_bypass": false,
-      "rank": 101
+      "rank": 102
     },
     {
       "name": "Gemma 4 26B-A4B",
@@ -7563,7 +7629,7 @@
       "anpi_dual_est": 0.6681,
       "anpi_cloze_est": 0.668,
       "template_bypass": false,
-      "rank": 102
+      "rank": 103
     },
     {
       "name": "Mistral Small 4",
@@ -7629,7 +7695,7 @@
       "anpi_dual_est": 0.6747,
       "anpi_cloze_est": 0.6506,
       "template_bypass": false,
-      "rank": 103
+      "rank": 104
     },
     {
       "name": "GPT-4o-mini",
@@ -7695,7 +7761,7 @@
       "anpi_dual_est": 0.6751,
       "anpi_cloze_est": 0.6674,
       "template_bypass": false,
-      "rank": 104
+      "rank": 105
     },
     {
       "name": "gpt-oss-120b",
@@ -7761,7 +7827,7 @@
       "anpi_dual_est": 0.6863,
       "anpi_cloze_est": 0.6895,
       "template_bypass": true,
-      "rank": 105
+      "rank": 106
     },
     {
       "name": "Phi 4",
@@ -7827,7 +7893,7 @@
       "anpi_dual_est": 0.6902,
       "anpi_cloze_est": 0.6871,
       "template_bypass": false,
-      "rank": 106
+      "rank": 107
     },
     {
       "name": "GPT-4.1 Nano",
@@ -7893,7 +7959,7 @@
       "anpi_dual_est": 0.6995,
       "anpi_cloze_est": 0.7094,
       "template_bypass": false,
-      "rank": 107
+      "rank": 108
     },
     {
       "name": "GPT-5.4 Nano",
@@ -7959,7 +8025,7 @@
       "anpi_dual_est": 0.7,
       "anpi_cloze_est": 0.7013,
       "template_bypass": false,
-      "rank": 108
+      "rank": 109
     },
     {
       "name": "Solar Mini 4",
@@ -8025,7 +8091,7 @@
       "anpi_dual_est": 0.7029,
       "anpi_cloze_est": 0.7082,
       "template_bypass": false,
-      "rank": 109
+      "rank": 110
     },
     {
       "name": "gpt-oss-20b",
@@ -8091,7 +8157,7 @@
       "anpi_dual_est": 0.7062,
       "anpi_cloze_est": 0.7265,
       "template_bypass": true,
-      "rank": 110
+      "rank": 111
     },
     {
       "name": "Nemotron 3.5 Lightning",
@@ -8157,7 +8223,7 @@
       "anpi_dual_est": 0.7083,
       "anpi_cloze_est": 0.708,
       "template_bypass": false,
-      "rank": 111
+      "rank": 112
     },
     {
       "name": "Nemotron 3 Nano Base",
@@ -8223,7 +8289,7 @@
       "anpi_dual_est": 0.722,
       "anpi_cloze_est": 0.7277,
       "template_bypass": false,
-      "rank": 112
+      "rank": 113
     },
     {
       "name": "GPT-5 Nano",
@@ -8289,7 +8355,7 @@
       "anpi_dual_est": 0.7232,
       "anpi_cloze_est": 0.744,
       "template_bypass": false,
-      "rank": 113
+      "rank": 114
     }
   ],
   "h2h": [

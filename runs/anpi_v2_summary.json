@@ -1,5 +1,5 @@
 {
-  "n_models": 113,
+  "n_models": 114,
   "oai_fit": [
     0.15614037282374274,
     0.42229984487320077
@@ -2266,6 +2266,32 @@
       "v2_oai_bpb": 0.9372,
       "v1_oai_bpb": 0.9052,
       "v1_auc": 0.6475
+    },
+    {
+      "model_id": "stepfun/step-5",
+      "name": "Step 5",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 499,
+      "n_scored_blanks": 4686,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.40113,
+      "acc_cs": 0.39993,
+      "se_acc": 0.00743,
+      "ci95_acc": 0.01457,
+      "cost": 0.406,
+      "domains": {
+        "code": 0.39067,
+        "essays": 0.36,
+        "news": 0.427,
+        "papers": 0.363,
+        "reference": 0.465
+      },
+      "prose_acc": 0.40375,
+      "lab": "StepFun",
+      "v2_oai_bpb": 0.9414,
+      "v1_oai_bpb": 0.8984,
+      "v1_auc": 0.6575
     },
     {
       "model_id": "anthropic/claude-haiku-4.5",

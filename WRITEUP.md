@@ -8,7 +8,7 @@ OpenAI has published base-model log-perplexity for ten of its models and argued 
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
-- **Coverage.** 113 models from 21 labs (72 closed, 41 open-weight). No scored response contains reasoning tokens.
+- **Coverage.** 114 models from 21 labs (73 closed, 41 open-weight). No scored response contains reasoning tokens.
 - **OpenAI models.** With each published value held out in turn, the estimate is off by 0.79% on average and 1.44% at worst. Predicting the two strongest models from the other eight gives 0.74%.
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives 1.7% to 2.1% for the published metric, and 2.2% to 2.5% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is 2.1% for the four inside the calibrated range and 4.3% overall, because the two smallest were under-predicted by 6% and 12%.
@@ -41,7 +41,7 @@ Both tests use text from November 2026, chosen to postdate the training data of 
 
 ### 2.2 Reasoning off
 
-Every request disables reasoning, and a response that reports any reasoning tokens is not scored. The index rests on 56,396 scored fill-in-the-blank responses (529,452 blanks) and 107,569 scored rankings. 13 models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
+Every request disables reasoning, and a response that reports any reasoning tokens is not scored. The index rests on 56,895 scored fill-in-the-blank responses (534,138 blanks) and 108,518 scored rankings. 14 models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
 
 ### 2.3 One score, one scale
 

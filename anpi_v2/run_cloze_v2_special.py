@@ -84,6 +84,7 @@ SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
     ("meta/muse-wonder",              "Muse Wonder",          "muse_16shot_vertex",     12),
     ("meta/muse-spark-open",          "Muse Spark Open",      "atem_self_completions",  12),
     ("reflection/beam-1.0-501b-a23b", "Reflection Beam 1.0",  "together_chatml_comp",   12),
+    ("stepfun/step-5",                "Step 5",               "stepfun_real_shots",      8),
     ("stepfun/step-5-preview",        "Step 5 Preview",       "step_bot_comp",           4),
     ("qwen/qwen3.8-2.4t-a95b",        "Qwen3.8 2.4T-A95B",    "fireworks_chatml_comp",   2),
 ]
@@ -94,11 +95,27 @@ GLM_LADDER: list[tuple[bool, float]] = (
     [(False, 0.0), (True, 0.0)] + [(False, 0.7)] * 4 + [(True, 0.7)] * 3 + [(False, 1.0)] * 2 + [(True, 0.7)] * 5
 )
 
+# Step 5 cannot disable reasoning, but answers directly after a few answered benchmark documents.
+# Each step is (number of examples, offset into the example pool); all steps run at temperature 0.
+STEP_LADDER: list[tuple[int, int]] = [(2, 0), (4, 0), (8, 0), (2, 2), (4, 4), (8, 8), (16, 0)]
+_SHOT_POOL: list[dict] = []
+
+
+def _real_shots(cd: dict, k: int, offset: int) -> list[dict]:
+    """Answered examples from other benchmark documents (never the same document or URL)."""
+    if not _SHOT_POOL:
+        _SHOT_POOL.extend(json.loads(BENCH_PATH.read_text(encoding="utf-8"))["docs"][::-1][::37])
+    msgs: list[dict] = []
+    for sd in [d for d in _SHOT_POOL[offset:] if d["doc_id"] != cd["doc_id"] and d.get("url") != cd.get("url")][:k]:
+        ans = "\n".join(f"{i + 1}: {w}" for i, w in enumerate(sd["answers"]))
+        msgs += [{"role": "user", "content": make_user_prompt(sd)}, {"role": "assistant", "content": ans}]
+    return msgs
+
 
 def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
     usr = make_user_prompt(cd)
     last_err = None
-    max_att = len(GLM_LADDER) if mode == "crusoe_minimal_ladder" else 6
+    max_att = {"crusoe_minimal_ladder": len(GLM_LADDER), "stepfun_real_shots": len(STEP_LADDER)}.get(mode, 6)
     for att in range(max_att):
         temp = 0.0 if att < 2 else 0.05
         try:
@@ -160,6 +177,13 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                 }
                 if temp > 0:
                     body["seed"] = att
+            elif mode == "stepfun_real_shots":
+                url = "https://openrouter.ai/api/v1/chat/completions"
+                msgs = [{"role": "system", "content": CLOZE_SYS}, *_real_shots(cd, *STEP_LADDER[att]), {"role": "user", "content": usr}]
+                body = {
+                    "model": mid, "provider": {"only": ["StepFun"], "allow_fallbacks": False}, "messages": msgs,
+                    "temperature": 0.0, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+                }
             elif mode == "muse_16shot_vertex":
                 url = "https://openrouter.ai/api/v1/chat/completions"
                 hard_sys = (
@@ -248,6 +272,19 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                     }
                 last_err = f"r_tok={rtok}, rd={rd_bytes}, parsed={len(preds)}"
                 time.sleep(min(10.0, 1.0 * (att + 1)))
+                continue
+
+            if mode == "stepfun_real_shots":
+                # This endpoint reports 1 reasoning token for an empty reasoning block.
+                if rtok <= 1 and not (msg.get("reasoning") or "").strip() and "think>" not in raw and len(preds) >= 8:
+                    ci, cs, np_ = score_preds(preds, cd["answers"])
+                    return {
+                        "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
+                        "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
+                        "r_tok": 0, "raw_r_tok": rtok, "cost": round(cost, 6), "zero_cot_mode": mode,
+                        "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
+                    }
+                last_err = f"r_tok={rtok}, parsed={len(preds)}"
                 continue
 
             ok = (not cot_leak) and rtok == 0 and len(preds) >= 8
