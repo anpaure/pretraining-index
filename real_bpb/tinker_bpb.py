@@ -31,6 +31,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from anpi_v2 import evidence
 from real_bpb.scoring import (
     LN2,
     aggregate_anpi_eval_records,
@@ -381,7 +382,7 @@ def main() -> None:
         elif args.corpus_only:
             suffix += "_corpus"
         out_path = OUT_LOCAL_DIR / f"{_slug(mid)}__tinker{suffix}.json"
-        if args.skip_existing and out_path.exists():
+        if args.skip_existing and evidence.exists(out_path):
             print(f"[skip] Already exists: {out_path}", flush=True)
             continue
         res = asyncio.run(

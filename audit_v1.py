@@ -24,8 +24,11 @@ import sys
 from pathlib import Path
 from statistics import NormalDist
 
+from zipfile import ZipFile
+
 import numpy as np
 
+from anpi_v2 import evidence
 from pplx_protocol_a.rank_stats import spearman
 
 ROOT = Path(__file__).resolve().parent
@@ -91,7 +94,7 @@ def main() -> None:
         slug = mid.replace("/", "__").replace(":", "_")
         tpath = TRACE_DIR / f"{slug}.jsonl"
         by_id = {}
-        for ln in tpath.read_text(encoding="utf-8").splitlines():
+        for ln in evidence.text(tpath).splitlines():
             if not ln.strip():
                 continue
             rec = json.loads(ln)
@@ -243,8 +246,13 @@ def main() -> None:
     print("\n=== 6. CREDENTIAL / SECRET SCAN ===")
     secret_re = re.compile(r"(sk-or-v1-[a-zA-Z0-9]{10,}|sk-proj-[a-zA-Z0-9]{10,}|sk-ant-[a-zA-Z0-9]{10,}|ghp_[a-zA-Z0-9]{10,}|AIza[a-zA-Z0-9_-]{20,})")
     hits = []
+    for bundle in (ROOT / "runs").glob("*.zip"):
+        with ZipFile(bundle) as packed:
+            for name in packed.namelist():
+                if secret_re.search(packed.read(name).decode("utf-8", errors="ignore")):
+                    hits.append(f"{bundle.name}/{name}")
     for p in ROOT.rglob("*"):
-        if not p.is_file() or ".git" in p.parts or "__pycache__" in p.parts:
+        if not p.is_file() or p.suffix == ".zip" or ".git" in p.parts or "__pycache__" in p.parts:
             continue
         if p.stat().st_size > 20_000_000:
             continue

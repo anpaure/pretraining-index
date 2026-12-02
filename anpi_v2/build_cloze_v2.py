@@ -57,6 +57,77 @@ DOMAIN_CFG = {
 }
 
 
+def select_blanks(d: dict, txt: str, offsets, lps) -> dict | None:
+    """Apply the frozen word, surprisal and spacing rules to a tokenized document."""
+    dom = d["domain"]
+    cfg = DOMAIN_CFG[dom]
+    # Exact case-insensitive word frequency in excerpt for strict anti-copy filter
+    all_matches = list(WORD_RE.finditer(txt))
+    w_counts = Counter(m.group(0).lower() for m in all_matches)
+
+    cands: list[tuple[float, float, int, int, str]] = []
+    for m in all_matches:
+        w = m.group(0)
+        wl = w.lower()
+        if wl in STOPWORDS:
+            continue
+        if w_counts[wl] > cfg["max_occ"]:
+            continue  # anti-copy: unique in prose, <=2 occurrences in code
+        if cfg["lowercase_only"] and not w.islower():
+            continue  # exclude proper nouns & sentence-initial caps in prose
+        if dom == "papers" and w.isupper() and len(w) <= 5:
+            continue  # skip short acronyms like "LLM", "GPU"
+        s_ch, e_ch = m.start(), m.end()
+        if s_ch < 80 or e_ch > len(txt) - 40:
+            continue
+        tok_nll = 0.0
+        n_t = 0
+        for ti, (os_, oe_) in enumerate(offsets):
+            if ti == 0 or lps[ti] is None:
+                continue
+            if oe_ > s_ch and os_ < e_ch:
+                tok_nll -= float(lps[ti])
+                n_t += 1
+        if n_t == 0:
+            continue
+        if cfg["lo"] <= tok_nll <= cfg["hi"]:
+            # Prioritize words close to domain target surprisal
+            dist = abs(tok_nll - cfg["target"])
+            cands.append((dist, tok_nll, s_ch, e_ch, w))
+
+    cands.sort(key=lambda x: x[0])
+    chosen: list[tuple[float, float, int, int, str]] = []
+    for item in cands:
+        _, _, s_ch, _, _ = item
+        if all(abs(s_ch - cs) >= cfg["min_gap"] for _, _, cs, _, _ in chosen):
+            chosen.append(item)
+            if len(chosen) == 10:
+                break
+    if len(chosen) < 10:
+        return None
+
+    chosen.sort(key=lambda x: x[2])
+    chunks, prev = [], 0
+    answers, surprisals = [], []
+    for idx, (_, surp, s_ch, e_ch, w) in enumerate(chosen, 1):
+        chunks.append(txt[prev:s_ch])
+        chunks.append(f"___{idx}___")
+        answers.append(w)
+        surprisals.append(round(surp, 3))
+        prev = e_ch
+    chunks.append(txt[prev:])
+    return {
+        "doc_id": d["doc_id"],
+        "domain": dom,
+        "source": d.get("source"),
+        "published": d.get("published"),
+        "url": d.get("url"),
+        "masked_text": "".join(chunks),
+        "answers": answers,
+        "surprisal_9b": surprisals,
+    }
+
+
 async def build_bench() -> None:
     import tinker
     from tinker import types
@@ -98,8 +169,6 @@ async def build_bench() -> None:
     sem = asyncio.Semaphore(64)
 
     async def score_one(d: dict) -> dict | None:
-        dom = d["domain"]
-        cfg = DOMAIN_CFG[dom]
         txt = d["text"][:2400]
         enc = tok(txt, add_special_tokens=False, return_offsets_mapping=True)
         ids = [int(x) for x in enc["input_ids"]]
@@ -112,75 +181,12 @@ async def build_bench() -> None:
                     lps = list(await client.compute_logprobs(types.ModelInput.from_ints(ids)))
                     break
                 except Exception:
-                    if att == 3:
-                        return None
-                    await asyncio.sleep(1.5 * (2 ** att))
-
-        # Exact case-insensitive word frequency in excerpt for strict anti-copy filter
-        all_matches = list(WORD_RE.finditer(txt))
-        w_counts = Counter(m.group(0).lower() for m in all_matches)
-
-        cands: list[tuple[float, float, int, int, str]] = []
-        for m in all_matches:
-            w = m.group(0)
-            wl = w.lower()
-            if wl in STOPWORDS:
-                continue
-            if w_counts[wl] > cfg["max_occ"]:
-                continue  # anti-copy: unique in prose, <=2 occurrences in code
-            if cfg["lowercase_only"] and not w.islower():
-                continue  # exclude proper nouns & sentence-initial caps in prose
-            if dom == "papers" and w.isupper() and len(w) <= 5:
-                continue  # skip short acronyms like "LLM", "GPU"
-            s_ch, e_ch = m.start(), m.end()
-            if s_ch < 80 or e_ch > len(txt) - 40:
-                continue
-            tok_nll = 0.0
-            n_t = 0
-            for ti, (os_, oe_) in enumerate(offsets):
-                if ti == 0 or lps[ti] is None:
-                    continue
-                if oe_ > s_ch and os_ < e_ch:
-                    tok_nll -= float(lps[ti])
-                    n_t += 1
-            if n_t == 0:
-                continue
-            if cfg["lo"] <= tok_nll <= cfg["hi"]:
-                # Prioritize words close to domain target surprisal
-                dist = abs(tok_nll - cfg["target"])
-                cands.append((dist, tok_nll, s_ch, e_ch, w))
-
-        cands.sort(key=lambda x: x[0])
-        chosen: list[tuple[float, float, int, int, str]] = []
-        for item in cands:
-            _, _, s_ch, _, _ = item
-            if all(abs(s_ch - cs) >= cfg["min_gap"] for _, _, cs, _, _ in chosen):
-                chosen.append(item)
-                if len(chosen) == 10:
-                    break
-        if len(chosen) < 10:
+                    if att < 3:
+                        await asyncio.sleep(1.5 * (2 ** att))
+        else:
             return None
 
-        chosen.sort(key=lambda x: x[2])
-        chunks, prev = [], 0
-        answers, surprisals = [], []
-        for idx, (_, surp, s_ch, e_ch, w) in enumerate(chosen, 1):
-            chunks.append(txt[prev:s_ch])
-            chunks.append(f"___{idx}___")
-            answers.append(w)
-            surprisals.append(round(surp, 3))
-            prev = e_ch
-        chunks.append(txt[prev:])
-        return {
-            "doc_id": d["doc_id"],
-            "domain": dom,
-            "source": d.get("source"),
-            "published": d.get("published"),
-            "url": d.get("url"),
-            "masked_text": "".join(chunks),
-            "answers": answers,
-            "surprisal_9b": surprisals,
-        }
+        return select_blanks(d, txt, offsets, lps)
 
     scored = await asyncio.gather(*(score_one(d) for d in cand_docs))
     by_dom_ok: dict[str, list[dict]] = {}

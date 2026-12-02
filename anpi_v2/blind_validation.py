@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from anpi_v2 import evidence
 from anpi_v2.cloze_scoring import mean_accuracy
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,14 +43,10 @@ INDEXED_MODEL_ID = {"Nemotron 3.5 Super VL": "nvidia/nemotron-3.5-super-vl"}
 BASE_PAIR = ("Qwen3.5-9B Base", "Qwen3.5-9B")
 
 
-def _jsonl(path: Path) -> list[dict]:
-    return [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-
-
 def load_blind_inputs() -> list[dict]:
     out = []
     for slug, name, lab, kind in BLIND_SPECS:
-        wb = json.loads((WB_DIR / f"{slug}__tinker.json").read_text(encoding="utf-8"))
+        wb = json.loads(evidence.text((WB_DIR / f"{slug}__tinker.json")))
         rec = {
             "name": name,
             "lab": lab,
@@ -60,8 +57,8 @@ def load_blind_inputs() -> list[dict]:
             "wb_auc": float(wb["anpi_eval_summary"]["whitebox_auc"]),
         }
         if kind in ("scored", "collapse"):
-            v1 = [r for r in _jsonl(BB_V1_DIR / f"{slug}__bb.jsonl") if r.get("ok")]
-            v2 = [r for r in _jsonl(BB_V2_DIR / f"{slug}.jsonl") if r.get("ok")]
+            v1 = [r for r in evidence.rows(BB_V1_DIR / f"{slug}__bb.jsonl") if r.get("ok")]
+            v2 = [r for r in evidence.rows(BB_V2_DIR / f"{slug}.jsonl") if r.get("ok")]
             rec.update({
                 "acc": mean_accuracy(v2),
                 "auc": float(np.mean([(8 - r["gold_rank"]) / 7.0 for r in v1])),

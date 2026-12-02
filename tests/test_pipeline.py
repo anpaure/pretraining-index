@@ -1,0 +1,284 @@
+"""Release-level tests of archived evidence, public outputs and the command line."""
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import ExitStack, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from anpi_v2 import (
+    ROOT,
+    __main__ as cli,
+    analyze_v2,
+    audit_v2,
+    build_v2_page,
+    build_writeup,
+)
+from anpi_v2 import evidence, writeup_numbers
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_build_from_the_banks_then_independently_replay(self):
+        # All six derived products start absent. Each stage reads the previous stage's output.
+        outputs = {
+            analyze_v2.OUT_SUMMARY: [
+                (analyze_v2, "OUT_SUMMARY"),
+                (build_v2_page, "V2_SUMMARY_PATH"),
+                (writeup_numbers, "V2_SUMMARY_PATH"),
+            ],
+            build_v2_page.OUT_JSON: [
+                (build_v2_page, "OUT_JSON"),
+                (writeup_numbers, "CAL_PATH"),
+                (build_writeup, "CAL_PATH"),
+                (audit_v2, "CAL_PATH"),
+            ],
+            writeup_numbers.OUT_PATH: [
+                (writeup_numbers, "OUT_PATH"),
+                (build_writeup, "NUM_PATH"),
+            ],
+            build_v2_page.OUT_HTML: [
+                (build_v2_page, "OUT_HTML"),
+                (audit_v2, "HTML_PATH"),
+            ],
+            build_writeup.OUT_MD: [(build_writeup, "OUT_MD")],
+            build_writeup.OUT_HTML: [(build_writeup, "OUT_HTML")],
+        }
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp, ExitStack() as stack:
+            for published, bindings in outputs.items():
+                for module, key in bindings:
+                    stack.enter_context(
+                        patch.object(module, key, Path(tmp) / published.name)
+                    )
+            log = stack.enter_context(redirect_stdout(io.StringIO()))
+            cli.main(["build"])
+            for published in outputs:
+                with self.subTest(published=published.name):
+                    self.assertEqual(
+                        (Path(tmp) / published.name).read_bytes(),
+                        published.read_bytes(),
+                    )
+            cli.main(["audit"])
+            self.assertIn("AUDIT SUMMARY: fails=0", log.getvalue())
+
+    def test_historical_paths_and_streaming(self):
+        self.assertEqual(evidence.archive(Path(".")), Path(str(Path.cwd()) + ".zip"))
+        runs = ROOT / "runs"
+        old = runs / "live_gpt41.jsonl"
+        member = runs / "protocol_a" / old.name
+        self.assertEqual(evidence.historical_input(old), member)
+        missing = runs / "never-collected.jsonl"
+        self.assertEqual(evidence.historical_input(missing), missing)
+        with tempfile.TemporaryDirectory() as tmp:
+            loose = Path(tmp) / old.name
+            self.assertEqual(evidence.historical_input(loose), loose)
+            evidence.materialize(loose, source=member)
+            with evidence.open_text(loose) as a, evidence.open_text(member) as b:
+                self.assertEqual(a.read(), b.read())
+
+    def test_collection_roundtrip_and_local_precedence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "traces"
+            folder.mkdir()
+            a, b = folder / "a.jsonl", folder / "b.json"
+            a.write_bytes(b'{"ok":true}\n\n')
+            b.write_bytes(b'{"id":2}')
+            cli.main(["pack", str(folder)])
+            packed = evidence.archive(folder)
+            snapshot = packed.read_bytes()
+            for path in (a, b):
+                path.unlink()
+            folder.rmdir()
+            self.assertEqual(evidence.files(folder, "*.jsonl"), [a])
+            self.assertTrue(evidence.exists(b))
+            self.assertEqual(evidence.rows(a), [{"ok": True}])
+            cli.main(["pack", str(folder)])
+            self.assertEqual(packed.read_bytes(), snapshot)
+            cli.main(["unpack", str(folder)])
+            self.assertEqual(b.read_bytes(), b'{"id":2}')
+            a.write_text('{"ok":false}')
+            cli.main(["unpack", str(folder)])
+            self.assertEqual(evidence.rows(a), [{"ok": False}])
+            cli.main(["pack", str(folder)])
+            a.unlink()
+            self.assertEqual(evidence.rows(a), [{"ok": False}])
+            # A simultaneous exporter wins the create-if-absent race.
+            with patch("os.link", side_effect=FileExistsError):
+                evidence.materialize(a)
+            with self.assertRaises(FileNotFoundError):
+                evidence.read_bytes(folder / "absent")
+            with self.assertRaises(ValueError):
+                evidence.pack(Path(tmp) / "empty")
+            with ZipFile(packed, "w") as z:
+                z.writestr("../bad", "x")
+            with self.assertRaises(ValueError):
+                evidence.files(folder)
+
+
+class ValidationTests(unittest.TestCase):
+    def test_rejects_duplicate_documents_and_missing_domains(self):
+        from anpi_v2.cloze_scoring import score_rows
+
+        rows = evidence.rows(analyze_v2.TRACE_DIR / "openai__gpt-4.1.jsonl")
+        good = next(r for r in rows if r["ok"])
+        with self.assertRaisesRegex(ValueError, "Invalid cloze trace"):
+            score_rows([good, good])
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(analyze_v2, "TRACE_DIR", Path(tmp)),
+        ):
+            (Path(tmp) / "empty.jsonl").write_text('{"ok":false}\n')
+            self.assertEqual(analyze_v2.load_traces(), {})
+            (Path(tmp) / "single.jsonl").write_text(json.dumps(good))
+            with self.assertRaisesRegex(ValueError, "missing an entire cloze domain"):
+                analyze_v2.load_traces()
+
+    def test_empty_panel_single_cluster_and_missing_member(self):
+        from anpi_v2.cloze_scoring import Score, clustered_se
+
+        self.assertEqual(clustered_se([Score("news", "only-url", 10, 8, 8)]), 0)
+        with (
+            tempfile.TemporaryDirectory(dir=ROOT) as tmp,
+            redirect_stdout(io.StringIO()),
+        ):
+            tmp = Path(tmp)
+            with (
+                patch.object(analyze_v2, "TRACE_DIR", tmp),
+                patch.object(analyze_v2, "OUT_SUMMARY", tmp / "result.json"),
+            ):
+                analyze_v2.main()
+                self.assertEqual(
+                    json.loads(analyze_v2.OUT_SUMMARY.read_text()),
+                    {"n_models": 0, "oai_fit": None, "models": []},
+                )
+            with self.assertRaises(FileNotFoundError):
+                evidence.read_bytes(tmp / "no-archive-or-file")
+
+    def test_name_alias_and_missing_head_to_head(self):
+        self.assertEqual(build_v2_page.compute_paired_h2h([]), [])
+        data = json.loads(build_v2_page.V2_SUMMARY_PATH.read_bytes())
+        model = next(m for m in data["models"] if m["name"] == "GPT-4.1")
+        model["name"] += " Base"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "summary.json"
+            path.write_text(json.dumps(data))
+            with patch.object(build_v2_page, "V2_SUMMARY_PATH", path):
+                rebuilt = build_v2_page.build_data()
+        self.assertEqual(rebuilt, json.loads(build_v2_page.OUT_JSON.read_text()))
+
+    def test_independent_audit_flags_corrupt_evidence(self):
+        real_rows = evidence.rows
+
+        def corrupt(path):
+            rows = real_rows(path)
+            for r in rows:
+                r["n_parsed"] = 10
+            if path.stem == "openai__gpt-4.1":
+                rows.pop()
+                rows[0]["preds"] = []
+                rows[1].update(r_tok=2, raw_r_tok=28, rd_bytes=850)
+                for row in rows[1:30]:
+                    row["preds"] = ["word", "<think>"] + ["missing"] * 7 + [""]
+                    row["acc_ci"] = 2
+            return rows
+
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            root = Path(tmp)
+            bank = json.loads(audit_v2.BENCH_PATH.read_text())
+            code = next(d for d in bank["docs"] if d["domain"] == "code")
+            code["masked_text"] += " " + " ".join(code["answers"])
+            cal = json.loads(audit_v2.CAL_PATH.read_text())
+            cal["meta"]["stress"]["dual"]["up2_mean"] = 0.5
+            altered = root / "cal.json"
+            altered.write_text(json.dumps(cal))
+            stack.enter_context(patch.object(audit_v2, "CAL_PATH", altered))
+            prose = next(d for d in bank["docs"] if d["domain"] == "news")
+            prose["masked_text"] = prose["masked_text"].replace("___2___", "")
+            prose["answers"][1] = prose["answers"][1].upper()
+            path = root / "bank.json"
+            path.write_text(json.dumps(bank))
+            (root / "anpi_v2").mkdir()
+            (root / "anpi_v2/sample.py").write_text("tml-" + "a" * 20)
+            stack.enter_context(patch.object(audit_v2, "BENCH_PATH", path))
+            stack.enter_context(patch.object(audit_v2, "ROOT", root))
+            stack.enter_context(patch.object(evidence, "rows", side_effect=corrupt))
+            log = stack.enter_context(redirect_stdout(io.StringIO()))
+            with self.assertRaises(SystemExit) as error:
+                audit_v2.main()
+            self.assertEqual(error.exception.code, 1)
+            for finding in (
+                "[FAIL] All 500 docs",
+                "[FAIL] All 3,000 prose blanks",
+                "[FAIL] Scored cloze rows",
+                "[FAIL] Independent raw-prediction replay",
+                "[FAIL] Trace <->",
+                "[FAIL] Zero <think>",
+                "Blank-10 truncation/drop",
+                "Models echoing literal",
+                "Zero models have >2% partial parses",
+                "[FAIL] Zero secrets",
+            ):
+                self.assertIn(finding, log.getvalue())
+
+    def test_original_script_entry_points(self):
+        # Exercise the documented standalone commands. Capture output files so a
+        # rendering regression cannot modify the checkout while running the test.
+        import runpy
+        from tests.test_collectors import sdk
+
+        allowed = {
+            analyze_v2.OUT_SUMMARY,
+            build_v2_page.OUT_JSON,
+            build_v2_page.OUT_HTML,
+            writeup_numbers.OUT_PATH,
+            build_writeup.OUT_MD,
+            build_writeup.OUT_HTML,
+        }
+
+        def compare(path, content, **kwargs):
+            self.assertIn(path, allowed)
+            self.assertEqual(content.encode("utf-8"), path.read_bytes())
+            return len(content)
+
+        with patch.object(Path, "write_text", compare), redirect_stdout(io.StringIO()):
+            for script in (
+                "analyze_v2",
+                "build_v2_page",
+                "writeup_numbers",
+                "build_writeup",
+                "audit_v2",
+            ):
+                with (
+                    self.subTest(script=script),
+                    patch.object(sys, "path", [s for s in sys.path if s != str(ROOT)]),
+                ):
+                    runpy.run_path(
+                        str(ROOT / "anpi_v2" / (script + ".py")), run_name="__main__"
+                    )
+            for script in ("run_cloze_v2", "run_cloze_v2_special", "__main__"):
+                with (
+                    self.subTest(script=script),
+                    patch.object(
+                        sys,
+                        "path",
+                        [s for s in sys.path if s != str(ROOT) or script == "__main__"],
+                    ),
+                    patch.object(sys, "argv", [script, "--help"]),
+                    self.assertRaises(SystemExit) as exit_code,
+                ):
+                    runpy.run_path(
+                        str(ROOT / "anpi_v2" / (script + ".py")), run_name="__main__"
+                    )
+                self.assertEqual(exit_code.exception.code, 0)
+            with (
+                sdk(None, None),
+                patch.dict("os.environ", {"TINKER_API_KEY": ""}),
+                patch.object(sys, "path", [s for s in sys.path if s != str(ROOT)]),
+                self.assertRaisesRegex(RuntimeError, "TINKER_API_KEY"),
+            ):
+                runpy.run_path(
+                    str(ROOT / "anpi_v2/build_cloze_v2.py"), run_name="__main__"
+                )

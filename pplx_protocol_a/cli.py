@@ -10,6 +10,8 @@ Subcommands:
 
 from __future__ import annotations
 
+from anpi_v2 import evidence
+
 import argparse
 import json
 import sys
@@ -36,7 +38,7 @@ from .proxy import score_proxy_corpus
 
 
 def _load_prereg(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(evidence.text(evidence.historical_input(path)))
 
 
 def _parse_slices(items: list[str]) -> list[tuple[str, Path]]:
@@ -215,7 +217,7 @@ def score_run(
     duplicate_rows = 0
     short_top_lists = 0
 
-    with responses_jsonl.open("r", encoding="utf-8") as handle:
+    with evidence.open_text(evidence.historical_input(responses_jsonl)) as handle:
         for line in handle:
             line = line.strip()
             if not line:
@@ -242,8 +244,8 @@ def score_run(
     proxy_pos_bits: dict[str, float] = {}
     proxy_full_slices: dict[str, float] | None = None
     proxy_model_name: str | None = None
-    if proxy_json is not None and proxy_json.exists():
-        pdata = json.loads(proxy_json.read_text(encoding="utf-8"))
+    if proxy_json is not None and evidence.exists(evidence.historical_input(proxy_json)):
+        pdata = json.loads(evidence.text(evidence.historical_input(proxy_json)))
         proxy_pos_bits = {k: float(v) for k, v in pdata.get("position_proxy_bits", {}).items()}
         proxy_full_slices = pdata.get("full_corpus_slice_bpb")
         proxy_model_name = pdata.get("proxy_model")

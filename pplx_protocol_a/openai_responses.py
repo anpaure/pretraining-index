@@ -19,6 +19,8 @@ from the August–September 2026 audits:
 
 from __future__ import annotations
 
+from anpi_v2 import evidence
+
 import concurrent.futures
 import gzip
 import json
@@ -367,7 +369,9 @@ def run_sol_acquisition(
     completed_ids: set[str] = set()
     spent_usd = 0.0
 
-    if output_jsonl.exists():
+    previous = evidence.historical_input(output_jsonl)
+    if evidence.exists(previous):
+        evidence.materialize(output_jsonl, source=previous)
         with output_jsonl.open("r", encoding="utf-8") as handle:
             for line in handle:
                 line = line.strip()

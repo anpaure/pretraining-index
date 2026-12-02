@@ -18,6 +18,8 @@ Units are named explicitly everywhere:
 
 from __future__ import annotations
 
+from anpi_v2 import evidence
+
 import argparse
 import json
 import math
@@ -76,7 +78,7 @@ class ExtractedLexicalObs:
 def load_post_anchor_jsonl(path: Path) -> dict[str, list[dict[str, Any]]]:
     """Load Codex's `*_instruct_post_anchor.jsonl` trace (`position_id` -> `post_anchor_rows`)."""
     out: dict[str, list[dict[str, Any]]] = {}
-    with path.open("r", encoding="utf-8") as handle:
+    with evidence.open_text(path) as handle:
         for line in handle:
             line = line.strip()
             if not line:
@@ -104,7 +106,7 @@ def load_live_api_post_anchor_rows(
 
     pmap = {p.position_id: p for p in positions}
     out: dict[str, list[dict[str, Any]]] = {}
-    with jsonl_path.open("r", encoding="utf-8") as handle:
+    with evidence.open_text(evidence.historical_input(jsonl_path)) as handle:
         for line in handle:
             line = line.strip()
             if not line:
@@ -484,7 +486,7 @@ def _doc_bootstrap_transfer(
     doc_order: list[tuple[str, str]] | None = None
 
     for fam in (*train_families, holdout_family):
-        d = json.loads((codex_dir / f"{fam}_base.json").read_text(encoding="utf-8"))
+        d = json.loads(evidence.text((codex_dir / f"{fam}_base.json")))
         ps = sorted(d["positions"], key=lambda p: (p["slice_name"], p["doc_id"], p["position_id"]))
         docs = sorted(d["documents"], key=lambda p: (p["slice_name"], p["doc_id"]))
         order = [(p["slice_name"], p["doc_id"]) for p in docs]
@@ -586,14 +588,14 @@ def run_heldout_olmo_experiment(
     for fam in ("smol", "qwen", "olmo"):
         p_trace = codex_dir / f"{fam}_instruct_post_anchor.jsonl"
         p_base = codex_dir / f"{fam}_base.json"
-        file_hashes[p_trace.name] = sha256_hex(p_trace.read_bytes())
-        file_hashes[p_base.name] = sha256_hex(p_base.read_bytes())
+        file_hashes[p_trace.name] = sha256_hex(evidence.read_bytes(p_trace))
+        file_hashes[p_base.name] = sha256_hex(evidence.read_bytes(p_base))
         traces[fam] = load_post_anchor_jsonl(p_trace)
         obs_by_fam[fam] = extract_lexical_obs(positions, traces[fam], k_head=int(FROZEN_SPEC["k_head"]))
         assert len(obs_by_fam[fam]) == len(positions) == 120, f"Position count mismatch for {fam}"
 
-    summary = json.loads((codex_dir / "summary.json").read_text(encoding="utf-8"))
-    file_hashes["summary.json"] = sha256_hex((codex_dir / "summary.json").read_bytes())
+    summary = json.loads(evidence.text((codex_dir / "summary.json")))
+    file_hashes["summary.json"] = sha256_hex(evidence.read_bytes((codex_dir / "summary.json")))
 
     # STRICT ISOLATION: pass ONLY smol and qwen into trainer!
     train_obs = {f: obs_by_fam[f] for f in ("smol", "qwen")}

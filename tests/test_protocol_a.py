@@ -61,6 +61,28 @@ def _mk_anchor_positions(anchor_tokens: list[bytes]) -> list[dict]:
     return [_mk_pos(tb, -0.001, [(tb, -0.001)]) for tb in anchor_tokens]
 
 
+class TestArchivedLexicalExperiment(unittest.TestCase):
+    def test_replay_published_olmo_experiment(self):
+        from anpi_v2 import ROOT, evidence
+        from pplx_protocol_a.lexical_transfer import run_heldout_olmo_experiment
+
+        runs = ROOT / "runs"
+        collection = runs / "lexical_olmo_transfer"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            result = run_heldout_olmo_experiment(
+                runs / "pilot_manifest.json", runs / "codex_three_way", out
+            )
+            self.assertTrue(all(result["integrity_checks"].values()))
+            for name in ("report.md", "fitted_params.json", "per_position_predictions.jsonl"):
+                self.assertEqual((out / name).read_bytes(), evidence.read_bytes(collection / name))
+            expected = json.loads(evidence.text(collection / "results.json"))
+            for key in ("fitted_params_path", "per_position_predictions_path"):
+                self.assertEqual(Path(result[key]), out / Path(expected[key]).name)
+                result[key] = expected[key]
+            self.assertEqual(result, expected)
+
+
 class TestCorpusAndMatching(unittest.TestCase):
     def test_exact_atom_reconstruction_unicode_and_punctuation(self) -> None:
         text = "Mr. Speaker, the committee's vote—unanimous!—cost €42.50 in café fees.\nNext line."

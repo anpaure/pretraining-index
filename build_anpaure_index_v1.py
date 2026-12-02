@@ -39,6 +39,7 @@ from statistics import NormalDist
 
 import numpy as np
 
+from anpi_v2 import evidence
 from pplx_protocol_a.rank_stats import spearman
 
 from pplx_protocol_a.nce_bpb import CLEAN_RE, is_strict_ranking as is_strict_valid
@@ -230,14 +231,11 @@ def slug_for(model_id: str) -> str:
 
 def load_traces(model_id: str, valid_ids: set[str]) -> tuple[list[dict], float]:
     p = TRACE_DIR / f"{slug_for(model_id)}.jsonl"
-    if not p.exists():
+    if not evidence.exists(p):
         return [], 0.0
     by_id: dict[str, dict] = {}
     total_cost = 0.0
-    for ln in p.read_text(encoding="utf-8").splitlines():
-        if not ln.strip():
-            continue
-        r = json.loads(ln)
+    for r in evidence.rows(p):
         total_cost += float(r.get("cost") or 0.0)
         if r.get("item_id") not in valid_ids:
             continue
@@ -669,8 +667,8 @@ def build() -> None:
 
     # Load exact Nov-2026 ANPI Corpus Posttrained BPB anchors (from Tinker white-box compute_logprobs)
     anpi_bpb_by_name: dict[str, dict] = {}
-    if ANPI_BPB_SUMMARY.exists():
-        tk_sum = json.loads(ANPI_BPB_SUMMARY.read_text(encoding="utf-8"))
+    if evidence.exists(ANPI_BPB_SUMMARY):
+        tk_sum = json.loads(evidence.text(ANPI_BPB_SUMMARY))
         for tm in tk_sum.get("models", []):
             if tm.get("doc_bpb") is not None:
                 anpi_bpb_by_name[tm["name"]] = tm

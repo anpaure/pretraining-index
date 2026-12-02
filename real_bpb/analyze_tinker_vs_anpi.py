@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from anpi_v2 import evidence
 from real_bpb.tinker_bpb import _slug
 
 from pplx_protocol_a.rank_stats import spearman
@@ -65,9 +66,9 @@ def main() -> None:
     rows = []
     for tid, anpi_name in TINKER_TO_ANPI.items():
         wb_path = TINKER_DIR / f"{_slug(tid)}__tinker.json"
-        if not wb_path.exists():
+        if not evidence.exists(wb_path):
             continue
-        d = json.loads(wb_path.read_text(encoding="utf-8"))
+        d = json.loads(evidence.text(wb_path))
         m = by_name.get(anpi_name)
         ae = d.get("anpi_eval_summary", {})
         s = d.get("summary", {})
@@ -77,8 +78,8 @@ def main() -> None:
         tk_bb_n = 0
         tk_bb_top1 = None
         bb_path = TINKER_BB_DIR / f"{_slug(tid)}__bb.jsonl"
-        if bb_path.exists():
-            recs = [json.loads(ln) for ln in bb_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if evidence.exists(bb_path):
+            recs = [json.loads(ln) for ln in evidence.text(bb_path).splitlines() if ln.strip()]
             ok = [r for r in recs if r.get("ok")]
             tk_bb_n = len(ok)
             if ok:
@@ -154,6 +155,7 @@ def main() -> None:
             print(f"  {k:42s}: {v}")
 
     summary_path = TINKER_DIR / "SUMMARY.json"
+    summary_path.parent.mkdir(exist_ok=True)
     summary_path.write_text(json.dumps({"n_models": len(rows), "correlations": metrics, "models": rows}, indent=2), encoding="utf-8")
     print(f"\nWrote {summary_path}")
 

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Measuring Pretraining Perplexity Through a Black Box — Anpaure Pretraining Index (ANPI)</title>
+<script src="./theme.js?v=2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ground: #f6f6f4;
+    --surface: #ffffff;
+    --subtle: #f0f0ed;
+    --row-hover: rgba(0, 0, 0, .03);
+    --ink: #141413;
+    --ink-2: #4a4a46;
+    --faint: #7d7c77;
+    --line: #dfdfda;
+    --line-strong: #c8c8c1;
+    --accent: #c45130;
+    --serif: "EB Garamond", "Iowan Old Style", "New York", "Charter", Georgia, serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #131312;
+    --surface: #181817;
+    --subtle: #1f1f1d;
+    --row-hover: rgba(255, 255, 255, .04);
+    --ink: #f1f1ee;
+    --ink-2: #b0b0aa;
+    --faint: #7b7b75;
+    --line: #282825;
+    --line-strong: #3c3c38;
+    --accent: #e06b47;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: clip;
+    background-color: var(--ground); background-image: var(--grain);
+    color: var(--ink); font: 15.5px/1.68 var(--sans);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-strong); transition: border-color 0.15s; }
+  a:hover { border-color: var(--ink); }
+  .nav {
+    position: sticky; top: 0; z-index: 50; height: 56px;
+    background: color-mix(in srgb, var(--ground) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 860px; height: 100%; margin: 0 auto; padding: 0 clamp(14px, 3vw, 32px);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .wordmark { font: 500 19px/1 var(--serif); border: 0; white-space: nowrap; }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-links a { font-size: 13px; color: var(--ink-2); padding: 5px 9px; border-radius: 7px; border: 0; white-space: nowrap; }
+  .nav-links a:hover, .nav-links a.active { color: var(--ink); background: var(--row-hover); }
+  .nav-r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .upd { font: 400 11.5px/1 var(--mono); color: var(--faint); white-space: nowrap; }
+  .theme-btn {
+    width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .theme-btn:hover { background: var(--row-hover); color: var(--ink); }
+
+  article { max-width: 860px; margin: 0 auto; padding: 48px clamp(16px, 3vw, 32px) 92px; }
+  .kicker { font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--faint); margin-bottom: 12px; }
+  h1 { font: 400 clamp(32px, 5vw, 50px)/1.07 var(--serif); letter-spacing: -0.02em; margin: 0 0 16px; }
+  .subtitle { font: 400 17px/1.55 var(--sans); color: var(--ink-2); margin: 0 0 22px; }
+  .meta-bar {
+    display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 12px 0; margin-bottom: 36px; font: 400 12.5px/1.3 var(--mono); color: var(--faint);
+  }
+  h2 { font: 400 30px/1.18 var(--serif); letter-spacing: -0.015em; margin: 46px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+  h3 { font: 500 20px/1.25 var(--serif); margin: 28px 0 8px; }
+  p { margin: 0 0 16px; color: var(--ink-2); }
+  p strong, li strong { color: var(--ink); font-weight: 500; }
+  ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); }
+  li { margin-bottom: 8px; }
+  code { font: 400 12.5px/1.3 var(--mono); background: var(--subtle); padding: 1.5px 5px; border-radius: 4px; color: var(--ink); overflow-wrap: anywhere; }
+  pre {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font: 400 12.5px/1.55 var(--mono); margin: 18px 0 22px;
+  }
+  pre code { background: none; padding: 0; }
+  .eq {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 18px; margin: 18px 0 22px; text-align: center;
+    font: 400 17px/1.5 var(--serif); font-style: italic; color: var(--ink);
+  }
+  .callout {
+    border-left: 2.5px solid var(--accent); background: var(--surface);
+    padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 22px 0;
+    font-size: 14.5px; color: var(--ink-2);
+  }
+  .callout strong { color: var(--ink); }
+
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 20px 0 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  table { width: 100%; border-collapse: collapse; font: 400 12.5px/1.42 var(--mono); font-variant-numeric: tabular-nums; }
+  th {
+    text-align: left; padding: 9px 8px; font: 500 10.5px/1.2 var(--mono);
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint);
+    border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+  }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--ink-2); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--row-hover); }
+  td.num, th.num { text-align: right; }
+  td.lbl { font: 400 14px/1.3 var(--sans); color: var(--ink); white-space: normal; min-width: 150px; }
+  td b { color: var(--ink); font-weight: 600; }
+  .win { color: #15803d; font-weight: 600; }
+  .bad { color: #b84438; font-weight: 500; }
+  :root[data-theme="dark"] .win { color: #4ade80; }
+  :root[data-theme="dark"] .bad { color: #ef786b; }
+  .dim { color: var(--faint); font-size: 11.5px; }
+
+  footer {
+    max-width: 860px; margin: 0 auto; padding: 20px clamp(16px, 3vw, 32px) 54px;
+    border-top: 1px solid var(--line); font: 400 12px/1.6 var(--mono); color: var(--faint);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+  }
+  @media (max-width: 680px) {
+    .upd { display: none; }
+    .nav-inner { gap: 8px; }
+    .wordmark { font-size: 15.5px; }
+    .nav-links { gap: 2px; }
+    .nav-links a { font-size: 12px; padding: 4px 6px; }
+    .nav-links a.active, .nav-links a.gh-nav { display: none; }
+    article { padding-top: 32px; }
+    h2 { font-size: 25px; }
+  }
+  th { white-space: normal; vertical-align: bottom; }
+  td.lbl { min-width: 110px; }
+  h3 { scroll-margin-top: 70px; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="./index.html" class="wordmark">Anpaure Pretraining Index</a>
+    <div class="nav-links">
+      <a href="./index.html">Leaderboard</a>
+      <a href="./writeup.html" class="active">Writeup</a>
+      <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener" class="gh-nav">GitHub</a>
+    </div>
+    <div class="nav-r">
+      <span class="upd">2 Dec 2026</span>
+      <button class="theme-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<article>
+%%ARTICLE%%</article>
+
+<footer>
+  <div>Anpaure Pretraining Index (ANPI) v2 &middot; <a href="./index.html">Leaderboard</a> &middot; <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a></div>
+  <div><a href="https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md" target="_blank" rel="noopener">Markdown source (WRITEUP.md)</a></div>
+</footer>
+
+</body>
+</html>

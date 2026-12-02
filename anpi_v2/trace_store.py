@@ -9,16 +9,14 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+from anpi_v2 import evidence
 def _read_rows(path: Path) -> dict[str, dict]:
     rows = {}
-    if path.exists():
-        with path.open(encoding="utf-8") as stream:
-            for line in stream:
-                if line.strip():
-                    row = json.loads(line)
-                    key = row["doc_id"]
-                    if row.get("ok") or key not in rows or not rows[key].get("ok"):
-                        rows[key] = row
+    if evidence.exists(path):
+        for row in evidence.rows(path):
+            key = row["doc_id"]
+            if row.get("ok") or key not in rows or not rows[key].get("ok"):
+                rows[key] = row
     return rows
 
 

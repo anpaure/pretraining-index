@@ -1,0 +1,9 @@
+[run]
+source = anpi_v2
+branch = True
+relative_files = True
+
+[report]
+show_missing = True
+precision = 2
+fail_under = 100

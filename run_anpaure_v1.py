@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from anpi_v2 import evidence
 from pplx_protocol_a.nce_bpb import CLEAN_RE, is_strict_ranking as is_strict_valid_record
 from pplx_protocol_a.nce_bpb import LETTERS_MAX, parse_letter_ranking, score_rank_nce_cv
 
@@ -310,11 +311,8 @@ def run_model(
     tpath = trace_dir / f"{slug_for(model_id)}.jsonl"
 
     done_map: dict[str, dict] = {}
-    if tpath.exists():
-        for line in tpath.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            rec = json.loads(line)
+    if evidence.exists(tpath):
+        for rec in evidence.rows(tpath):
             prev = done_map.get(rec["item_id"])
             is_c = is_strict_valid_record(rec)
             if prev is None:
@@ -329,6 +327,8 @@ def run_model(
 
     if todo:
         print(f"  [start] {model_id:38s} | todo={len(todo):4d}/{len(items)} (cached={len(done_map)}) workers={workers}", flush=True)
+        if evidence.exists(tpath):
+            evidence.materialize(tpath)
         with tpath.open("a", encoding="utf-8") as fh:
             with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
                 futs = [pool.submit(call_one, api_key, model_id, r_cfg, max_toks, it) for it in todo]

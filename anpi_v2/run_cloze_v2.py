@@ -34,6 +34,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2.cloze_scoring import mean_accuracy
+from anpi_v2.models import OPENROUTER_SPECS, TINKER_SPECS, slug_for
 from anpi_v2.trace_store import load_existing_ok, merge_results
 
 from real_bpb.tinker_bpb import TINKER_PRESETS
@@ -53,122 +54,6 @@ LINE_RE = re.compile(
     r"^\s*(?:[-*•]\s*)?(?:\*{1,2})?(?:_{0,3})(\d{1,2})(?:_{0,3})(?:\*{1,2})?\s*[:.)\-=→]+\s*(?:\*{1,2}|`|\"|')*([A-Za-z_][A-Za-z0-9_]*)"
 )
 
-OPENROUTER_SPECS: list[tuple[str, str, dict | None, int, int]] = [
-    # --- 10 OpenAI Published Base Anchors + 4 Top GPT-6.x ---
-    ("openai/gpt-6.2-astra",          "GPT-6.2 Astra",     {"effort": "minimal"}, 256, 20),
-    ("openai/gpt-6-astra",            "GPT-6 Astra",       {"effort": "minimal"}, 256, 20),
-    ("openai/gpt-6.1-sol",            "GPT-6.1 Sol",       {"effort": "minimal"}, 256, 20),
-    ("openai/gpt-6.2-sol",            "GPT-6.2 Sol",       {"effort": "minimal"}, 256, 20),
-    ("openai/gpt-6-sol",              "GPT-6 Sol",         {"effort": "none"},    160, 20),
-    ("openai/gpt-6.1-terra",          "GPT-6.1 Terra",     {"effort": "none"},    160, 20),
-    ("openai/gpt-5.6-sol",            "GPT-5.6 Sol",       {"effort": "none"},    160, 20),
-    ("openai/gpt-5.5",                "GPT-5.5",           {"effort": "none"},    160, 20),
-    ("openai/gpt-5.4",                "GPT-5.4",           {"effort": "none"},    160, 20),
-    ("openai/gpt-5.2",                "GPT-5.2",           {"effort": "none"},    160, 20),
-    ("openai/gpt-5.1",                "GPT-5.1",           {"effort": "none"},    160, 20),
-    ("openai/gpt-5",                  "GPT-5",             {"effort": "minimal"}, 256, 20),
-    ("openai/gpt-4.1",                "GPT-4.1",           None,                  160, 22),
-    ("openai/gpt-4.1-mini",           "GPT-4.1 Mini",      None,                  160, 22),
-    ("openai/gpt-4.1-nano",           "GPT-4.1 Nano",      None,                  160, 22),
-    ("openai/gpt-4o",                 "GPT-4o",            None,                  160, 22),
-    # --- 15 Normal Top Anthropic ---
-    ("anthropic/claude-fable-5.2",    "Claude Fable 5.2",  {"effort": "minimal"}, 160, 14),
-    ("anthropic/claude-fable-5.1",    "Claude Fable 5.1",  {"effort": "minimal"}, 160, 14),
-    ("anthropic/claude-fable-5",      "Claude Fable 5",    {"effort": "minimal"}, 160, 14),
-    ("anthropic/claude-opus-5.5",     "Claude Opus 5.5",   {"effort": "minimal"}, 160, 14),
-    ("anthropic/claude-opus-5",       "Claude Opus 5",     {"enabled": False},    160, 14),
-    ("anthropic/claude-opus-4.8",     "Claude Opus 4.8",   {"enabled": False},    160, 14),
-    ("anthropic/claude-opus-4.7",     "Claude Opus 4.7",   {"enabled": False},    160, 14),
-    ("anthropic/claude-opus-4.6",     "Claude Opus 4.6",   {"enabled": False},    160, 14),
-    ("anthropic/claude-opus-4.5",     "Claude Opus 4.5",   {"enabled": False},    160, 14),
-    ("anthropic/claude-opus-4.1",     "Claude Opus 4.1",   {"enabled": False},    160, 14),
-    ("anthropic/claude-sonnet-5.5",   "Claude Sonnet 5.5", {"effort": "minimal"}, 160, 16),
-    ("anthropic/claude-sonnet-5",     "Claude Sonnet 5",   {"enabled": False},    160, 16),
-    ("anthropic/claude-sonnet-4.6",   "Claude Sonnet 4.6", {"enabled": False},    160, 16),
-    ("anthropic/claude-sonnet-4.5",   "Claude Sonnet 4.5", {"enabled": False},    160, 16),
-    ("anthropic/claude-haiku-5.5",    "Claude Haiku 5.5",  {"enabled": False},    160, 18),
-    # --- 9 Normal Top Google (strict 0-CoT; always-think 3.1/2.5 Pro excluded) ---
-    ("google/gemini-4-carbon",        "Gemini 4 Carbon",   {"effort": "minimal"}, 512, 18),
-    ("google/gemini-4-argon",         "Gemini 4 Argon",    {"effort": "minimal"}, 512, 18),
-    ("google/gemini-4-neon",          "Gemini 4 Neon",     {"effort": "minimal"}, 512, 18),
-    ("google/gemini-4-hydrogen",      "Gemini 4 Hydrogen", {"effort": "minimal"}, 256, 18),
-    ("google/gemini-3.8-flash",       "Gemini 3.8 Flash",  {"effort": "minimal"}, 256, 20),
-    ("google/gemini-3.7-flash",       "Gemini 3.7 Flash",  {"effort": "minimal"}, 256, 20),
-    ("google/gemini-3.6-flash",       "Gemini 3.6 Flash",  {"effort": "minimal"}, 256, 20),
-    ("google/gemini-3.5-flash",       "Gemini 3.5 Flash",  {"effort": "minimal"}, 256, 20),
-    ("google/gemini-3-flash-preview", "Gemini 3 Flash",    {"enabled": False},    160, 20),
-    # --- 4 Normal Top Other Labs (Moonshot, Qwen, Tencent, Gemma) + 6 Verified Clean Runners ---
-    ("moonshotai/kimi-k3",            "Kimi K3",           {"enabled": False},    160, 18),
-    ("qwen/qwen4-max",                "Qwen4 Max",         {"enabled": False},    160, 18),
-    ("tencent/hy4",                   "Tencent Hy4",       {"enabled": False},    160, 18),
-    ("google/gemma-4-31b-it",         "Gemma 4 31B",       {"enabled": False},    160, 20),
-    ("x-ai/grok-4.20",                "Grok 4.20",         {"enabled": False},    160, 18),
-    ("xiaomi/mimo-v2.6-pro",          "MiMo-V2.6-Pro",     {"enabled": False},    160, 18),
-    ("openai/gpt-5.6-terra",          "GPT-5.6 Terra",     {"effort": "none"},    160, 20),
-    ("openai/gpt-5.3-codex",          "GPT-5.3 Codex",     {"effort": "none"},    160, 20),
-    ("openai/gpt-6-luna",             "GPT-6 Luna",        {"effort": "none"},    160, 22),
-    ("openai/gpt-5.6-luna",           "GPT-5.6 Luna",      {"effort": "none"},    160, 22),
-    ("openai/gpt-5.4-mini",           "GPT-5.4 Mini",      {"effort": "none"},    160, 22),
-    ("openai/gpt-4o-mini",            "GPT-4o-mini",       None,                  160, 22),
-    ("openai/gpt-5.4-nano",           "GPT-5.4 Nano",      {"effort": "none"},    160, 22),
-    ("z-ai/glm-5.1",                  "GLM-5.1",           {"enabled": False},    160, 18),
-    ("qwen/qwen3.7-max",              "Qwen3.7 Max",       {"enabled": False},    160, 18),
-    # --- 6 Remaining Elie Uncheatable Eval White-Box Open Anchors ---
-    ("deepseek/deepseek-v4-pro",      "DeepSeek V4 Pro Base",       {"enabled": False}, 160, 18),
-    ("deepseek/deepseek-v4-flash",    "DeepSeek V4 Flash Base",     {"enabled": False}, 160, 18),
-    ("nvidia/nemotron-3.5-super-vl",  "Nemotron 3.5 Super VL Base", {"enabled": False}, 160, 18),
-    ("ricursiveai/ripple-65b-preview","Ripple 65B Base",            {"enabled": False}, 160, 18),
-    ("google/gemma-4-26b-a4b-it",     "Gemma 4 26B-A4B",            {"enabled": False}, 160, 20),
-    ("nvidia/nemotron-3-nano-30b-a3b","Nemotron 3 Nano Base",       {"enabled": False}, 160, 20),
-    # --- 19 Remaining Clean Zero-CoT Models from v1 ---
-    ("z-ai/glm-5",                    "GLM-5",                      {"enabled": False}, 160, 18),
-    ("z-ai/glm-5-turbo",              "GLM-5 Turbo",                {"enabled": False}, 160, 18),
-    ("z-ai/glm-5.2",                  "GLM-5.2",                    {"enabled": False}, 160, 18),
-    ("z-ai/glm-4.7",                  "GLM-4.7",                    {"enabled": False}, 160, 18),
-    ("google/gemini-3.1-flash-lite",  "Gemini 3.1 Flash-Lite",      {"enabled": False}, 160, 20),
-    ("google/gemini-3.5-flash-lite",  "Gemini 3.5 Flash-Lite",      {"effort": "minimal"}, 256, 20),
-    ("x-ai/grok-4.3",                 "Grok 4.3",                   {"enabled": False}, 160, 18),
-    ("anthropic/claude-haiku-4.5",    "Claude Haiku 4.5",           {"enabled": False}, 160, 20),
-    ("qwen/qwen3.8-flash",            "Qwen3.8 Flash",              {"enabled": False}, 160, 20),
-    ("qwen/qwen3.7-plus",             "Qwen3.7-Plus",               {"enabled": False}, 160, 18),
-    ("qwen/qwen3.6-plus",             "Qwen3.6 Plus",               {"enabled": False}, 160, 18),
-    ("qwen/qwen3.6-27b",              "Qwen3.6-27B",                {"enabled": False}, 160, 20),
-    ("xiaomi/mimo-v2.6-flash",        "MiMo-V2.6-Flash",            {"enabled": False}, 160, 20),
-    ("deepseek/deepseek-v3.2",        "DeepSeek V3.2",              {"enabled": False}, 160, 20),
-    ("mistralai/mistral-large-2512",  "Mistral Large 3",            {"enabled": False}, 160, 18),
-    ("mistralai/mistral-medium-3-5",  "Mistral Medium 3.5",         {"enabled": False}, 160, 20),
-    ("mistralai/mistral-small-2603",  "Mistral Small 4",            {"enabled": False}, 160, 20),
-    ("meta-llama/llama-4-maverick",   "Llama 4 Maverick",           {"enabled": False}, 160, 20),
-    ("minimax/minimax-m3",            "MiniMax M3",                 {"enabled": False}, 160, 18),
-    # --- 6 Expiring Dec-2026 Models (captured before sunset) ---
-    ("upstage/solar-mini4",           "Solar Mini 4",               {"enabled": False}, 160, 18),
-    ("openai/gpt-5-mini",             "GPT-5 Mini",                 {"effort": "minimal"}, 256, 20),
-    ("openai/gpt-5-nano",             "GPT-5 Nano",                 {"effort": "minimal"}, 256, 20),
-    ("microsoft/phi-4",               "Phi 4",                      None,               160, 18),
-    ("z-ai/glm-4.5",                  "GLM-4.5",                    {"enabled": False}, 160, 18),
-    ("moonshotai/kimi-k2-0905",       "Kimi K2 (0905)",             None,               160, 10),
-]
-
-TINKER_SPECS: list[tuple[str, str, str]] = [
-    ("kimi-k3.1-pro",          "Kimi K3.1 Pro",              "moonshotai/kimi-k3.1-pro"),
-    ("kimi-k2.6",              "Kimi K2.6",                  "moonshotai/kimi-k2.6"),
-    ("inkling-2-small",        "Inkling 2 Small",            "thinkingmachines/inkling-2-small"),
-    ("inkling",                "Inkling",                    "thinkingmachines/inkling"),
-    ("inkling-2-mini-free",    "Inkling 2 Mini",             "thinkingmachines/inkling-2-mini"),
-    ("nemotron-3-ultra",       "Nemotron 3 Ultra Base",      "nvidia/nemotron-3-ultra-550b-a55b"),
-    ("nemotron-3-super",       "Nemotron 3 Super Base",      "nvidia/nemotron-3-super-120b-a12b"),
-    ("nemotron-3.5-lightning", "Nemotron 3.5 Lightning",     "nvidia/nemotron-3.5-lightning"),
-    ("deepseek-v4.1-flash",    "DeepSeek V4.1 Flash (1017)", "deepseek/deepseek-v4.1-flash-1017"),
-    ("glm-5.3",                "GLM-5.3",                    "z-ai/glm-5.3"),
-    ("glm-5.3-flash",          "GLM-5.3 Flash",              "z-ai/glm-5.3-flash"),
-    ("qwen3.8-27b",            "Qwen3.8-27B",                "qwen/qwen3.8-27b"),
-    ("gpt-oss-120b",           "gpt-oss-120b",               "openai/gpt-oss-120b"),
-    ("gpt-oss-20b",            "gpt-oss-20b",                "openai/gpt-oss-20b"),
-]
-
-
-def slug_for(mid: str) -> str:
-    return mid.strip().replace("/", "__").replace(":", "_")
 
 
 def visible_reasoning(raw: str, message: dict) -> bool:
@@ -362,9 +247,10 @@ async def run_tinker_model(spec: tuple[str, str, str], docs: list[dict], concurr
                         resp = await cli.sample(prompt=types.ModelInput.from_ints(ids), num_samples=1, sampling_params=sp)
                         break
                     except Exception:
-                        if att == 3:
-                            return {"doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"), "ok": False, "n_parsed": 0, "acc_ci": 0.0, "acc_cs": 0.0, "r_tok": 0}
-                        await asyncio.sleep(1.5 * (2 ** att))
+                        if att < 3:
+                            await asyncio.sleep(1.5 * (2 ** att))
+            else:
+                return {"doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"), "ok": False, "n_parsed": 0, "acc_ci": 0.0, "acc_cs": 0.0, "r_tok": 0}
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 raw = tok.decode(list(resp.sequences[0].tokens), skip_special_tokens=True).strip()
             for st in stops:

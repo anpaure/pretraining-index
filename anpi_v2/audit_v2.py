@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 import re
 import sys
 from collections import Counter
@@ -15,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from anpi_v2 import evidence
 BENCH_PATH = ROOT / "runs" / "anpi_v2_cloze_500.json"
 TRACE_DIR = ROOT / "runs" / "anpi_v2_cloze_traces"
 CAL_PATH = ROOT / "runs" / "anpi_v2_calibrated.json"
@@ -72,7 +72,7 @@ def main() -> None:
     check(domain_blanks == expected and cal["meta"]["total_blanks_per_model"] == sum(domain_blanks.values())
           and cal["meta"]["presented_blanks_per_model"] == 5000, f"Independent scoring mask: {dict(domain_blanks)}")
     cal_by_slug = {m["model_id"].replace("/", "__").replace(":", "_"): m for m in cal["models"]}
-    trace_files = sorted(TRACE_DIR.glob("*.jsonl"))
+    trace_files = evidence.files(TRACE_DIR, "*.jsonl")
     check(len(trace_files) == len(cal["models"]), f"Trace count matches calibrated JSON ({len(trace_files)} == {len(cal['models'])})")
 
     bad_doc_sets = []
@@ -80,7 +80,6 @@ def main() -> None:
     raw_positive = Counter()
     replay_mismatches = []
     cal_mismatches = []
-    trunc_suspects = []
     partial_parse_models = []
     echo_word_models = []
     think_in_preds = []
@@ -88,7 +87,7 @@ def main() -> None:
     trace_doc_ok: dict[str, dict[str, float]] = {}
 
     for p in trace_files:
-        rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+        rows = evidence.rows(p)
         ids = [r["doc_id"] for r in rows]
         if len(rows) != 500 or set(ids) != set(docs_by_id):
             bad_doc_sets.append((p.stem, len(rows), len(set(ids))))
@@ -196,9 +195,7 @@ def main() -> None:
     ref_map = trace_doc_ok[ref_slug]
     ref_full = float(np.mean(list(ref_map.values()))) * 100.0
     print("\n  --- Selection-Bias Audit for all models < 498/500 (vs GPT-6.2 Astra 500/500) ---")
-    for m in sorted(cal["models"], key=lambda x: x["n_ok"]):
-        if m["n_ok"] >= 498:
-            break
+    for m in sorted((m for m in cal["models"] if m["n_ok"] < 498), key=lambda x: x["n_ok"]):
         sl = m["model_id"].replace("/", "__").replace(":", "_")
         dm = trace_doc_ok[sl]
         shared = set(dm) & set(ref_map)
@@ -269,9 +266,9 @@ def main() -> None:
     # 6. Secret & hygiene check (split literals so audit_v2.py never self-matches)
     sec_re = re.compile("|".join(["sk-or-" + "v1-", "tml-[A-Za-z0-9]{20}", "/" + "Users/", "amir" + r"\.nuriyev"]))
     sec_hits = []
-    blind_files = [f for d in ("bpb_tinker_blind", "bpb_tinker_blackbox_blind", "anpi_v2_blind_traces") for f in sorted((ROOT / "runs" / d).glob("*"))]
-    for f in [HTML_PATH, CAL_PATH, BENCH_PATH] + list((ROOT / "anpi_v2").glob("*.py")) + trace_files + blind_files:
-        if sec_re.search(f.read_text(encoding="utf-8", errors="ignore")):
+    blind_files = [f for d in ("bpb_tinker_blind", "bpb_tinker_blackbox_blind", "anpi_v2_blind_traces") for f in evidence.files(ROOT / "runs" / d)]
+    for f in [HTML_PATH, CAL_PATH, BENCH_PATH] + list((ROOT / "anpi_v2").glob("*.py")) + list((ROOT / "anpi_v2/templates").glob("*.html")) + trace_files + blind_files:
+        if sec_re.search(evidence.read_bytes(f).decode("utf-8", errors="ignore")):
             sec_hits.append(str(f))
     check(len(sec_hits) == 0, f"Zero secrets / personal paths across all v2 code, HTML, JSON, model traces and {len(blind_files)} held-out files (hits={sec_hits})")
 

@@ -4,18 +4,35 @@
 
 The official v2 leaderboard combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
 
-Rebuild and verify v2 from the archived responses with these commands. They run offline from the repository root with Python and NumPy.
+## Reproduce the official estimates
+
+Use Python 3.12.11 in a virtual environment. Replay and verification run offline after installing the two dependencies.
 
 ```sh
-python3 -m anpi_v2.analyze_v2
-python3 -m anpi_v2.build_v2_page
-python3 -m anpi_v2.writeup_numbers
-python3 -m anpi_v2.build_writeup
-python3 -m anpi_v2.audit_v2
-python3 -m unittest discover -s tests
+python -m pip install numpy==2.4.4 coverage==7.18.0
+python -m anpi_v2 build
+python -m anpi_v2 audit
+python -m coverage run -m unittest discover -s tests
+python -m coverage report
+python audit_v1.py
 ```
 
-The local v2 outputs are [the leaderboard](docs/v2.html) and [the write-up](WRITEUP.md).
+The build regenerates the [leaderboard](docs/v2.html), [write-up](WRITEUP.md), its HTML edition and three JSON files. The release test starts with all six outputs absent and compares each regenerated file byte for byte with its published counterpart. Coverage requires every statement and branch in `anpi_v2/` to run, including the collectors. Provider tests use recorded-shape fixtures and simulated failures. The archived v1 audit separately replays the rankings and rebuilds its dashboard. One optional Protocol A test reads an external Sol T=1 ledger selected by `ANPAURE_LIVE_SOL_LEDGER`.
+
+| Location | Contents |
+| --- | --- |
+| `anpi_v2/` | Collection, trace storage, cloze scoring, calibration, validation, publication and an independent replay audit |
+| `anpi_v2/templates/` | Leaderboard and write-up HTML |
+| `runs/` | Frozen banks, published estimates and one ZIP per evidence collection |
+| `real_bpb/` | White-box BPB measurement and comparison tools |
+| `pplx_protocol_a/` | Earlier logprob and lexical-transfer experiments |
+| `docs/` | Published site files |
+
+### Working with saved responses
+
+Each ZIP preserves the original member names and bytes. The build reads archives directly. For example, inspect a single model with `unzip -p runs/anpi_v2_cloze_traces.zip openai__gpt-4.1.jsonl`. To use tools that expect physical files, run `python -m anpi_v2 unpack runs/anpi_v2_cloze_traces`.
+
+Collectors resume from frozen evidence and write updated files in the sibling directory. A loose file overrides the archived member with the same name. Run `python -m anpi_v2 pack runs/anpi_v2_cloze_traces` to snapshot the collection after an update. Packing and unpacking both preserve local files. The older flat Protocol A ledgers and reports are in `runs/protocol_a.zip`; the archived scoring CLI accepts their original input paths.
 
 ## Archived v1 benchmark
 

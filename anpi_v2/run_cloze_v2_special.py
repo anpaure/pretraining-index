@@ -71,24 +71,8 @@ SYN6 = [
      "1: officials\n2: plan\n3: rail\n4: area\n5: begin\n6: add\n7: platforms\n8: travel\n9: riders\n10: downtown"),
 ]
 
-SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
-    ("google/gemini-3.1-pro-preview", "Gemini 3.1 Pro",       "json_schema_minimal",    16),
-    ("amazon/ergo-1.0",               "Amazon Ergo 1.0",      "morph_json_schema",      18),
-    ("google/gemini-2.5-pro",         "Gemini 2.5 Pro",       "prefill_1_minimal",      16),
-    ("x-ai/grok-4.7",                 "Grok 4.7",             "grok_6shot_minimal",     14),
-    ("x-ai/grok-4.5",                 "Grok 4.5",             "no_think_tool_grok",     14),
-    ("openai/o3",                     "o3",                   "no_think_tool_o3",       14),
-    ("openai/gpt-5.1-codex",          "GPT-5.1 Codex",        "no_think_tool_o3",       16),
-    ("openai/gpt-5.2-codex",          "GPT-5.2 Codex",        "no_think_tool_o3",       16),
-    ("z-ai/glm-5.3-prime",            "GLM-5.3 Prime",        "no_think_tool_grok",     14),
-    ("z-ai/glm-5.4",                  "GLM-5.4",              "crusoe_minimal_ladder",  10),
-    ("meta/muse-wonder",              "Muse Wonder",          "muse_16shot_vertex",     12),
-    ("meta/muse-spark-open",          "Muse Spark Open",      "atem_self_completions",  12),
-    ("reflection/beam-1.0-501b-a23b", "Reflection Beam 1.0",  "together_chatml_comp",   12),
-    ("stepfun/step-5",                "Step 5",               "stepfun_real_shots",      8),
-    ("stepfun/step-5-preview",        "Step 5 Preview",       "step_bot_comp",           4),
-    ("qwen/qwen3.8-2.4t-a95b",        "Qwen3.8 2.4T-A95B",    "fireworks_chatml_comp",   2),
-]
+from anpi_v2.models import SPECIAL_SPECS
+
 
 # GLM-5.4 cannot disable reasoning. Each step is (empty-think prefill, temperature); the first
 # response with zero reasoning tokens is kept, so most documents stop at the plain temperature-0 step.
@@ -113,117 +97,121 @@ def _real_shots(cd: dict, k: int, offset: int) -> list[dict]:
     return msgs
 
 
-def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
+def _special_request(mid: str, mode: str, cd: dict, att: int) -> tuple[str, dict]:
     usr = make_user_prompt(cd)
+    temp = 0.0 if att < 2 else 0.05
+    if mode in ("json_schema_minimal", "morph_json_schema"):
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        prov_only = "Google" if mode == "json_schema_minimal" else "Morph"
+        body: dict[str, Any] = {
+            "model": mid,
+            "provider": {"only": [prov_only]},
+            "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}],
+            "temperature": temp, "max_tokens": 256,
+            "reasoning": {"effort": "minimal"}, "response_format": SCHEMA_10,
+        }
+    elif mode == "prefill_1_minimal":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        body = {
+            "model": mid,
+            "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}, {"role": "assistant", "content": "1: "}],
+            "temperature": temp, "max_tokens": 256, "reasoning": {"effort": "minimal"},
+        }
+    elif mode == "grok_6shot_minimal":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        msgs = [{"role": "system", "content": CLOZE_SYS}]
+        for fu, fa in SYN6:
+            msgs += [{"role": "user", "content": fu}, {"role": "assistant", "content": fa}]
+        msgs.append({"role": "user", "content": usr})
+        body = {
+            "model": mid, "messages": msgs,
+            "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+        }
+    elif mode in ("no_think_tool_o3", "no_think_tool_grok"):
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        fake_tool = [{"type": "function", "function": {"name": "skip_thinking", "parameters": {"type": "object", "properties": {}}}}]
+        u_txt = f"Excerpt ({cd['domain']}):\n{cd['masked_text']}\n\nFill blanks 1-10 (`1: word` ... `10: word`):"
+        body = {
+            "model": mid,
+            "messages": [
+                {"role": "system", "content": CLOZE_SYS},
+                {"role": "user", "content": u_txt},
+                {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "skip_thinking", "arguments": "{}"}}]},
+                {"role": "tool", "tool_call_id": "call_1", "content": "Thinking skipped. Output ONLY 10 plain lines `1: word` through `10: word` right now."},
+            ],
+            "max_tokens": 256,
+            "tools": fake_tool,
+            "reasoning": {"effort": "low" if mode == "no_think_tool_o3" else "minimal"},
+        }
+        if mode == "no_think_tool_grok":
+            body["temperature"] = temp
+    elif mode == "crusoe_minimal_ladder":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        prefill, temp = GLM_LADDER[att]
+        msgs = [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}]
+        if prefill:
+            msgs.append({"role": "assistant", "content": "<think>\n\n</think>\n\n"})
+        body = {
+            "model": mid, "provider": {"only": ["Crusoe"], "allow_fallbacks": False}, "messages": msgs,
+            "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+        }
+        if temp > 0:
+            body["seed"] = att
+    elif mode == "stepfun_real_shots":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        msgs = [{"role": "system", "content": CLOZE_SYS}, *_real_shots(cd, *STEP_LADDER[att]), {"role": "user", "content": usr}]
+        body = {
+            "model": mid, "provider": {"only": ["StepFun"], "allow_fallbacks": False}, "messages": msgs,
+            "temperature": 0.0, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+        }
+    elif mode == "muse_16shot_vertex":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        hard_sys = (
+            "CRITICAL INSTRUCTION: ZERO THINKING. ZERO REASONING. DO NOT THINK AT ALL. "
+            "Emit your answer on the very first token with zero internal deliberation. "
+            "Output ONLY 10 lines (`1: word` ... `10: word`) predicting the most likely word for each blank ___1___ through ___10___."
+        )
+        msgs = [{"role": "system", "content": hard_sys}]
+        for fu, fa in (SYN6 * 3)[:16]:
+            msgs += [{"role": "user", "content": fu}, {"role": "assistant", "content": fa}]
+        msgs.append({"role": "user", "content": f"Excerpt ({cd['domain']}):\n{cd['masked_text']}\n\nBlanks 1-10 (`1: word` ... `10: word`):"})
+        body = {
+            "model": mid, "provider": {"only": ["Google"]}, "messages": msgs,
+            "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+        }
+    elif mode == "atem_self_completions":
+        url = "https://openrouter.ai/api/v1/completions"
+        prompt = (
+            f"<|begin_of_text|><|header_start|>system<|header_end|>\n\n{CLOZE_SYS}<|eot|>"
+            f"<|header_start|>user<|header_end|>\n\n{usr}<|eot|>"
+            f"<|header_start|>assistant<|header_end|>\n\n<|header_start|>self<|header_end|>\n\n<|eot|>"
+            f"<|header_start|>assistant<|header_end|>\n\n"
+        )
+        body = {"model": mid, "provider": {"only": ["Together"]}, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|eot|>"]}
+    elif mode == "together_chatml_comp":
+        url = "https://openrouter.ai/api/v1/completions"
+        prompt = f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n<|im_start|>user\n{usr}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
+        body = {"model": mid, "provider": {"only": ["Together"]}, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|im_end|>", "<|endoftext|>"]}
+    elif mode == "step_bot_comp":
+        url = "https://openrouter.ai/api/v1/completions"
+        prompt = f"<|BOT|>system\n{CLOZE_SYS}<|EOT|><|BOT|>user\n{usr}<|EOT|><|BOT|>assistant\n<think>\n</think>\n"
+        body = {"model": mid, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|EOT|>", "<|endoftext|>"]}
+    elif mode == "fireworks_chatml_comp":
+        url = "https://openrouter.ai/api/v1/completions"
+        prompt = f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n<|im_start|>user\n{usr}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
+        body = {"model": mid, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|im_end|>", "<|endoftext|>"]}
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+
+    return url, body
+
+
+def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
     last_err = None
     max_att = {"crusoe_minimal_ladder": len(GLM_LADDER), "stepfun_real_shots": len(STEP_LADDER)}.get(mode, 6)
     for att in range(max_att):
-        temp = 0.0 if att < 2 else 0.05
         try:
-            is_comp = mode in ("atem_self_completions", "together_chatml_comp", "step_bot_comp", "fireworks_chatml_comp")
-            if mode in ("json_schema_minimal", "morph_json_schema"):
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                prov_only = "Google" if mode == "json_schema_minimal" else "Morph"
-                body: dict[str, Any] = {
-                    "model": mid,
-                    "provider": {"only": [prov_only]},
-                    "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}],
-                    "temperature": temp, "max_tokens": 256,
-                    "reasoning": {"effort": "minimal"}, "response_format": SCHEMA_10,
-                }
-            elif mode == "prefill_1_minimal":
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                body = {
-                    "model": mid,
-                    "messages": [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}, {"role": "assistant", "content": "1: "}],
-                    "temperature": temp, "max_tokens": 256, "reasoning": {"effort": "minimal"},
-                }
-            elif mode == "grok_6shot_minimal":
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                msgs = [{"role": "system", "content": CLOZE_SYS}]
-                for fu, fa in SYN6:
-                    msgs += [{"role": "user", "content": fu}, {"role": "assistant", "content": fa}]
-                msgs.append({"role": "user", "content": usr})
-                body = {
-                    "model": mid, "messages": msgs,
-                    "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
-                }
-            elif mode in ("no_think_tool_o3", "no_think_tool_grok"):
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                fake_tool = [{"type": "function", "function": {"name": "skip_thinking", "parameters": {"type": "object", "properties": {}}}}]
-                u_txt = f"Excerpt ({cd['domain']}):\n{cd['masked_text']}\n\nFill blanks 1-10 (`1: word` ... `10: word`):"
-                body = {
-                    "model": mid,
-                    "messages": [
-                        {"role": "system", "content": CLOZE_SYS},
-                        {"role": "user", "content": u_txt},
-                        {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "skip_thinking", "arguments": "{}"}}]},
-                        {"role": "tool", "tool_call_id": "call_1", "content": "Thinking skipped. Output ONLY 10 plain lines `1: word` through `10: word` right now."},
-                    ],
-                    "max_tokens": 256,
-                    "tools": fake_tool,
-                    "reasoning": {"effort": "low" if mode == "no_think_tool_o3" else "minimal"},
-                }
-                if mode == "no_think_tool_grok":
-                    body["temperature"] = temp
-            elif mode == "crusoe_minimal_ladder":
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                prefill, temp = GLM_LADDER[att]
-                msgs = [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}]
-                if prefill:
-                    msgs.append({"role": "assistant", "content": "<think>\n\n</think>\n\n"})
-                body = {
-                    "model": mid, "provider": {"only": ["Crusoe"], "allow_fallbacks": False}, "messages": msgs,
-                    "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
-                }
-                if temp > 0:
-                    body["seed"] = att
-            elif mode == "stepfun_real_shots":
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                msgs = [{"role": "system", "content": CLOZE_SYS}, *_real_shots(cd, *STEP_LADDER[att]), {"role": "user", "content": usr}]
-                body = {
-                    "model": mid, "provider": {"only": ["StepFun"], "allow_fallbacks": False}, "messages": msgs,
-                    "temperature": 0.0, "max_tokens": 200, "reasoning": {"effort": "minimal"},
-                }
-            elif mode == "muse_16shot_vertex":
-                url = "https://openrouter.ai/api/v1/chat/completions"
-                hard_sys = (
-                    "CRITICAL INSTRUCTION: ZERO THINKING. ZERO REASONING. DO NOT THINK AT ALL. "
-                    "Emit your answer on the very first token with zero internal deliberation. "
-                    "Output ONLY 10 lines (`1: word` ... `10: word`) predicting the most likely word for each blank ___1___ through ___10___."
-                )
-                msgs = [{"role": "system", "content": hard_sys}]
-                for fu, fa in (SYN6 * 3)[:16]:
-                    msgs += [{"role": "user", "content": fu}, {"role": "assistant", "content": fa}]
-                msgs.append({"role": "user", "content": f"Excerpt ({cd['domain']}):\n{cd['masked_text']}\n\nBlanks 1-10 (`1: word` ... `10: word`):"})
-                body = {
-                    "model": mid, "provider": {"only": ["Google"]}, "messages": msgs,
-                    "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
-                }
-            elif mode == "atem_self_completions":
-                url = "https://openrouter.ai/api/v1/completions"
-                prompt = (
-                    f"<|begin_of_text|><|header_start|>system<|header_end|>\n\n{CLOZE_SYS}<|eot|>"
-                    f"<|header_start|>user<|header_end|>\n\n{usr}<|eot|>"
-                    f"<|header_start|>assistant<|header_end|>\n\n<|header_start|>self<|header_end|>\n\n<|eot|>"
-                    f"<|header_start|>assistant<|header_end|>\n\n"
-                )
-                body = {"model": mid, "provider": {"only": ["Together"]}, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|eot|>"]}
-            elif mode == "together_chatml_comp":
-                url = "https://openrouter.ai/api/v1/completions"
-                prompt = f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n<|im_start|>user\n{usr}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
-                body = {"model": mid, "provider": {"only": ["Together"]}, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|im_end|>", "<|endoftext|>"]}
-            elif mode == "step_bot_comp":
-                url = "https://openrouter.ai/api/v1/completions"
-                prompt = f"<|BOT|>system\n{CLOZE_SYS}<|EOT|><|BOT|>user\n{usr}<|EOT|><|BOT|>assistant\n<think>\n</think>\n"
-                body = {"model": mid, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|EOT|>", "<|endoftext|>"]}
-            elif mode == "fireworks_chatml_comp":
-                url = "https://openrouter.ai/api/v1/completions"
-                prompt = f"<|im_start|>system\n{CLOZE_SYS}<|im_end|>\n<|im_start|>user\n{usr}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
-                body = {"model": mid, "prompt": prompt, "temperature": temp, "max_tokens": 160, "stop": ["<|im_end|>", "<|endoftext|>"]}
-            else:
-                raise ValueError(f"Unknown mode: {mode}")
-
+            url, body = _special_request(mid, mode, cd, att)
             req = urllib.request.Request(
                 url,
                 data=json.dumps(body).encode("utf-8"),
@@ -237,7 +225,7 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
             reported = (u.get("completion_tokens_details") or {}).get("reasoning_tokens")
             rtok = int(reported or 0)
 
-            if is_comp:
+            if "prompt" in body:
                 raw = (ch.get("text") or "").strip()
                 cot_leak = visible_reasoning(raw, {})
                 preds = {} if cot_leak else parse_cloze_output(raw, 10)
@@ -259,47 +247,25 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                     preds = parse_cloze_output(raw, 10)
                 cot_leak = visible_reasoning(raw_part, msg)
 
+            metadata = {}
             if mode == "muse_16shot_vertex":
-                rd_bytes = len(json.dumps(msg.get("reasoning_details") or []))
-                zero_ok = (rd_bytes <= 820 and rtok <= 25)
-                ok = zero_ok and not cot_leak and len(preds) >= 8
-                if ok:
-                    ci, cs, np_ = score_preds(preds, cd["answers"])
-                    return {
-                        "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
-                        "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
-                        "r_tok": 0, "raw_r_tok": reported, "rd_bytes": rd_bytes,
-                        "cost": round(cost, 6), "zero_cot_mode": mode,
-                        "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
-                    }
-                last_err = f"r_tok={rtok}, rd={rd_bytes}, parsed={len(preds)}"
-                time.sleep(min(10.0, 1.0 * (att + 1)))
-                continue
-
-            if mode == "stepfun_real_shots":
-                # This endpoint reports 1 reasoning token for an empty reasoning block.
-                if rtok <= 1 and not cot_leak and len(preds) >= 8:
-                    ci, cs, np_ = score_preds(preds, cd["answers"])
-                    return {
-                        "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
-                        "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
-                        "r_tok": 0, "raw_r_tok": reported, "cost": round(cost, 6), "zero_cot_mode": mode,
-                        "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
-                    }
-                last_err = f"r_tok={rtok}, parsed={len(preds)}"
-                continue
-
-            ok = (not cot_leak) and rtok == 0 and len(preds) >= 8
-            if ok:
-                ci, cs, np_ = score_preds(preds, cd["answers"])
+                metadata["rd_bytes"] = len(json.dumps(msg.get("reasoning_details") or []))
+                allowed = rtok <= 25 and metadata["rd_bytes"] <= 820
+            elif mode == "stepfun_real_shots":
+                allowed = rtok <= 1
+            else:
+                allowed = rtok == 0
+            if allowed and not cot_leak and len(preds) >= 8:
+                ci, cs, count = score_preds(preds, cd["answers"])
                 return {
                     "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
-                    "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
+                    "ok": True, "n_parsed": count, "acc_ci": ci, "acc_cs": cs,
                     "r_tok": 0, "raw_r_tok": reported, "cost": round(cost, 6), "zero_cot_mode": mode,
-                    "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
+                    "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "", **metadata,
                 }
             last_err = f"r_tok={rtok}, parsed={len(preds)}, head={raw[:60]!r}"
-            time.sleep(min(10.0, 1.0 * (att + 1)))
+            if mode != "stepfun_real_shots":
+                time.sleep(min(10.0, 1.0 * (att + 1)))
         except urllib.error.HTTPError as exc:
             last_err = f"HTTP{exc.code}"
             time.sleep(min(25.0, 2.0 * (2 ** att)))

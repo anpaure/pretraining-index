@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from anpi_v2 import evidence
 from pplx_protocol_a.rank_stats import spearman
 
 ROOT = Path(__file__).resolve().parent
@@ -71,11 +72,11 @@ def calibrated_ci(
 
 def build() -> None:
     elie_all = json.loads((ROOT / "runs/elie_pretraining_index_parsed.json").read_text())
-    elie_cal = json.loads((ROOT / "runs/live_nce_elie_calibration.json").read_text())
-    oai_main = json.loads((ROOT / "runs/live_nce_blackbox_40pos.json").read_text())
-    oai_hold = json.loads((ROOT / "runs/live_nce_step1_holdouts.json").read_text())
-    or_step2 = json.loads((ROOT / "runs/live_nce_step2_openrouter.json").read_text())
-    bench = json.loads((ROOT / "runs/nce_olmo1b_k8.json").read_text())
+    elie_cal = json.loads(evidence.text(evidence.historical_input(ROOT / "runs/live_nce_elie_calibration.json")))
+    oai_main = json.loads(evidence.text(evidence.historical_input(ROOT / "runs/live_nce_blackbox_40pos.json")))
+    oai_hold = json.loads(evidence.text(evidence.historical_input(ROOT / "runs/live_nce_step1_holdouts.json")))
+    or_step2 = json.loads(evidence.text(evidence.historical_input(ROOT / "runs/live_nce_step2_openrouter.json")))
+    bench = json.loads(evidence.text(evidence.historical_input(ROOT / "runs/nce_olmo1b_k8.json")))
 
     q_chunk_bpb = float(bench["proposal_chunk_bpb"])
     q_doc_bpb = float(bench["proposal_full_doc_bpb"])

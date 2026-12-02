@@ -13,13 +13,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from anpi_v2 import V1_CAL_PATH, V2_SUMMARY_PATH, V2_TRACE_DIR, evidence
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import clustered_se, domain_rates, score_rows
 
-TRACE_DIR = ROOT / "runs" / "anpi_v2_cloze_traces"
-V1_CAL_PATH = ROOT / "runs" / "anpaure_v1_calibrated.json"
-TINKER_SUMMARY = ROOT / "runs" / "bpb_tinker" / "SUMMARY.json"
-OUT_SUMMARY = ROOT / "runs" / "anpi_v2_summary.json"
+TRACE_DIR = V2_TRACE_DIR
+OUT_SUMMARY = V2_SUMMARY_PATH
 
 _NORM = NormalDist()
 _SQRT2 = math.sqrt(2.0)
@@ -31,8 +30,7 @@ OAI_ANCHORS = [
 
 
 def load_traces() -> dict[str, dict]:
-    from anpi_v2.run_cloze_v2 import OPENROUTER_SPECS, TINKER_SPECS, slug_for
-    from anpi_v2.run_cloze_v2_special import SPECIAL_SPECS
+    from anpi_v2.models import OPENROUTER_SPECS, SPECIAL_SPECS, TINKER_SPECS, slug_for
 
     meta_by_slug: dict[str, tuple[str, str, str]] = {}
     for mid, name, *_ in OPENROUTER_SPECS:
@@ -43,12 +41,10 @@ def load_traces() -> dict[str, dict]:
         meta_by_slug[slug_for(mid)] = (mid, name, "tinker")
 
     out: dict[str, dict] = {}
-    if not TRACE_DIR.exists():
-        return out
-    for p in sorted(TRACE_DIR.glob("*.jsonl")):
+    for p in evidence.files(TRACE_DIR, "*.jsonl"):
         slug = p.stem
         mid, name, src = meta_by_slug.get(slug, (slug.replace("__", "/"), slug, "unknown"))
-        rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+        rows = evidence.rows(p)
         ok = [r for r in rows if r.get("ok")]
         if not ok:
             continue
@@ -105,14 +101,6 @@ def eval_regression(xs: np.ndarray, ys: np.ndarray, labs: list[str] | None = Non
 def main() -> None:
     traces = load_traces()
     v1_models = {m["name"]: m for m in json.loads(V1_CAL_PATH.read_text(encoding="utf-8"))["models"]}
-    tinker_wb = {}
-    if TINKER_SUMMARY.exists():
-        ts = json.loads(TINKER_SUMMARY.read_text(encoding="utf-8"))
-        for row in ts.get("models", []):
-            # Match by display name via runs/bpb_tinker or anpi_bpb
-            if row.get("name"):
-                tinker_wb[row["name"]] = row
-
     print(f"Loaded {len(traces)} ANPI v2 Hard-Blank Cloze traces (N=500 docs = 4,694 scored blanks/model).")
 
     # 1. OpenAI 10 Published Base Anchors

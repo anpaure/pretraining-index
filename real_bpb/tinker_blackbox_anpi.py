@@ -33,6 +33,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from real_bpb.scoring import load_anpi_bench_items
 from real_bpb.tinker_bpb import TINKER_PRESETS, _slug
+from anpi_v2 import evidence
 from run_anpaure_v1 import CLEAN_RE, LETTERS, SYS_PROMPT, make_user_prompt
 
 BENCH_LOCAL = _REPO_ROOT / "runs" / "anpaure_v1_n1000.json"
@@ -142,8 +143,8 @@ async def run_blackbox_model(
 
     # Resume support (also re-checks strict parse on any harmless trailing-colon rows)
     existing: dict[str, dict[str, Any]] = {}
-    if out_jsonl.exists():
-        for ln in out_jsonl.read_text(encoding="utf-8").splitlines():
+    if evidence.exists(out_jsonl):
+        for ln in evidence.text(out_jsonl).splitlines():
             if not ln.strip():
                 continue
             rec = json.loads(ln)

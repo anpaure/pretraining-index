@@ -19,7 +19,9 @@ import numpy as np
 from build_anpaure_index_v1 import BENCH_PATH as RANK_BANK, load_traces as load_rankings
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.blind_validation import WB_DIR, load_blind_inputs
-from anpi_v2.build_v2_page import MIXES, OAI_ASC, V1_CAL_PATH, V2_SUMMARY_PATH, V2_TRACE_DIR, fit_ols_log, predict_ols_log
+from anpi_v2.calibration import anchor_scaling, score_axes, MIXES, OAI_ASC
+from anpi_v2 import V1_CAL_PATH, V2_SUMMARY_PATH, V2_TRACE_DIR
+from anpi_v2 import evidence
 from anpi_v2.cloze_scoring import score_rows
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,10 +61,6 @@ BLIND_SLUG = {
 }
 
 
-def _jsonl(path: Path) -> list[dict]:
-    return [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-
-
 def _slug(model_id: str) -> str:
     return model_id.replace("/", "__").replace(":", "_")
 
@@ -90,7 +88,7 @@ def compute() -> dict:
         summ[r["name"] if r["name"] in v1 else r["name"].replace(" Base", "")] = r
     names = [m["name"] for m in cal["models"]]
     lab = {n: by[n]["lab"] for n in names}
-    feat = {n: np.array([math.log(1.0 - summ[n]["acc_ci"]), -S2 * N.inv_cdf(v1[n]["auc"]), -N.inv_cdf(v1[n]["top1_pct"] / 100.0)]) for n in names}
+    feat = {n: score_axes(summ[n]["acc_ci"], v1[n]["auc"], v1[n]["top1_pct"] / 100.0) for n in names}
 
     elie = [n for n in names if by[n]["is_elie"]]
     open12 = [n for n in names if by[n]["anpi_exact"] and "gpt-oss" not in n]
@@ -100,8 +98,7 @@ def compute() -> dict:
     oai_ly = np.log([by[n]["oai_pub"] for n in OAI_ASC])
 
     def z_params(excl_lab: str | None = None):
-        mat = np.array([feat[n] for n in anch29 if lab[n] != excl_lab])
-        return mat.mean(0), mat.std(0, ddof=1)
+        return anchor_scaling(feat, anch29, lab, excl_lab)
 
     frozen = z_params()
 
@@ -123,7 +120,7 @@ def compute() -> dict:
         if b["kind"] == "indexed":
             b["feat"] = feat[idx_by_id["nvidia/nemotron-3.5-super-vl"]]
         else:
-            b["feat"] = np.array([math.log(1.0 - b["acc"]), -S2 * N.inv_cdf(b["auc"]), -N.inv_cdf(b["top1"])])
+            b["feat"] = score_axes(b["acc"], b["auc"], b["top1"])
     lo, hi = min(y_open.values()), max(y_open.values())
 
     def oai_est(n: str, w, fit) -> float:
@@ -186,7 +183,7 @@ def compute() -> dict:
     valid_ids = {item["item_id"] for item in json.loads(RANK_BANK.read_text())["items"]}
     item_ids = sorted(valid_ids)
     for n in need:
-        sc = score_rows(_jsonl(V2_TRACE_DIR / f"{_slug(by[n]['model_id'])}.jsonl"))
+        sc = score_rows(evidence.rows(V2_TRACE_DIR / f"{_slug(by[n]['model_id'])}.jsonl"))
         hits[n] = {d: np.array([sc[i].hits if i in sc else 0 for i in doc_ids[d]], float) for d in DOMAINS}
         blanks[n] = {d: np.array([sc[i].blanks if i in sc else 0 for i in doc_ids[d]], float) for d in DOMAINS}
         rankings, _ = load_rankings(by[n]["model_id"], valid_ids)
@@ -227,12 +224,12 @@ def compute() -> dict:
     # ---- 5. White-box floor: what the test items could tell a perfect reader -----------------
     wb = []
     for slug, name in WB_NAME.items():
-        j = json.loads((WB_ANCHOR_DIR / f"{slug}__tinker.json").read_text(encoding="utf-8"))
+        j = json.loads(evidence.text((WB_ANCHOR_DIR / f"{slug}__tinker.json")))
         wb.append({"name": name, "lab": lab[name], "j": j, "bb_top1": v1[name]["top1_pct"], "acc": summ[name]["acc_ci"]})
     for b in load_blind_inputs():
         if b["kind"] == "collapse":
             continue
-        j = json.loads((WB_DIR / f"{BLIND_SLUG[b['name']]}__tinker.json").read_text(encoding="utf-8"))
+        j = json.loads(evidence.text((WB_DIR / f"{BLIND_SLUG[b['name']]}__tinker.json")))
         rec = {"name": b["name"], "lab": b["lab"], "j": j, "bb_top1": None, "acc": None}
         if b["kind"] == "scored":
             rec.update({"bb_top1": b["top1"] * 100.0, "acc": b["acc"]})
