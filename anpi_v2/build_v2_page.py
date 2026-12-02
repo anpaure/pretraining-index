@@ -800,10 +800,6 @@ _PAGE = """<!DOCTYPE html>
       <span><span class="micro pub">PUB</span> &nbsp;OpenAI&rsquo;s published value for that model</span>
       <span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>
     </div>
-    <div id="subq" class="prose">
-      <h3>SubQ Savant 1.4</h3>
-      <p>Savant sometimes answered a one-word control with zero reported reasoning tokens. On the full ranking and cloze tasks, even the shortest scorable answers used reasoning tokens. Its v2 rank is unresolved. <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/subq_savant/prompt_screen.json">Prompt configurations and per-call results</a></p>
-    </div>
   </section>
 
   <!-- SECTION 2: Accuracy -->
