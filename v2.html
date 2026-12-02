@@ -233,6 +233,11 @@
       <span><span class="micro pub">PUB</span> &nbsp;OpenAI&rsquo;s published value for that model</span>
       <span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>
     </div>
+    <div id="subq" class="prose">
+      <h3>SubQ models without a v2 rank</h3>
+      <p><b>SubQ Snap 1.2</b> chose the authentic continuation on <b>267/954 (28.0%)</b> of the eight-option items (random choice averages 12.5%). Its Decisions API returns a choice from a supplied list. The other half of v2 requires generating missing words. The retired Snap 1.1 and Preview IDs route to Snap 1.2. <a href="https://github.com/anpaure/pretraining-index/tree/main/runs/subq_decisions">Choice results</a> &middot; <a href="https://docs.subq.ai/using-the-api/release-notes/">Model versions</a></p>
+      <p><b>SubQ Savant 1.4</b> used reasoning tokens on all ten benchmark prompts in both pilot configurations. A v2 estimate requires both tests to run with zero reasoning tokens. <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/subq_decisions/savant_pilot.json">Pilot results</a> &middot; <a href="https://docs.subq.ai/endpoints/chat-completions-api/">Savant API settings</a></p>
+    </div>
   </section>
 
   <!-- SECTION 2: Accuracy -->
