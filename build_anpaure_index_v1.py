@@ -957,6 +957,9 @@ def build() -> None:
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8" />
+<script>
+{(ROOT / "docs" / "theme.js").read_text(encoding="utf-8").rstrip()}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Anpaure Pretraining Index (ANPI) — Open &amp; Closed Frontier Models</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2660,10 +2663,6 @@ document.querySelectorAll("#scatterBtns button").forEach(btn => {{
     scatterMetric = btn.dataset.sc;
     renderScatter();
   }});
-}});
-document.getElementById("themeBtn").addEventListener("click", () => {{
-  const root = document.documentElement;
-  root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
 }});
 
 renderLeaderboard();
