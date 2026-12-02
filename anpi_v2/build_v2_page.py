@@ -635,6 +635,9 @@ _PAGE = """<!DOCTYPE html>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Anpaure Pretraining Index (ANPI v2)</title>
+<script id="anpi-theme">
+%%THEME_JS%%
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
@@ -754,7 +757,6 @@ _PAGE = """<!DOCTYPE html>
       <a href="#accuracy">Accuracy</a>
       <a href="#method">Method</a>
       <a href="./writeup.html">Writeup</a>
-      <a href="./v1.html">v1 Archive</a>
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
     <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
@@ -875,11 +877,6 @@ const ICONS = {
 };
 const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">${ICONS[lab] || ICONS._default}</span>`;
 
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-});
-
 // Bar geometry: lower perplexity -> longer bar
 const V_WEAK = 1.08, V_STRONG = 0.70;
 const pos = (v) => Math.max(0, Math.min(100, (V_WEAK - v) / (V_WEAK - V_STRONG) * 100));
@@ -997,6 +994,7 @@ def render_html(data: dict) -> str:
     h = m["honest"]
     nested = sorted([h["nested"]["elie14"]["lolo_mean"], h["nested"]["open12"]["lolo_mean"]])
     fills = {
+        "THEME_JS": (ROOT / "docs" / "theme.js").read_text(encoding="utf-8").rstrip(),
         "N_MODELS": str(m["n_models"]),
         "N_LABS": str(m["n_labs"]),
         "W_OAI": f"{h['interval_pct']['within_openai']:.1f}",
