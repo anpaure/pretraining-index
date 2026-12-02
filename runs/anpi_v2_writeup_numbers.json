@@ -1,18 +1,18 @@
 {
   "totals": {
-    "n_models": 112,
+    "n_models": 113,
     "n_labs": 21,
-    "n_open": 40,
+    "n_open": 41,
     "n_closed": 72,
-    "cloze_docs_scored": 55896,
-    "cloze_blanks_scored": 524758,
-    "ranking_items_scored": 106618,
-    "cloze_cost_usd": 89.11,
+    "cloze_docs_scored": 56396,
+    "cloze_blanks_scored": 529452,
+    "ranking_items_scored": 107569,
+    "cloze_cost_usd": 89.62,
     "cloze_cost_top12_usd": [
       0.8,
       5.85
     ],
-    "v1_cost_usd": 122.39,
+    "v1_cost_usd": 123.12,
     "oai_fit": {
       "a": -0.10777145667796036,
       "b": 0.06483480820960769,

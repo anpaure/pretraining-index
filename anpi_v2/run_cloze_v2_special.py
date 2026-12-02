@@ -80,6 +80,7 @@ SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
     ("openai/gpt-5.1-codex",          "GPT-5.1 Codex",        "no_think_tool_o3",       16),
     ("openai/gpt-5.2-codex",          "GPT-5.2 Codex",        "no_think_tool_o3",       16),
     ("z-ai/glm-5.3-prime",            "GLM-5.3 Prime",        "no_think_tool_grok",     14),
+    ("z-ai/glm-5.4",                  "GLM-5.4",              "crusoe_minimal_ladder",  10),
     ("meta/muse-wonder",              "Muse Wonder",          "muse_16shot_vertex",     12),
     ("meta/muse-spark-open",          "Muse Spark Open",      "atem_self_completions",  12),
     ("reflection/beam-1.0-501b-a23b", "Reflection Beam 1.0",  "together_chatml_comp",   12),
@@ -87,11 +88,17 @@ SPECIAL_SPECS: list[tuple[str, str, str, int]] = [
     ("qwen/qwen3.8-2.4t-a95b",        "Qwen3.8 2.4T-A95B",    "fireworks_chatml_comp",   2),
 ]
 
+# GLM-5.4 cannot disable reasoning. Each step is (empty-think prefill, temperature); the first
+# response with zero reasoning tokens is kept, so most documents stop at the plain temperature-0 step.
+GLM_LADDER: list[tuple[bool, float]] = (
+    [(False, 0.0), (True, 0.0)] + [(False, 0.7)] * 4 + [(True, 0.7)] * 3 + [(False, 1.0)] * 2 + [(True, 0.7)] * 5
+)
+
 
 def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
     usr = make_user_prompt(cd)
     last_err = None
-    max_att = 6
+    max_att = len(GLM_LADDER) if mode == "crusoe_minimal_ladder" else 6
     for att in range(max_att):
         temp = 0.0 if att < 2 else 0.05
         try:
@@ -141,6 +148,18 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                 }
                 if mode == "no_think_tool_grok":
                     body["temperature"] = temp
+            elif mode == "crusoe_minimal_ladder":
+                url = "https://openrouter.ai/api/v1/chat/completions"
+                prefill, temp = GLM_LADDER[att]
+                msgs = [{"role": "system", "content": CLOZE_SYS}, {"role": "user", "content": usr}]
+                if prefill:
+                    msgs.append({"role": "assistant", "content": "<think>\n\n</think>\n\n"})
+                body = {
+                    "model": mid, "provider": {"only": ["Crusoe"], "allow_fallbacks": False}, "messages": msgs,
+                    "temperature": temp, "max_tokens": 200, "reasoning": {"effort": "minimal"},
+                }
+                if temp > 0:
+                    body["seed"] = att
             elif mode == "muse_16shot_vertex":
                 url = "https://openrouter.ai/api/v1/chat/completions"
                 hard_sys = (

@@ -107,6 +107,7 @@ MODEL_META = {
     "moonshotai/kimi-k2.6":              ("Kimi K2.6",             "Moonshot",          "open",   None),
     "z-ai/glm-5.2":                      ("GLM-5.2",               "Zhipu",             "open",   None),
     "z-ai/glm-5.3":                      ("GLM-5.3",               "Zhipu",             "open",   None),
+    "z-ai/glm-5.4":                      ("GLM-5.4",               "Zhipu",             "open",   None),
     "z-ai/glm-5.3-prime":                ("GLM-5.3 Prime",         "Zhipu",             "closed", None),
     "z-ai/glm-5.1":                      ("GLM-5.1",               "Zhipu",             "open",   None),
     "z-ai/glm-5":                        ("GLM-5",                 "Zhipu",             "open",   None),

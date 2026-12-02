@@ -5,7 +5,7 @@
     "scoring_rule": "pairwise_auc_thurstone_probit_log_bpb",
     "n_items": 954,
     "n_unique_source_urls": 908,
-    "common_all29_n": 722,
+    "common_all29_n": 719,
     "common_top6_n": 953,
     "domain_counts": {
       "news": 199,
@@ -16,7 +16,7 @@
     },
     "k_candidates": 8,
     "decoy_model": "mistralai/mistral-small-24b-instruct-2501",
-    "total_eval_cost": 122.39,
+    "total_eval_cost": 123.12,
     "calibration": {
       "transform": "ln(BPB) = intercept + slope * (-d'), d' = sqrt(2) * Phi^{-1}(AUC)",
       "open_bpb_method": "joint_bridge_wls_equal_model",
@@ -3237,7 +3237,7 @@
         0.6211,
         0.6668
       ],
-      "win_rate": 62.1,
+      "win_rate": 62.2,
       "prose_mrr": 0.6111,
       "n_ok": 940,
       "r_tok": 0.0,
@@ -4216,7 +4216,7 @@
         0.5713,
         0.6154
       ],
-      "win_rate": 57.9,
+      "win_rate": 58.0,
       "prose_mrr": 0.5644,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -5183,7 +5183,7 @@
         0.5371,
         0.5814
       ],
-      "win_rate": 55.5,
+      "win_rate": 55.4,
       "prose_mrr": 0.5376,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -6100,6 +6100,95 @@
       "extrapolated": false
     },
     {
+      "name": "GLM-5.4",
+      "lab": "Zhipu",
+      "access": "open",
+      "kind": "post",
+      "unch_bpb": 0.5169,
+      "unch_ci": [
+        0.4801,
+        0.5566
+      ],
+      "unch_sci": [
+        0.5031,
+        0.5312
+      ],
+      "anpi_bpb": 0.5848,
+      "anpi_est": 0.5848,
+      "anpi_ci": [
+        0.5426,
+        0.6303
+      ],
+      "anpi_sci": [
+        0.5691,
+        0.6009
+      ],
+      "anpi_exact": false,
+      "anpi_anchor": false,
+      "anpi_extrap": false,
+      "index_5050": 0.4352,
+      "index_ci": [
+        0.3893,
+        0.4865
+      ],
+      "index_sci": [
+        0.419,
+        0.4519
+      ],
+      "oai_bpb": 0.8771,
+      "oai_est": 0.8771,
+      "oai_ci": [
+        0.8575,
+        0.8971
+      ],
+      "oai_sci": [
+        0.8639,
+        0.8905
+      ],
+      "oai_exact": false,
+      "oai_extrap": false,
+      "nce_doc_bpb": -0.6962,
+      "neg_d_prime": -0.6962,
+      "d_prime": 0.6962,
+      "auc": 0.6887,
+      "auc_ci": [
+        0.6695,
+        0.7081
+      ],
+      "prose_auc": 0.6655,
+      "top1_pct": 28.92,
+      "mrr": 0.5066,
+      "mrr_ci": [
+        0.4852,
+        0.5288
+      ],
+      "win_rate": 50.7,
+      "prose_mrr": 0.4812,
+      "n_ok": 951,
+      "r_tok": 0.0,
+      "n_pos_rtok": 0,
+      "pct_pos_rtok": 0.0,
+      "cot_flagged": false,
+      "strict_zero_cot": true,
+      "dom_auc": {
+        "code": 0.803,
+        "papers": 0.7411,
+        "news": 0.588,
+        "reference": 0.649,
+        "essays": 0.684
+      },
+      "dom_t1": {
+        "code": 42.2,
+        "papers": 34.5,
+        "news": 19.7,
+        "reference": 24.4,
+        "essays": 26.3
+      },
+      "is_anchor": false,
+      "template_bypass": false,
+      "extrapolated": false
+    },
+    {
       "name": "GPT-5.4",
       "lab": "OpenAI",
       "access": "closed",
@@ -6500,7 +6589,7 @@
         0.4673,
         0.5101
       ],
-      "win_rate": 49.2,
+      "win_rate": 49.1,
       "prose_mrr": 0.4608,
       "n_ok": 949,
       "r_tok": 0.0,
@@ -7206,7 +7295,7 @@
         0.4613,
         0.5031
       ],
-      "win_rate": 47.8,
+      "win_rate": 47.7,
       "prose_mrr": 0.4569,
       "n_ok": 950,
       "r_tok": 0.0,
@@ -7556,7 +7645,7 @@
         0.4585,
         0.5011
       ],
-      "win_rate": 47.6,
+      "win_rate": 47.5,
       "prose_mrr": 0.4522,
       "n_ok": 951,
       "r_tok": 0.0,
@@ -8612,7 +8701,7 @@
         0.4355,
         0.4758
       ],
-      "win_rate": 45.0,
+      "win_rate": 44.9,
       "prose_mrr": 0.4344,
       "n_ok": 954,
       "r_tok": 0.0,
@@ -10463,7 +10552,7 @@
         0.3664,
         0.4024
       ],
-      "win_rate": 37.3,
+      "win_rate": 37.2,
       "prose_mrr": 0.3839,
       "n_ok": 950,
       "r_tok": 0.0,

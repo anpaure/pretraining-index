@@ -1,5 +1,5 @@
 {
-  "n_models": 112,
+  "n_models": 113,
   "oai_fit": [
     0.15614037282374274,
     0.42229984487320077
@@ -1200,6 +1200,32 @@
       "v2_oai_bpb": 0.8882,
       "v1_oai_bpb": 0.902,
       "v1_auc": 0.6626
+    },
+    {
+      "model_id": "z-ai/glm-5.4",
+      "name": "GLM-5.4",
+      "provider": "openrouter_special",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_scored_blanks": 4694,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.47626,
+      "acc_cs": 0.47382,
+      "se_acc": 0.00788,
+      "ci95_acc": 0.01545,
+      "cost": 0.514,
+      "domains": {
+        "code": 0.4683,
+        "essays": 0.458,
+        "news": 0.499,
+        "papers": 0.426,
+        "reference": 0.53
+      },
+      "prose_acc": 0.47825,
+      "lab": "Zhipu",
+      "v2_oai_bpb": 0.8896,
+      "v1_oai_bpb": 0.8771,
+      "v1_auc": 0.6887
     },
     {
       "model_id": "amazon/ergo-1.0",
