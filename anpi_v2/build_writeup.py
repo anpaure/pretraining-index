@@ -374,7 +374,7 @@ The last column answers a narrow question: if the only uncertainty were the samp
 - **Served model, not base model.** Post-training can lower the score, and three always-reasoning models are marked as floors.
 - **Carried-over and unarchived figures.** The external benchmark columns in Section 4 and the protocol checks in Section 6 cannot be rebuilt from this repository.
 - **One month of English text.** All documents are from November 2026 in five domains.
-- **Audit coverage.** The v1 audit script's per-model sections read a runner summary that lists 105 of the 116 models with ranking traces. The answer-pattern tests cover all of them; one of the eleven, GPT-4.1 Nano, puts the same option last in 65% of its rankings, which lowers its v1 ranking score but not the share ranked first that v2 uses.
+- **Audit coverage.** The v1 audit script's per-model sections read a runner summary covering {t['v1_runner_models']} models. The answer-pattern tests cover all {t['v1_ranking_models']} models with scored ranking traces. GPT-4.1 Nano puts the same option last in 65% of its rankings. This affects its v1 ranking score. The ranking component of v2 uses only the first choice.
 
 ## 9. Reproduce
 

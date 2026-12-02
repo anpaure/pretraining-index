@@ -254,6 +254,7 @@ function renderLeaderboard() {
   body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
     const col = labColor(m.lab);
     const tags = (m.oai_exact ? `<span class="micro pub" title="OpenAI's published base-model value">PUB ${m.oai_pub.toFixed(3)}</span>` : "")
+      + (m.dual_oai_extrap ? `<span class="micro" title="Score outside the range of the ten OpenAI calibration models">EXTRAP</span>` : "")
       + (m.floor ? `<span class="micro floor" title="Reasoning had to be forced off; may understate the base model">FLOOR</span>` : "");
     const l = pos(m.interval[1]), r = pos(m.interval[0]);
     const notes = [

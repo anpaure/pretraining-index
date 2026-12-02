@@ -179,6 +179,14 @@ class TestTraceAnswerHealth(unittest.TestCase):
             if h is not None:
                 cls.health[mid] = h
 
+    def test_writeup_counts_match_audited_populations(self) -> None:
+        runs = BENCH_PATH.parent
+        runner_ids = set(json.loads((runs / "anpaure_v1_results.json").read_text())["models"])
+        totals = json.loads((runs / "anpi_v2_writeup_numbers.json").read_text())["totals"]
+        self.assertLessEqual(runner_ids, self.health.keys())
+        self.assertEqual(totals["v1_runner_models"], len(runner_ids))
+        self.assertEqual(totals["v1_ranking_models"], len(self.health))
+
     def test_all_live_models_above_chance_overall_and_tail(self) -> None:
         """No model may exhibit inverted ranking overall (AUC <= 0.50) or in the tail (ranks 2..8 <= 0.50)."""
         self.assertGreaterEqual(len(self.health), 80)

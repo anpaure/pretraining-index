@@ -168,6 +168,10 @@ def build_data() -> dict:
     ox_cloze = np.array([x_cloze(n) for n in OAI_ASC], dtype=float)
     ox_v1 = np.array([x_v1(n) for n in OAI_ASC], dtype=float)
 
+    dual_lo, dual_hi = min(ox_dual), max(ox_dual)
+    cloze_lo, cloze_hi = min(ox_cloze), max(ox_cloze)
+    v1_lo, v1_hi = min(ox_v1), max(ox_v1)
+
     fit_oai_dual = fit_ols_log(ox_dual, oai_ys)
     fit_oai_cloze = fit_ols_log(ox_cloze, oai_ys)
     fit_oai_v1 = fit_ols_log(ox_v1, oai_ys)
@@ -437,18 +441,18 @@ def build_data() -> dict:
             "dual_oai": round(pub_oai if is_oai_pub else oai_dual_est, 4),
             "dual_oai_est": round(oai_dual_est, 4),
             "dual_oai_ci": oai_dual_ci,
-            "dual_oai_extrap": (oai_dual_est < 0.761) and not is_oai_pub,
+            "dual_oai_extrap": not (dual_lo <= xd <= dual_hi),
             "interval": [round(math.exp(ly_hat - half), 4), round(math.exp(ly_hat + half), 4)],
             "interval_kind": "within-openai" if same_lab else "cross-lab",
             "floor": nm in FLOOR_MODELS,
             "cloze_oai": round(pub_oai if is_oai_pub else oai_cloze_est, 4),
             "cloze_oai_est": round(oai_cloze_est, 4),
             "cloze_oai_ci": oai_cloze_ci,
-            "cloze_oai_extrap": (oai_cloze_est < 0.761) and not is_oai_pub,
+            "cloze_oai_extrap": not (cloze_lo <= xc <= cloze_hi),
             "v1_oai": round(pub_oai if is_oai_pub else oai_v1_est, 4),
             "v1_oai_est": round(oai_v1_est, 4),
             "v1_oai_ci": oai_v1_ci,
-            "v1_oai_extrap": (oai_v1_est < 0.761) and not is_oai_pub,
+            "v1_oai_extrap": not (v1_lo <= xv <= v1_hi),
             "anpi_exact": anpi_exact,
             "anpi_bpb": anpi_bpb,
             "is_elie": is_elie,

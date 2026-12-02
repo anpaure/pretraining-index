@@ -21,6 +21,17 @@ CAL_PATH = ROOT / "runs" / "anpi_v2_calibrated.json"
 HTML_PATH = ROOT / "docs" / "v2.html"
 
 
+def reference_accuracy(documents, domains):
+    """Reference accuracy in percent, pooling retained blanks inside each domain."""
+    hits, blanks = Counter(), Counter()
+    for domain, correct, retained in documents:
+        hits[domain] += correct
+        blanks[domain] += retained
+    if any(blanks[domain] == 0 for domain in domains):
+        return None
+    return 100 * sum(hits[domain] / blanks[domain] for domain in domains) / len(domains)
+
+
 def main() -> None:
     fails = 0
     warns = 0
@@ -84,7 +95,9 @@ def main() -> None:
     echo_word_models = []
     think_in_preds = []
     blank10_drops = []
-    trace_doc_ok: dict[str, dict[str, float]] = {}
+    ref_slug = "openai__gpt-6.2-astra"
+    reference_docs = {}
+    trace_doc_ok = {}
 
     for p in trace_files:
         rows = evidence.rows(p)
@@ -98,7 +111,7 @@ def main() -> None:
         pos_empty = np.zeros(10, dtype=float)
         n_lt10 = 0
         literal_word_cnt = 0
-        doc_map = {}
+        scored_ids = set()
         domain_hits = Counter()
         denominators = Counter()
 
@@ -130,7 +143,9 @@ def main() -> None:
             domain_hits[domain] += hits
             denominators[domain] += len(slots)
             if slots:
-                doc_map[r["doc_id"]] = hits / len(slots)
+                scored_ids.add(r["doc_id"])
+                if p.stem == ref_slug:
+                    reference_docs[r["doc_id"]] = (domain, hits, len(slots))
             if int(r.get("n_parsed") or 0) < 10:
                 n_lt10 += 1
             for bi, (pr, a) in enumerate(zip(preds, ans)):
@@ -143,7 +158,7 @@ def main() -> None:
                 if "think" in pr.lower() and a.lower() != "think" and ("<" in pr or ">" in pr):
                     think_in_preds.append((p.stem, r["doc_id"], pr))
 
-        trace_doc_ok[p.stem] = doc_map
+        trace_doc_ok[p.stem] = scored_ids
         rates = {dom: domain_hits[dom] / n for dom, n in denominators.items() if n}
         re_acc_pct = round(100 * sum(rates.values()) / len(rates), 2) if rates else 0.0
         cm = cal_by_slug.get(p.stem)
@@ -190,18 +205,18 @@ def main() -> None:
     else:
         check(True, "Zero literal 'word' echo pathologies across all models")
 
-    # 3. Selection-bias audit for every model < 498/500 (compare on exact shared docs vs GPT-6.2 Astra & Kimi K3!)
-    ref_slug = "openai__gpt-6.2-astra"
-    ref_map = trace_doc_ok[ref_slug]
-    ref_full = float(np.mean(list(ref_map.values()))) * 100.0
-    print("\n  --- Selection-Bias Audit for all models < 498/500 (vs GPT-6.2 Astra 500/500) ---")
+    # Compare the reference model's score on its full and shared sets.
+    ref_full = reference_accuracy(reference_docs.values(), expected)
+    print("\n  --- Missing-document audit for models < 498/500 (reference: GPT-6.2 Astra) ---")
     for m in sorted((m for m in cal["models"] if m["n_ok"] < 498), key=lambda x: x["n_ok"]):
         sl = m["model_id"].replace("/", "__").replace(":", "_")
-        dm = trace_doc_ok[sl]
-        shared = set(dm) & set(ref_map)
-        ref_sh = float(np.mean([ref_map[d] for d in shared])) * 100.0
-        bias = ref_sh - ref_full  # positive = dropped docs were harder -> inflates model!
-        print(f"    {m['name']:24s} ({m['n_ok']:3d}/500) | ref_shared_delta = {bias:+5.2f}% ({'slight upward bias' if bias > 0.25 else ('slight downward bias' if bias < -0.25 else 'negligible')})")
+        shared = reference_docs.keys() & trace_doc_ok[sl]
+        ref_shared = reference_accuracy((reference_docs[d] for d in shared), expected)
+        label = f"{m['name']:24s} ({m['n_ok']:3d}/500)"
+        if ref_shared is None:
+            warn(f"{label} | reference comparison unavailable: a shared domain has no scored blanks")
+        else:
+            print(f"    {label} | ref_shared_delta = {ref_shared - ref_full:+5.2f} pp")
 
     # 4. Cross-metric outlier audit (v2 Cloze vs v1 AUC residuals across all models)
     xs = np.array([m["v1_auc"] for m in cal["models"]])

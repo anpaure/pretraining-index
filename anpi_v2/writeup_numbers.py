@@ -82,7 +82,8 @@ def _loo(x: np.ndarray, ly: np.ndarray) -> np.ndarray:
 def compute() -> dict:
     cal = json.loads(CAL_PATH.read_text(encoding="utf-8"))
     by = {m["name"]: m for m in cal["models"]}
-    v1 = {m["name"]: m for m in json.loads(V1_CAL_PATH.read_text(encoding="utf-8"))["models"]}
+    v1_data = json.loads(V1_CAL_PATH.read_text(encoding="utf-8"))
+    v1 = {m["name"]: m for m in v1_data["models"]}
     summ = {}
     for r in json.loads(V2_SUMMARY_PATH.read_text(encoding="utf-8"))["models"]:
         summ[r["name"] if r["name"] in v1 else r["name"].replace(" Base", "")] = r
@@ -289,7 +290,7 @@ def compute() -> dict:
 
     for mix, w in MIXES.items():
         mixes[mix]["oai_rho"] = round(spearman(np.array([xval(feat[n], w) for n in OAI_ASC]), oai_ly), 3)
-    v1_meta = json.loads(V1_CAL_PATH.read_text(encoding="utf-8"))["meta"]
+    runner_models = json.loads((ROOT / "runs/anpaure_v1_results.json").read_text())["models"]
     totals = {
         "n_models": len(names), "n_labs": len(set(lab.values())),
         "n_open": sum(1 for n in names if by[n]["access"] == "open"), "n_closed": sum(1 for n in names if by[n]["access"] != "open"),
@@ -297,7 +298,9 @@ def compute() -> dict:
         "ranking_items_scored": sum(v1[n]["n_ok"] for n in names),
         "cloze_cost_usd": round(sum(summ[n].get("cost") or 0.0 for n in names), 2),
         "cloze_cost_top12_usd": [round(min(summ[n].get("cost") or 0.0 for n in names[:12]), 2), round(max(summ[n].get("cost") or 0.0 for n in names[:12]), 2)],
-        "v1_cost_usd": v1_meta["total_eval_cost"],
+        "v1_cost_usd": v1_data["meta"]["total_eval_cost"],
+        "v1_runner_models": len(runner_models),
+        "v1_ranking_models": sum(bool(m["n_ok"]) for m in v1_data["models"]),
         "oai_fit": {k: cal["meta"]["oai_fits"]["dual"][k] for k in ("a", "b", "s2")},
     }
 

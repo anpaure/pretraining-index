@@ -190,6 +190,27 @@ class ValidationTests(unittest.TestCase):
                 rebuilt = build_v2_page.build_data()
         self.assertEqual(rebuilt, build_v2_page.build_data())
 
+    def test_extrapolation_uses_each_predictors_anchor_range(self):
+        models = json.loads(build_v2_page.OUT_JSON.read_text())["models"]
+        anchors = [m for m in models if m["oai_exact"]]
+        for axis, predictor in (("dual", "x_dual_t1"), ("cloze", "x_cloze"), ("v1", "x_v1")):
+            lo, hi = min(m[predictor] for m in anchors), max(m[predictor] for m in anchors)
+            for m in models:
+                with self.subTest(axis=axis, model=m["name"]):
+                    if m["oai_exact"]:
+                        self.assertFalse(m[f"{axis}_oai_extrap"])
+                    elif m[predictor] not in (lo, hi):
+                        # A published predictor is rounded; a tie at its displayed
+                        # boundary need not be a tie on the full-precision axis.
+                        self.assertEqual(m[f"{axis}_oai_extrap"], not lo < m[predictor] < hi)
+        carbon = next(m for m in models if m["name"] == "Gemini 4 Carbon")
+        self.assertTrue(carbon["dual_oai_extrap"])
+        self.assertGreater(carbon["dual_oai_est"], min(m["oai_pub"] for m in anchors))
+
+    def test_reference_pools_blanks_before_averaging_domains(self):
+        docs = [("code", 1, 1), ("code", 0, 3), ("news", 2, 2)]
+        self.assertEqual(audit_v2.reference_accuracy(docs, {"code", "news"}), 62.5)
+
     def test_independent_audit_flags_corrupt_evidence(self):
         real_rows = evidence.rows
 
@@ -197,6 +218,8 @@ class ValidationTests(unittest.TestCase):
             rows = real_rows(path)
             for r in rows:
                 r["n_parsed"] = 10
+                if path.stem == "meta__muse-wonder" and r["domain"] == "code":
+                    r["ok"] = False
             if path.stem == "openai__gpt-4.1":
                 rows.pop()
                 rows[0]["preds"] = []
@@ -237,6 +260,7 @@ class ValidationTests(unittest.TestCase):
                 "[FAIL] Independent raw-prediction replay",
                 "[FAIL] Trace <->",
                 "[FAIL] Zero <think>",
+                "reference comparison unavailable",
                 "Blank-10 truncation/drop",
                 "Models echoing literal",
                 "Zero models have >2% partial parses",
