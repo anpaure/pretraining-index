@@ -84,6 +84,15 @@ def sum_tinker_logprobs(logprobs: Sequence[float | None], score_from: int) -> fl
     return nll
 
 
+def fit_candidate_context(prefix_ids: list[int], candidates: list[list[int]], max_len: int) -> tuple[list[list[int]], int]:
+    """Trim the same history from every candidate, keeping a common conditioning token."""
+    shared = common_prefix_len_all([prefix_ids, *candidates])
+    cut = max(0, max(map(len, candidates)) - max_len)
+    if shared <= cut:
+        raise ValueError("Candidates require more context than fits with a shared prefix token")
+    return [ids[cut:] for ids in candidates], shared - cut
+
+
 def exact_conditional_logprob_tinker(
     prefix_ids: Sequence[int],
     prefix_lps: Sequence[float | None] | None,
@@ -91,6 +100,8 @@ def exact_conditional_logprob_tinker(
     full_lps: Sequence[float | None],
 ) -> float:
     """Exact ln p(cand | prefix) = ln p(prefix + cand) - ln p(prefix) from Tinker logprob lists."""
+    if len(full_lps) != len(full_ids) or (prefix_lps is not None and len(prefix_lps) != len(prefix_ids)):
+        raise ValueError("Tinker logprobs must align with their input token IDs")
     lcp = longest_common_prefix_len(prefix_ids, full_ids)
     start = max(1, lcp)
     full_tail_nll = sum_tinker_logprobs(full_lps, start) if start < len(full_ids) else 0.0
@@ -123,6 +134,8 @@ async def _compute_lp_with_retry(
             try:
                 fut = client.compute_logprobs(prompt, prompt_logprobs_last_n=clamped)
                 res = await fut
+                if len(res) != len(token_ids):
+                    raise ValueError(f"Tinker returned {len(res)} logprobs for {len(token_ids)} tokens")
                 return list(res)
             except Exception as exc:
                 if attempt == max_retries - 1:
@@ -191,21 +204,17 @@ async def evaluate_model_on_tinker(
             pref_text = it["prefix_text"]
             p_raw = [int(x) for x in tok.encode(pref_text, add_special_tokens=False)]
             p_ids = ([int(bos_id)] + p_raw) if has_bos else p_raw
-            if len(p_ids) > max_len - 256:
-                p_ids = p_ids[-(max_len - 256) :]
 
             cand_id_lists: list[list[int]] = []
             for cand in it["candidates"]:
                 f_raw = [int(x) for x in tok.encode(pref_text + cand, add_special_tokens=False)]
                 f_ids = ([int(bos_id)] + f_raw) if has_bos else f_raw
-                if len(f_ids) > max_len:
-                    f_ids = f_ids[-max_len:]
                 cand_id_lists.append(f_ids)
 
             # Find the longest prefix shared identically by prefix_ids AND all 8 candidates.
             # This eliminates BPE dangling-space artifacts while conditioning all 8 candidates
             # on the exact same token history H = f_k[:start] (strictly negative logprobs!).
-            start = max(1, common_prefix_len_all([p_ids, *cand_id_lists]))
+            cand_id_lists, start = fit_candidate_context(p_ids, cand_id_lists, max_len)
             scored_cand_bytes = [
                 max(1, len(tok.decode(f_ids[start:]).encode("utf-8")))
                 for f_ids in cand_id_lists

@@ -68,6 +68,17 @@ def build_rank_nce_prompt(item: Mapping[str, Any], *, max_prefix_chars: int = 14
     return sys_prompt, user_prompt
 
 
+CLEAN_RE = re.compile(r"^[A-H](?:\s*,\s*[A-H]){7}\s*$")
+
+
+def is_strict_ranking(row: Mapping[str, Any]) -> bool:
+    """Admission rule for a scored eight-way ANPI ranking."""
+    raw = (row.get("raw") or "").strip()
+    if not row.get("ok") or row.get("cot_leak") or int(row.get("r_tok") or 0) != 0:
+        return False
+    return bool(CLEAN_RE.fullmatch(raw) and len({letter.strip() for letter in raw.split(",")}) == 8)
+
+
 def parse_letter_ranking(text: str, k: int) -> tuple[list[str], bool]:
     """Parse a permutation of `A..<k>` from raw model text; return `(ranking, complete)`."""
     letters = LETTERS_MAX[:k]
@@ -105,9 +116,16 @@ def score_rank_nce_cv(
         raise ValueError(f"Too few valid Rank-NCE observations ({len(ok)})")
 
     N = len(ok)
-    ranks = np.array([int(r["gold_rank"]) for r in ok], dtype=int)
+    raw_ranks = np.array([float(r["gold_rank"]) for r in ok])
+    if k_candidates < 2 or not np.all((raw_ranks >= 1) & (raw_ranks <= k_candidates) & (raw_ranks == np.floor(raw_ranks))):
+        raise ValueError("Gold ranks must be integers in the candidate range 1..K, with K >= 2")
+    ranks = raw_ranks.astype(int)
     docs = sorted({str(r["doc_id"]) for r in ok})
-    k_folds = min(n_folds, max(2, len(docs)))
+    if len(docs) < 2 or n_folds < 2:
+        raise ValueError("Document cross-validation requires at least two documents and two folds")
+    if n_boot < 1 or not math.isfinite(mean_chunk_bytes) or mean_chunk_bytes <= 0:
+        raise ValueError("Positive bootstrap count and mean chunk size required")
+    k_folds = min(n_folds, len(docs))
     dfold = {d: i % k_folds for i, d in enumerate(docs)}
     r_idx = np.arange(1, k_candidates + 1, dtype=float)
 

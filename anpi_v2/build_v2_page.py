@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
 from anpi_v2.blind_validation import BASE_PAIR, INDEXED_MODEL_ID, load_blind_inputs
 
@@ -95,7 +96,7 @@ def fit_ols_log(xs: np.ndarray, ys: np.ndarray) -> dict:
     xbar = float(np.mean(xs))
     sxx = float(np.sum((xs - xbar) ** 2))
     r = float(np.corrcoef(xs, ly)[0, 1])
-    rho = float(np.corrcoef(np.argsort(np.argsort(xs)), np.argsort(np.argsort(ly)))[0, 1])
+    rho = spearman(xs, ly)
     tcrit = _T975.get(df, 1.96)
     return {
         "a": float(a), "b": float(b), "s2": s2, "xbar": xbar, "sxx": sxx,
@@ -132,7 +133,7 @@ def stress_suite(xs: np.ndarray, ys: np.ndarray) -> dict:
 
     return {
         "r": round(float(np.corrcoef(xs, ly)[0, 1]), 4),
-        "rho": round(float(np.corrcoef(np.argsort(np.argsort(xs)), np.argsort(np.argsort(ly)))[0, 1]), 4),
+        "rho": round(spearman(xs, ly), 4),
         "loo_mean": round(float(np.mean(loo)), 2),
         "loo_med": round(float(np.median(loo)), 2),
         "loo_max": round(float(np.max(loo)), 2),
@@ -174,7 +175,7 @@ def eval_open12(xs: np.ndarray, ys: np.ndarray, labs: list[str]) -> dict:
             lolo.append(abs(math.exp(a + b * xs[i]) - ys[i]) / ys[i] * 100.0)
     return {
         "r": round(float(np.corrcoef(xs, ly)[0, 1]), 4),
-        "rho": round(float(np.corrcoef(np.argsort(np.argsort(xs)), np.argsort(np.argsort(ly)))[0, 1]), 4),
+        "rho": round(spearman(xs, ly), 4),
         "loo_mean": round(float(np.mean(loo)), 2),
         "lolo_mean": round(float(np.mean(lolo)), 2),
         "lolo_max": round(float(np.max(lolo)), 2),
@@ -386,8 +387,8 @@ def build_data() -> dict:
     lab_of = {nm: v1[nm]["lab"] for nm in all_names}
     w_live = np.array(MIXES[LIVE_MIX])
 
-    def z_params(excl_lab: str | None = None) -> tuple[np.ndarray, np.ndarray]:
-        mat = np.array([feat[n] for n in anch29 if lab_of[n] != excl_lab])
+    def z_params(*excluded_labs: str) -> tuple[np.ndarray, np.ndarray]:
+        mat = np.array([feat[n] for n in anch29 if lab_of[n] not in excluded_labs])
         return mat.mean(0), mat.std(0, ddof=1)
 
     def lolo_fixed(names: list[str], ys: dict[str, float], w: np.ndarray, zp_fn) -> dict[str, tuple]:
@@ -413,7 +414,8 @@ def build_data() -> dict:
         for hl in sorted(set(lab_of[n] for n in names)):
             zp = z_params(hl)
             tr = [n for n in names if lab_of[n] != hl]
-            best = min(MIXES, key=lambda k: pct_abs(lolo_fixed(tr, ys, np.array(MIXES[k]), lambda _h: zp)))
+            inner_scaling = {lab: z_params(hl, lab) for lab in {lab_of[n] for n in tr}}
+            best = min(MIXES, key=lambda k: pct_abs(lolo_fixed(tr, ys, np.array(MIXES[k]), inner_scaling.__getitem__)))
             w = np.array(MIXES[best])
             xf = lambda n: float(np.dot(w, (feat[n] - zp[0]) / zp[1]))
             b, a = np.polyfit([xf(n) for n in tr], [math.log(ys[n]) for n in tr], 1)
@@ -594,7 +596,7 @@ def build_data() -> dict:
     v2_accs = np.array([m["acc_ci"] for m in models_out])
     global_corr = {
         "r": round(float(np.corrcoef(v1_aucs, v2_accs)[0, 1]), 4),
-        "rho": round(float(np.corrcoef(np.argsort(np.argsort(v1_aucs)), np.argsort(np.argsort(v2_accs)))[0, 1]), 4),
+        "rho": round(spearman(v1_aucs, v2_accs), 4),
     }
 
     h2h = compute_paired_h2h(models_out)
@@ -828,7 +830,7 @@ _PAGE = """<!DOCTYPE html>
     <h2 class="sec-title">How is this calculated?</h2>
     <div class="prose">
       <ol>
-        <li><b>Two tests, reasoning off.</b> Fill in ten blanks in each of 500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions. Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check for reported reasoning tokens where telemetry is available.</li>
+        <li><b>Two direct-answer tests.</b> Fill in ten blanks in each of 500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions. Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check reasoning telemetry where available.</li>
         <li><b>Scored blanks.</b> In code, exclude a blank if its answer appears elsewhere in the masked text as a whole word, ignoring case. Pool correct answers over retained blanks within each domain and average the five domain accuracies. Code contributes 20% using 694 blanks.</li>
         <li><b>One score.</b> Each test is put on a common scale using a fixed set of 29 reference models, and the two are averaged.</li>
         <li><b>One scale.</b> A straight-line fit maps that score onto the log of the base-model loss OpenAI published for ten of its models.</li>

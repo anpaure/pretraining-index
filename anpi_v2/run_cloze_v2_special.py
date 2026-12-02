@@ -29,16 +29,17 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2.cloze_scoring import mean_accuracy
+from anpi_v2.trace_store import load_existing_ok, merge_results
 
 from anpi_v2.run_cloze_v2 import (
     BENCH_PATH,
     CLOZE_SYS,
     TRACE_DIR,
-    load_existing_ok,
     make_user_prompt,
     parse_cloze_output,
     score_preds,
     slug_for,
+    visible_reasoning,
 )
 
 SCHEMA_10 = {
@@ -233,11 +234,12 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
             ch = (j.get("choices") or [{}])[0]
             u = j.get("usage") or {}
             cost = float(u.get("cost") or 0.0)
-            rtok = int(((u.get("completion_tokens_details") or {}).get("reasoning_tokens")) or 0)
+            reported = (u.get("completion_tokens_details") or {}).get("reasoning_tokens")
+            rtok = int(reported or 0)
 
             if is_comp:
                 raw = (ch.get("text") or "").strip()
-                cot_leak = "<think" in raw.lower()
+                cot_leak = visible_reasoning(raw, {})
                 preds = {} if cot_leak else parse_cloze_output(raw, 10)
             else:
                 msg = ch.get("message") or {}
@@ -255,18 +257,18 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                 else:
                     raw = raw_part
                     preds = parse_cloze_output(raw, 10)
-                cot_leak = False
+                cot_leak = visible_reasoning(raw_part, msg)
 
             if mode == "muse_16shot_vertex":
                 rd_bytes = len(json.dumps(msg.get("reasoning_details") or []))
                 zero_ok = (rd_bytes <= 820 and rtok <= 25)
-                ok = zero_ok and len(preds) >= 8
+                ok = zero_ok and not cot_leak and len(preds) >= 8
                 if ok:
                     ci, cs, np_ = score_preds(preds, cd["answers"])
                     return {
                         "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
                         "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
-                        "r_tok": 0, "raw_r_tok": rtok, "rd_bytes": rd_bytes,
+                        "r_tok": 0, "raw_r_tok": reported, "rd_bytes": rd_bytes,
                         "cost": round(cost, 6), "zero_cot_mode": mode,
                         "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
                     }
@@ -276,12 +278,12 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
 
             if mode == "stepfun_real_shots":
                 # This endpoint reports 1 reasoning token for an empty reasoning block.
-                if rtok <= 1 and not (msg.get("reasoning") or "").strip() and "think>" not in raw and len(preds) >= 8:
+                if rtok <= 1 and not cot_leak and len(preds) >= 8:
                     ci, cs, np_ = score_preds(preds, cd["answers"])
                     return {
                         "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
                         "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
-                        "r_tok": 0, "raw_r_tok": rtok, "cost": round(cost, 6), "zero_cot_mode": mode,
+                        "r_tok": 0, "raw_r_tok": reported, "cost": round(cost, 6), "zero_cot_mode": mode,
                         "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
                     }
                 last_err = f"r_tok={rtok}, parsed={len(preds)}"
@@ -293,7 +295,7 @@ def _call_special_one(key: str, mid: str, mode: str, cd: dict) -> dict:
                 return {
                     "doc_id": cd["doc_id"], "domain": cd["domain"], "url": cd.get("url"),
                     "ok": True, "n_parsed": np_, "acc_ci": ci, "acc_cs": cs,
-                    "r_tok": 0, "cost": round(cost, 6), "zero_cot_mode": mode,
+                    "r_tok": 0, "raw_r_tok": reported, "cost": round(cost, 6), "zero_cot_mode": mode,
                     "preds": [preds.get(i, "") for i in range(1, 11)], "raw_head": "",
                 }
             last_err = f"r_tok={rtok}, parsed={len(preds)}, head={raw[:60]!r}"
@@ -323,14 +325,7 @@ def run_special_model(spec: tuple[str, str, str, int], docs: list[dict], key: st
     if todo:
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
             new_recs = list(ex.map(lambda cd: _call_special_one(key, mid, mode, cd), todo))
-    by_id = dict(existing)
-    for r in new_recs:
-        if r.get("ok") or r["doc_id"] not in by_id:
-            by_id[r["doc_id"]] = r
-    ordered = [by_id[d["doc_id"]] for d in docs if d["doc_id"] in by_id]
-    with out_path.open("w", encoding="utf-8") as f:
-        for r in ordered:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    ordered = merge_results(out_path, docs, new_recs)
     ok = [r for r in ordered if r.get("ok")]
     cost = sum(float(r.get("cost") or 0.0) for r in ordered)
     ci = mean_accuracy(ok)

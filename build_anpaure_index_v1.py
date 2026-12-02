@@ -33,13 +33,15 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from collections import defaultdict
 from pathlib import Path
 from statistics import NormalDist
 
 import numpy as np
 
+from pplx_protocol_a.rank_stats import spearman
+
+from pplx_protocol_a.nce_bpb import CLEAN_RE, is_strict_ranking as is_strict_valid
 from pplx_protocol_a.nce_bpb import score_rank_nce_cv
 
 ROOT = Path(__file__).resolve().parent
@@ -51,7 +53,6 @@ OUT_HTML = ROOT / "anpaure_pretraining_index.html"
 OUT_JSON = ROOT / "runs/anpaure_v1_calibrated.json"
 
 DOMAINS = ("code", "papers", "news", "reference", "essays")
-CLEAN_RE = re.compile(r"^[A-H](?:\s*,\s*[A-H]){7}\s*$")
 _NORM = NormalDist()
 _SQRT2 = math.sqrt(2.0)
 
@@ -225,17 +226,6 @@ def slug_for(model_id: str) -> str:
     return model_id.replace("/", "__").replace(":", "_")
 
 
-def spearman(a: np.ndarray, b: np.ndarray) -> float:
-    ra = np.argsort(np.argsort(a))
-    rb = np.argsort(np.argsort(b))
-    return float(np.corrcoef(ra, rb)[0, 1])
-
-
-def is_strict_valid(r: dict) -> bool:
-    if not r.get("ok"):
-        return False
-    raw = (r.get("raw") or "").strip()
-    return bool(CLEAN_RE.match(raw) and len(set(re.findall(r"[A-H]", raw))) == 8)
 
 
 def load_traces(model_id: str, valid_ids: set[str]) -> tuple[list[dict], float]:

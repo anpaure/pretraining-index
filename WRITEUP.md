@@ -8,7 +8,7 @@ OpenAI has published base-model log-perplexity for ten of its models and argued 
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
-- **Coverage.** 114 models from 21 labs (73 closed, 41 open-weight). No scored response contains reasoning tokens.
+- **Coverage.** 114 models from 21 labs (73 closed, 41 open-weight).
 - **OpenAI models.** With each published value held out in turn, the estimate is off by 0.79% on average and 1.44% at worst. Predicting the two strongest models from the other eight gives 0.74%.
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives 1.7% to 2.1% for the published metric, and 2.2% to 2.5% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is 2.1% for the four inside the calibrated range and 4.3% overall, because the two smallest were under-predicted by 6% and 12%.
@@ -37,11 +37,11 @@ Exam-style proxies avoid the access problem but have their own:
 
 **Pick the continuation.** 954 passages from 908 source documents, also from November 2026 and the same five domains. Each is shown with eight candidate continuations: the real one and seven written by a mid-sized open model (Mistral Small 24B). The model ranks all eight. Version 2 uses only how often the real continuation is ranked first; version 1 used the whole ranking.
 
-Both tests use text from November 2026, chosen to postdate the training data of the models tested, and neither poses a question that reasoning could solve.
+Both tests use text from November 2026, chosen to postdate the training data of the models tested, and ask for short, directly scored answers.
 
 ### 2.2 Reasoning off
 
-Every request disables reasoning, and a response that reports any reasoning tokens is not scored. The index rests on 56,895 scored fill-in-the-blank responses (534,138 blanks) and 108,518 scored rankings. 14 models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
+We ask for direct answers and check reported reasoning tokens where available. The index rests on 56,895 scored fill-in-the-blank responses (534,138 blanks) and 108,518 scored rankings. 14 models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
 
 ### 2.3 One score, one scale
 
@@ -142,11 +142,11 @@ The same tests applied to three public proxies. The ANPI columns are computed fr
 | OpenAI, two strongest predicted from the rest | 0.74% | 1.43% | 8.55% | 7.27% | 8.68% |
 | o3 against GPT-4.1, which share a base | 0.29% | 0.77% | 3.44% | 5.18% | 6.89% |
 | Elie's open-weight BPB, lab held out | 1.68% | 3.41% | 4.72% | too few shared | not tested |
-| Score change when reasoning is allowed | none | none | 8 to 10 points | o3 +18 points | o3 +21 points |
+| Score change when reasoning is allowed | not measured | not measured | 8 to 10 points | o3 +18 points | o3 +21 points |
 | Raw score of the strongest model | 64.4% / 59.5% | 59.5% | 79.1% | 94.0% | 90.4% |
 | Cost per frontier model | $2 to $9 | $1 to $3 | not measured | not measured | $35 to $88 |
 
-Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is 2.21% (Section 3.2). Correlation with Elie's BPB is r = +0.972 for v2, +0.911 for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. Reasoning cannot change an ANPI score because responses with reasoning tokens are not scored. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: $1 to $3 for the ranking test, plus $0.80 to $5.85 for fill-in-the-blank in v2.
+Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is 2.21% (Section 3.2). Correlation with Elie's BPB is r = +0.972 for v2, +0.911 for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: $1 to $3 for the ranking test, plus $0.80 to $5.85 for fill-in-the-blank in v2.
 
 Within OpenAI, v2 and v1 are close and both are roughly three to four times tighter than the exam proxies. The gain from v1 to v2 is across labs and at the top of the range.
 

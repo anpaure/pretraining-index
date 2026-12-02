@@ -26,6 +26,8 @@ from statistics import NormalDist
 
 import numpy as np
 
+from pplx_protocol_a.rank_stats import spearman
+
 ROOT = Path(__file__).resolve().parent
 BENCH_PATH = ROOT / "runs/anpaure_v1_n1000.json"
 CORPUS_PATH = ROOT / "data/anpaure_v1_corpus_1000.jsonl"
@@ -98,7 +100,8 @@ def main() -> None:
                 continue
             raw = (rec.get("raw") or "").strip()
             lets = re.findall(r"[A-H]", raw)
-            is_c = bool(rec.get("ok") and STRICT_RE.match(raw) and len(lets) == 8 and len(set(lets)) == 8)
+            is_c = bool(rec.get("ok") and not rec.get("cot_leak") and int(rec.get("r_tok") or 0) == 0
+                        and STRICT_RE.match(raw) and len(lets) == 8 and len(set(lets)) == 8)
             prev = by_id.get(iid)
             if prev is None or (is_c and not prev["_c"]) or (is_c and rec.get("clean_retry")):
                 rec["_c"] = is_c
@@ -226,7 +229,7 @@ def main() -> None:
     fa = np.array([x["auc"] for x in live_models], dtype=float)
     pa = np.array([x["prose_auc"] for x in live_models], dtype=float)
     r_fp = float(np.corrcoef(fa, pa)[0, 1])
-    rho_fp = float(np.corrcoef(np.argsort(np.argsort(fa)), np.argsort(np.argsort(pa)))[0, 1])
+    rho_fp = spearman(fa, pa)
     top9_all_auc = {m["name"] for m in sorted(live_models, key=lambda x: -x["auc"])[:9]}
     top9_prose_auc = {m["name"] for m in sorted(live_models, key=lambda x: -x["prose_auc"])[:9]}
     top9_all_mrr = [m["name"] for m in sorted(live_models, key=lambda x: -x["mrr"])[:9]]

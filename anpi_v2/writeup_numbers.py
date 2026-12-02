@@ -16,6 +16,8 @@ from statistics import NormalDist
 
 import numpy as np
 
+from build_anpaure_index_v1 import BENCH_PATH as RANK_BANK, load_traces as load_rankings
+from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.blind_validation import WB_DIR, load_blind_inputs
 from anpi_v2.build_v2_page import MIXES, OAI_ASC, V1_CAL_PATH, V2_SUMMARY_PATH, V2_TRACE_DIR, fit_ols_log, predict_ols_log
 from anpi_v2.cloze_scoring import score_rows
@@ -23,7 +25,6 @@ from anpi_v2.cloze_scoring import score_rows
 ROOT = Path(__file__).resolve().parent.parent
 CAL_PATH = ROOT / "runs" / "anpi_v2_calibrated.json"
 OUT_PATH = ROOT / "runs" / "anpi_v2_writeup_numbers.json"
-V1_TRACE_DIR = ROOT / "runs" / "anpaure_v1_traces"
 WB_ANCHOR_DIR = ROOT / "runs" / "bpb_tinker"
 N, S2, LN2 = NormalDist(), math.sqrt(2.0), math.log(2.0)
 DOMAINS = ("code", "essays", "news", "papers", "reference")
@@ -182,12 +183,14 @@ def compute() -> dict:
     bank_docs = json.loads((ROOT / "runs" / "anpi_v2_cloze_500.json").read_text(encoding="utf-8"))["docs"]
     doc_ids = {d: [x["doc_id"] for x in bank_docs if x["domain"] == d] for d in DOMAINS}
     hits, blanks, first = {}, {}, {}
-    item_ids = sorted({r["item_id"] for n in need for r in _jsonl(V1_TRACE_DIR / f"{_slug(by[n]['model_id'])}.jsonl")})
+    valid_ids = {item["item_id"] for item in json.loads(RANK_BANK.read_text())["items"]}
+    item_ids = sorted(valid_ids)
     for n in need:
         sc = score_rows(_jsonl(V2_TRACE_DIR / f"{_slug(by[n]['model_id'])}.jsonl"))
         hits[n] = {d: np.array([sc[i].hits if i in sc else 0 for i in doc_ids[d]], float) for d in DOMAINS}
         blanks[n] = {d: np.array([sc[i].blanks if i in sc else 0 for i in doc_ids[d]], float) for d in DOMAINS}
-        t1 = {r["item_id"]: float(r["gold_rank"] == 1) for r in _jsonl(V1_TRACE_DIR / f"{_slug(by[n]['model_id'])}.jsonl") if r.get("ok") and r.get("gold_rank")}
+        rankings, _ = load_rankings(by[n]["model_id"], valid_ids)
+        t1 = {r["item_id"]: float(r["gold_rank"] == 1) for r in rankings}
         first[n] = np.array([t1.get(i, np.nan) for i in item_ids])
     rng = np.random.default_rng(7)
     draws = {n: [] for n in top}
@@ -286,14 +289,6 @@ def compute() -> dict:
         "corr_gap_vs_axis_disagreement": round(float(np.corrcoef(wt - bb, z(bb) - z(cl))[0, 1]), 2),
         "top1_gap_by_lab": {k: {"mean_points": round(float(np.mean(v)), 1), "n": len(v)} for k, v in sorted(gap.items())},
     }
-
-    def spearman(x: np.ndarray, y: np.ndarray) -> float:
-        def ranks(v):  # average ranks, so the tied published values of GPT-5 and GPT-5.1 are handled
-            order = np.argsort(v); r = np.empty(len(v)); r[order] = np.arange(len(v), dtype=float)
-            for u in np.unique(v):
-                r[v == u] = r[v == u].mean()
-            return r
-        return float(np.corrcoef(ranks(x), ranks(y))[0, 1])
 
     for mix, w in MIXES.items():
         mixes[mix]["oai_rho"] = round(spearman(np.array([xval(feat[n], w) for n in OAI_ASC]), oai_ly), 3)

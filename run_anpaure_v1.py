@@ -13,7 +13,6 @@ import concurrent.futures
 import gzip
 import json
 import os
-import re
 import threading
 import time
 import urllib.error
@@ -22,16 +21,10 @@ from pathlib import Path
 
 import numpy as np
 
+from pplx_protocol_a.nce_bpb import CLEAN_RE, is_strict_ranking as is_strict_valid_record
 from pplx_protocol_a.nce_bpb import LETTERS_MAX, parse_letter_ranking, score_rank_nce_cv
 
-CLEAN_RE = re.compile(r"^[A-H](?:\s*,\s*[A-H]){7}\s*$")
 
-
-def is_strict_valid_record(r: dict) -> bool:
-    if not r.get("ok"):
-        return False
-    raw = (r.get("raw") or "").strip()
-    return bool(CLEAN_RE.match(raw) and len(set(re.findall(r"[A-H]", raw))) == 8)
 
 ROOT = Path(__file__).resolve().parent
 BENCH_PATH = ROOT / "runs/anpaure_v1_n1000.json"
@@ -233,7 +226,8 @@ def call_one(
             ch = (resp.get("choices") or [{}])[0]
             txt = ((ch.get("message") or {}).get("content") or "").strip()
             u = resp.get("usage") or {}
-            rt = int((u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0)
+            reported = (u.get("completion_tokens_details") or {}).get("reasoning_tokens")
+            rt = int(reported or 0)
             cost = float(u.get("cost") or 0.0)
             if not txt:
                 # If reasoning ate max_tokens, retry once with larger budget (up to 2560)
@@ -259,7 +253,9 @@ def call_one(
                 "ok": True,
                 "complete": comp,
                 "gold_rank": gold_rank,
-                "raw": txt[:40],
+                "raw": txt,
+                "raw_r_tok": reported,
+                "cot_leak": bool(((ch.get("message") or {}).get("reasoning") or "").strip()),
                 "r_tok": rt,
                 "cost": cost,
             }
@@ -321,9 +317,11 @@ def run_model(
             rec = json.loads(line)
             prev = done_map.get(rec["item_id"])
             is_c = is_strict_valid_record(rec)
-            if is_c or (prev is None and not retry_failed):
-                if prev is None or is_c or not is_strict_valid_record(prev):
+            if prev is None:
+                if is_c or not retry_failed:
                     done_map[rec["item_id"]] = rec
+            elif is_c and (rec.get("clean_retry") or not is_strict_valid_record(prev)):
+                done_map[rec["item_id"]] = rec
 
     todo = [it for it in items if it["item_id"] not in done_map]
     lock = threading.Lock()
@@ -358,7 +356,7 @@ def run_model(
 
     summary = None
     domain_stats: dict[str, dict] = {}
-    if len(ok_recs) >= 10:
+    if len(ok_recs) >= 10 and len({r["doc_id"] for r in ok_recs}) >= 2:
         # Use nominal q_doc_bpb=0.600 (scale cancels cleanly under linear calibration, while info_gain_bits is exact!)
         summary = score_rank_nce_cv(
             ok_recs,

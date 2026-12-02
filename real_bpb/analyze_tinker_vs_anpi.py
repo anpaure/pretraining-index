@@ -16,6 +16,8 @@ if str(ROOT) not in sys.path:
 
 from real_bpb.tinker_bpb import _slug
 
+from pplx_protocol_a.rank_stats import spearman
+
 TINKER_DIR = ROOT / "runs" / "bpb_tinker"
 TINKER_BB_DIR = ROOT / "runs" / "bpb_tinker_blackbox"
 CAL_JSON = ROOT / "runs" / "anpaure_v1_calibrated.json"
@@ -42,19 +44,13 @@ TINKER_TO_ANPI: dict[str, str] = {
 }
 
 
-def _rank(arr: np.ndarray) -> np.ndarray:
-    order = np.argsort(arr)
-    ranks = np.empty_like(order, dtype=float)
-    ranks[order] = np.arange(len(arr), dtype=float)
-    return ranks
-
 
 def _corr(x: list[float], y: list[float]) -> tuple[float, float]:
     ax, ay = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     if len(ax) < 3:
         return (float("nan"), float("nan"))
     r = float(np.corrcoef(ax, ay)[0, 1])
-    rho = float(np.corrcoef(_rank(ax), _rank(ay))[0, 1])
+    rho = spearman(ax, ay)
     return (r, rho)
 
 

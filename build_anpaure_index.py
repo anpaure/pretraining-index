@@ -19,6 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
+from pplx_protocol_a.rank_stats import spearman
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -107,11 +109,6 @@ def build() -> None:
             s, c = np.polyfit(x[m], y[m], 1)
             errs.append(abs(c + s * x[i] - y[i]) / y[i] * 100)
         return float(np.mean(errs))
-
-    def spearman(a, b):
-        ra = np.argsort(np.argsort(a))
-        rb = np.argsort(np.argsort(b))
-        return float(np.corrcoef(ra, rb)[0, 1])
 
     rows = []
     # Add all 27 open models from Elie's Index (exact teacher-forced ground truth!)

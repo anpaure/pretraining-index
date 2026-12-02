@@ -13,6 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import clustered_se, domain_rates, score_rows
 
 TRACE_DIR = ROOT / "runs" / "anpi_v2_cloze_traces"
@@ -31,10 +32,7 @@ OAI_ANCHORS = [
 
 def load_traces() -> dict[str, dict]:
     from anpi_v2.run_cloze_v2 import OPENROUTER_SPECS, TINKER_SPECS, slug_for
-    try:
-        from anpi_v2.run_cloze_v2_special import SPECIAL_SPECS
-    except Exception:
-        SPECIAL_SPECS = []
+    from anpi_v2.run_cloze_v2_special import SPECIAL_SPECS
 
     meta_by_slug: dict[str, tuple[str, str, str]] = {}
     for mid, name, *_ in OPENROUTER_SPECS:
@@ -85,7 +83,7 @@ def load_traces() -> dict[str, dict]:
 def eval_regression(xs: np.ndarray, ys: np.ndarray, labs: list[str] | None = None) -> dict:
     ly = np.log(ys)
     rv = float(np.corrcoef(xs, ly)[0, 1])
-    rho = float(np.corrcoef(np.argsort(np.argsort(xs)), np.argsort(np.argsort(ly)))[0, 1])
+    rho = spearman(xs, ly)
     loo = []
     for i in range(len(xs)):
         msk = np.arange(len(xs)) != i
@@ -208,7 +206,7 @@ def main() -> None:
         ax = np.array([r["v1_auc"] for r in both])
         cx = np.array([r["acc_ci"] for r in both])
         rv = float(np.corrcoef(ax, cx)[0, 1])
-        rho = float(np.corrcoef(np.argsort(np.argsort(ax)), np.argsort(np.argsort(cx)))[0, 1])
+        rho = spearman(ax, cx)
         print(f"\nGlobal v1 ANPI AUC vs v2 Zero-Decoy HardCloze across {len(both)} models: r = {rv:+.4f}, rho = {rho:+.4f}")
 
     OUT_SUMMARY.write_text(json.dumps({"n_models": len(rows_out), "oai_fit": oai_fit, "models": rows_out}, indent=2))

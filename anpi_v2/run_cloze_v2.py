@@ -34,6 +34,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2.cloze_scoring import mean_accuracy
+from anpi_v2.trace_store import load_existing_ok, merge_results
 
 from real_bpb.tinker_bpb import TINKER_PRESETS
 from real_bpb.tinker_blackbox_anpi import _stop_tokens_for
@@ -170,6 +171,14 @@ def slug_for(mid: str) -> str:
     return mid.strip().replace("/", "__").replace(":", "_")
 
 
+def visible_reasoning(raw: str, message: dict) -> bool:
+    # Some completion templates echo an empty closing tag before the first answer.
+    body = raw.lstrip().lower().removeprefix("</think>")
+    return bool((message.get("reasoning") or "").strip()) or any(
+        marker in body for marker in ("<think", "</think>", "content_thinking")
+    )
+
+
 def parse_cloze_output(raw: str, n_blanks: int = 10) -> dict[int, str]:
     s = raw.strip()
     if s.startswith("</think>"):
@@ -181,14 +190,15 @@ def parse_cloze_output(raw: str, n_blanks: int = 10) -> dict[int, str]:
             k = int(m.group(1))
             if 1 <= k <= n_blanks and k not in preds:
                 preds[k] = m.group(2)
-    # Fallback: handle inline comma-separated `1: foo, 2: bar, ...` if <8 matched by line
-    if len(preds) < 8:
+    # Fill missing positions even when the first pass already met the scoring threshold.
+    # Some endpoints put several numbered answers on one line.
+    if len(preds) < n_blanks:
         for m in re.finditer(r"(?:^|[\s,;])(?:_{0,3})(\d{1,2})(?:_{0,3})\s*[:.)\-=]+\s*(?:`|\"|')*([A-Za-z_][A-Za-z0-9_]*)", s):
             k = int(m.group(1))
             if 1 <= k <= n_blanks and k not in preds:
                 preds[k] = m.group(2)
     # Fallback 2: strict whole-line `1 word` (no colon/dot, e.g. small models omitting punctuation)
-    if len(preds) < 8:
+    if len(preds) < n_blanks:
         for ln in s.splitlines():
             m = re.match(r"^\s*(\d{1,2})\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", ln)
             if m:
@@ -210,19 +220,6 @@ def score_preds(preds: dict[int, str], answers: list[str]) -> tuple[float, float
     ci = sum(1 for i, a in enumerate(answers, 1) if preds.get(i, "").lower() == a.lower()) / n
     cs = sum(1 for i, a in enumerate(answers, 1) if preds.get(i, "") == a) / n
     return round(ci, 4), round(cs, 4), len(preds)
-
-
-def load_existing_ok(path: Path) -> dict[str, dict]:
-    out: dict[str, dict] = {}
-    if not path.exists():
-        return out
-    for ln in path.read_text(encoding="utf-8").splitlines():
-        if not ln.strip():
-            continue
-        r = json.loads(ln)
-        if r.get("ok"):
-            out[r["doc_id"]] = r
-    return out
 
 
 # ---- OpenRouter Runner ----
@@ -258,7 +255,8 @@ def _call_openrouter_one(key: str, mid: str, rcfg: dict | None, max_tok: int, cd
             r_tok = int(det.get("reasoning_tokens") or 0)
             cost = float(usage.get("cost") or 0.0)
             preds = parse_cloze_output(raw, len(cd["answers"]))
-            ok = len(preds) >= 8 and r_tok == 0
+            cot_leak = visible_reasoning(raw, msg)
+            ok = len(preds) >= 8 and r_tok == 0 and not cot_leak
             ci, cs, n_parsed = score_preds(preds, cd["answers"])
             return {
                 "doc_id": cd["doc_id"],
@@ -268,7 +266,7 @@ def _call_openrouter_one(key: str, mid: str, rcfg: dict | None, max_tok: int, cd
                 "n_parsed": n_parsed,
                 "acc_ci": ci,
                 "acc_cs": cs,
-                "r_tok": r_tok,
+                "r_tok": r_tok, "raw_r_tok": det.get("reasoning_tokens"), "cot_leak": cot_leak,
                 "cost": round(cost, 6),
                 "preds": [preds.get(i, "") for i in range(1, len(cd["answers"]) + 1)],
                 "raw_head": raw[:120] if not ok else "",
@@ -293,14 +291,7 @@ def run_openrouter_model(spec: tuple[str, str, dict | None, int, int], docs: lis
     if todo:
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
             new_recs = list(ex.map(lambda cd: _call_openrouter_one(key, mid, rcfg, max_tok, cd), todo))
-    by_id = dict(existing)
-    for r in new_recs:
-        if r.get("ok") or r["doc_id"] not in by_id:
-            by_id[r["doc_id"]] = r
-    ordered = [by_id[d["doc_id"]] for d in docs if d["doc_id"] in by_id]
-    with out_path.open("w", encoding="utf-8") as f:
-        for r in ordered:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    ordered = merge_results(out_path, docs, new_recs)
 
     ok = [r for r in ordered if r.get("ok")]
     n_pos = sum(1 for r in ordered if int(r.get("r_tok") or 0) > 0)
@@ -339,10 +330,6 @@ def _render_tinker_chat(tok: Any, tid: str, usr_p: str) -> str:
 
 
 async def run_tinker_model(spec: tuple[str, str, str], docs: list[dict], concurrency: int = 96) -> dict:
-    import tinker
-    from tinker import types
-    from transformers import AutoTokenizer
-
     preset, name, canonical_mid = spec
     tid = TINKER_PRESETS[preset]
     TRACE_DIR.mkdir(parents=True, exist_ok=True)
@@ -353,6 +340,10 @@ async def run_tinker_model(spec: tuple[str, str, str], docs: list[dict], concurr
 
     new_recs: list[dict] = []
     if todo:
+        import tinker
+        from tinker import types
+        from transformers import AutoTokenizer
+
         svc = tinker.ServiceClient()
         cli = await svc.create_sampling_client(base_model=tid)
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -379,7 +370,7 @@ async def run_tinker_model(spec: tuple[str, str, str], docs: list[dict], concurr
             for st in stops:
                 if st and st in raw:
                     raw = raw.split(st, 1)[0].strip()
-            cot_leak = any(tag in raw.lower() for tag in ("<think", "content_thinking"))
+            cot_leak = visible_reasoning(raw, {})
             preds = {} if cot_leak else parse_cloze_output(raw, len(cd["answers"]))
             ok = (not cot_leak) and len(preds) >= 8
             ci, cs, n_parsed = score_preds(preds, cd["answers"])
@@ -392,14 +383,7 @@ async def run_tinker_model(spec: tuple[str, str, str], docs: list[dict], concurr
 
         new_recs = await asyncio.gather(*(_one(d) for d in todo))
 
-    by_id = dict(existing)
-    for r in new_recs:
-        if r.get("ok") or r["doc_id"] not in by_id:
-            by_id[r["doc_id"]] = r
-    ordered = [by_id[d["doc_id"]] for d in docs if d["doc_id"] in by_id]
-    with out_path.open("w", encoding="utf-8") as f:
-        for r in ordered:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    ordered = merge_results(out_path, docs, new_recs)
 
     ok = [r for r in ordered if r.get("ok")]
     ci = mean_accuracy(ok)

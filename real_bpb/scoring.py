@@ -125,11 +125,11 @@ def sum_vllm_window_nll(
         tid = int(token_ids[pos])
         if tid in entry:
             val = entry[tid]
-        elif len(entry) == 1:
-            val = next(iter(entry.values()))
         else:
             raise KeyError(f"Token id {tid} not found in prompt_logprobs at pos {pos}")
-        lp = float(val.logprob) if hasattr(val, "logprob") else float(val)
+        if isinstance(val, dict):
+            val = val["logprob"]
+        lp = float(getattr(val, "logprob", val))
         nll -= lp
     return nll
 

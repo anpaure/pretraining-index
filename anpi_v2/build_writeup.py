@@ -160,13 +160,13 @@ def render_markdown() -> str:
         "oai_r": f"{live['oai_r']:+.3f} / {live['oai_rho']:+.3f}", "loo": f"{st['loo_mean']:.2f}% ({st['loo_max']:.1f}%)",
         "loo11": f"{x['oai11']['Dual-T1']['loo']:.2f}% ({x['oai11']['Dual-T1']['max']:.1f}%)", "up2": f"{st['up2_mean']:.2f}%", "o3": f"{abs(o3['dual']):.2f}%",
         "elie": f"{h['fixed']['elie14']:.2f}%",
-        "reasoning": "none", "top": f"{f52['acc_ci']:.1f}% / {f52['v1_top1']:.1f}%",
+        "reasoning": "not measured", "top": f"{f52['acc_ci']:.1f}% / {f52['v1_top1']:.1f}%",
         "cost": f"${1 + t['cloze_cost_top12_usd'][0]:.0f} to ${3 + t['cloze_cost_top12_usd'][1]:.0f}",
     }
     v1c = {
         "oai_r": f"{v1m['oai_r']:+.3f} / {v1m['oai_rho']:+.3f}", "loo": f"{sv['loo_mean']:.2f}% ({sv['loo_max']:.1f}%)",
         "loo11": f"{x['oai11']['v1 AUC']['loo']:.2f}% ({x['oai11']['v1 AUC']['max']:.1f}%)", "up2": f"{sv['up2_mean']:.2f}%", "o3": f"{abs(o3['v1']):.2f}%",
-        "elie": f"{v1m['elie_lolo']:.2f}%", "reasoning": "none",
+        "elie": f"{v1m['elie_lolo']:.2f}%", "reasoning": "not measured",
         "top": f"{f52['v1_top1']:.1f}%", "cost": V1_RANKING_COST,
     }
     ext_rows = [
@@ -210,7 +210,7 @@ OpenAI has published base-model log-perplexity for ten of its models and argued 
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
-- **Coverage.** {t['n_models']} models from {t['n_labs']} labs ({t['n_closed']} closed, {t['n_open']} open-weight). No scored response contains reasoning tokens.
+- **Coverage.** {t['n_models']} models from {t['n_labs']} labs ({t['n_closed']} closed, {t['n_open']} open-weight).
 - **OpenAI models.** With each published value held out in turn, the estimate is off by {st['loo_mean']:.2f}% on average and {st['loo_max']:.2f}% at worst. Predicting the two strongest models from the other eight gives {st['up2_mean']:.2f}%.
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives {h['fixed']['elie14']:.1f}% to {h['fixed']['open12']:.1f}% for the published metric, and {nest_e['lolo_mean']:.1f}% to {nest_t['lolo_mean']:.1f}% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is {bl['mean_abs_in_range']:.1f}% for the {_word(bl['n_in_range'])} inside the calibrated range and {bl['mean_abs_all']:.1f}% overall, because the two smallest were under-predicted by {abs(small[1]['err_pct']):.0f}% and {abs(small[0]['err_pct']):.0f}%.
@@ -239,11 +239,11 @@ Exam-style proxies avoid the access problem but have their own:
 
 **Pick the continuation.** 954 passages from 908 source documents, also from November 2026 and the same five domains. Each is shown with eight candidate continuations: the real one and seven written by a mid-sized open model (Mistral Small 24B). The model ranks all eight. Version 2 uses only how often the real continuation is ranked first; version 1 used the whole ranking.
 
-Both tests use text from November 2026, chosen to postdate the training data of the models tested, and neither poses a question that reasoning could solve.
+Both tests use text from November 2026, chosen to postdate the training data of the models tested, and ask for short, directly scored answers.
 
 ### 2.2 Reasoning off
 
-Every request disables reasoning, and a response that reports any reasoning tokens is not scored. The index rests on {t['cloze_docs_scored']:,} scored fill-in-the-blank responses ({t['cloze_blanks_scored']:,} blanks) and {t['ranking_items_scored']:,} scored rankings. {_word(n_special, cap=True)} models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
+We ask for direct answers and check reported reasoning tokens where available. The index rests on {t['cloze_docs_scored']:,} scored fill-in-the-blank responses ({t['cloze_blanks_scored']:,} blanks) and {t['ranking_items_scored']:,} scored rankings. {_word(n_special, cap=True)} models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
 
 ### 2.3 One score, one scale
 
@@ -305,7 +305,7 @@ The same tests applied to three public proxies. The ANPI columns are computed fr
 
 {ext_tbl}
 
-Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is {nest_e['lolo_mean']:.2f}% (Section 3.2). Correlation with Elie's BPB is r = {m['elie14']['dual_t1']['r']:+.3f} for v2, {m['elie14']['v1']['r']:+.3f} for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. Reasoning cannot change an ANPI score because responses with reasoning tokens are not scored. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: {V1_RANKING_COST} for the ranking test, plus ${t['cloze_cost_top12_usd'][0]:.2f} to ${t['cloze_cost_top12_usd'][1]:.2f} for fill-in-the-blank in v2.
+Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is {nest_e['lolo_mean']:.2f}% (Section 3.2). Correlation with Elie's BPB is r = {m['elie14']['dual_t1']['r']:+.3f} for v2, {m['elie14']['v1']['r']:+.3f} for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: {V1_RANKING_COST} for the ranking test, plus ${t['cloze_cost_top12_usd'][0]:.2f} to ${t['cloze_cost_top12_usd'][1]:.2f} for fill-in-the-blank in v2.
 
 Within OpenAI, v2 and v1 are close and both are roughly three to four times tighter than the exam proxies. The gain from v1 to v2 is across labs and at the top of the range.
 
