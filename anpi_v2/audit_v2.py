@@ -209,13 +209,34 @@ def main() -> None:
     html_txt = HTML_PATH.read_text(encoding="utf-8")
     check(f'"n_models": {len(cal["models"])}' in html_txt, f"docs/v2.html embeds exact n_models={len(cal['models'])}")
 
+    # 5b. Honest error model: nested selection, held-out blind test, per-model 95% intervals
+    hon = cal["meta"]["honest"]
+    nst, fx, bl = hon["nested"], hon["fixed"], hon["blind"]
+    check(nst["elie14"]["lolo_mean"] >= fx["elie14"] and nst["open12"]["lolo_mean"] >= fx["open12"],
+          f"Nested cross-lab error (mix chosen inside each fold): Elie-14 {nst['elie14']['lolo_mean']:.2f}% / Tinker-12 {nst['open12']['lolo_mean']:.2f}% (fixed Dual-T1: {fx['elie14']:.2f}% / {fx['open12']:.2f}%)")
+    check(bl["n"] == 7 and bl["n_in_range"] == 4 and hon["sigma_x_n"] == 30,
+          f"Held-out blind test: {bl['n']} models, {bl['mean_abs_in_range']:.2f}% in range (n={bl['n_in_range']}), {bl['mean_abs_all']:.2f}% overall, {bl['n_outside_interval']} outside the fit interval")
+    ms = cal["models"]
+    check(all(m["interval"][0] < m["dual_oai_est"] < m["interval"][1] for m in ms)
+          and [m["rank"] for m in sorted(ms, key=lambda m: m["dual_oai_est"])] == list(range(1, len(ms) + 1)),
+          f"All {len(ms)} models ranked on one basis (fitted estimate) with an interval around it")
+    check(hon["interval_pct"]["cross_lab"] > hon["interval_pct"]["within_openai"]
+          and all(m["interval_kind"] == ("within-openai" if m["lab"] == "OpenAI" else "cross-lab") for m in ms),
+          f"Intervals: OpenAI +/-{hon['interval_pct']['within_openai']:.1f}%, other labs +/-{hon['interval_pct']['cross_lab']:.1f}% (cross-lab sigma_x={hon['sigma_x']:.3f} from {hon['sigma_x_n']} held-out residuals)")
+    pubs = [m for m in ms if m["oai_exact"]]
+    check(len(pubs) == 10 and all(m["interval"][0] <= m["oai_pub"] <= m["interval"][1] for m in pubs) and hon["oai_loo_covered"] >= 9,
+          f"OpenAI published values inside the interval for {sum(m['interval'][0] <= m['oai_pub'] <= m['interval'][1] for m in pubs)}/10 anchors (leave-one-out: {hon['oai_loo_covered']}/10)")
+    stale = [s for s in (f"{e14['lolo_mean']:.2f}%", f"{o12['lolo_mean']:.2f}%", f"{j19['joint_lolo']:.2f}%") if s in html_txt]
+    check("%%" not in html_txt.split("<script>")[0] and not stale, f"docs/v2.html has no unfilled placeholders and does not headline selection-optimistic LOLO figures (stale={stale})")
+
     # 6. Secret & hygiene check (split literals so audit_v2.py never self-matches)
     sec_re = re.compile("|".join(["sk-or-" + "v1-", "tml-[A-Za-z0-9]{20}", "/" + "Users/", "amir" + r"\.nuriyev"]))
     sec_hits = []
-    for f in [HTML_PATH, CAL_PATH, BENCH_PATH] + list((ROOT / "anpi_v2").glob("*.py")) + trace_files:
+    blind_files = [f for d in ("bpb_tinker_blind", "bpb_tinker_blackbox_blind", "anpi_v2_blind_traces") for f in sorted((ROOT / "runs" / d).glob("*"))]
+    for f in [HTML_PATH, CAL_PATH, BENCH_PATH] + list((ROOT / "anpi_v2").glob("*.py")) + trace_files + blind_files:
         if sec_re.search(f.read_text(encoding="utf-8", errors="ignore")):
             sec_hits.append(str(f))
-    check(len(sec_hits) == 0, f"Zero secrets / personal paths across all v2 code, HTML, JSON, and 101 traces (hits={sec_hits})")
+    check(len(sec_hits) == 0, f"Zero secrets / personal paths across all v2 code, HTML, JSON, 101 traces and {len(blind_files)} held-out files (hits={sec_hits})")
 
     print(f"\n=== AUDIT SUMMARY: fails={fails}, warns={warns} ===")
     if fails > 0:

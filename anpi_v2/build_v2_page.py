@@ -1,12 +1,8 @@
-"""Build ANPI v2 calibrated JSON and interactive editorial dashboard (`docs/v2.html`).
+"""Build ANPI v2 calibrated JSON and the public page (`docs/v2.html`).
 
-Includes:
-  - 54 native zero-CoT models evaluated on 500 unique-URL Nov-2026 docs (5,000 hard blanks/model)
-  - Full OpenAI 10-anchor stress-test suite: LOO (10), L2O (45), L3O (120),
-    Upward Extrap (2 & 3), Downward Extrap (2 & 3), Missing-Middle (3 & 4), Forward-Half Walk (5->5)
-  - 12-model / 6-lab exact 1,000-doc white-box BPB validation (incl. Inkling 2 Small at 500/500)
-  - Interactive OpenAI Base Perplexity Scale graph (Dual-Axis v2 vs Solo Zero-Decoy Cloze vs v1 K=8)
-  - Interactive OpenAI 10-anchor calibration scatter + 12-model exact-BPB scatter + 54-model leaderboard
+The JSON carries every calibration and stress-test result (OpenAI-10 hold-outs, Elie-14 and
+Tinker-12 open-weight validation, nested cross-lab error, held-out blind test). The page shows
+only the ranking with 95% intervals, a short accuracy section and the method.
 """
 
 from __future__ import annotations
@@ -23,6 +19,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from anpi_v2.blind_validation import BASE_PAIR, INDEXED_MODEL_ID, load_blind_inputs
 
 V1_CAL_PATH = ROOT / "runs" / "anpaure_v1_calibrated.json"
 V2_SUMMARY_PATH = ROOT / "runs" / "anpi_v2_summary.json"
@@ -43,6 +41,22 @@ OAI_ASC = [
     "GPT-4o", "GPT-4.1", "GPT-5", "GPT-5.1", "GPT-5.2",
     "GPT-5.4", "GPT-5.5", "GPT-5.6 Sol", "GPT-6 Astra", "GPT-6.2 Astra",
 ]
+
+# Candidate mixes as weights on (Cloze, v1 AUC, v1 Top-1) z-scores. The live metric is Dual-T1;
+# the others exist only so the cross-lab error can be re-measured with the mix chosen inside each fold.
+MIXES = {
+    "v1 AUC": (0.0, 1.0, 0.0),
+    "Top-1": (0.0, 0.0, 1.0),
+    "Cloze": (1.0, 0.0, 0.0),
+    "Dual-AUC": (0.5, 0.5, 0.0),
+    "Triad": (0.5, 0.25, 0.25),
+    "Dual-T1": (0.5, 0.0, 0.5),
+}
+LIVE_MIX = "Dual-T1"
+
+# Zero reasoning had to be forced on these always-reasoning models, and each scores below a sibling
+# that shares its base, so the estimate is a floor on the base model rather than a point estimate.
+FLOOR_MODELS = {"o3", "GPT-5.1 Codex", "GPT-5.2 Codex"}
 
 LAB_COLORS = {
     "Anthropic": "#d97757",
@@ -371,7 +385,122 @@ def build_data() -> dict:
         "dual_t1": eval_joint19(x_dual_t1),
     }
 
-    # Assemble all 70 models
+    # ---- Honest error model: nested selection, held-out blind test, cross-lab interval ----
+    feat = {nm: np.array([raw_cl[nm], raw_v1[nm], raw_t1[nm]]) for nm in all_names}
+    lab_of = {nm: v1[nm]["lab"] for nm in all_names}
+    w_live = np.array(MIXES[LIVE_MIX])
+
+    def z_params(excl_lab: str | None = None) -> tuple[np.ndarray, np.ndarray]:
+        mat = np.array([feat[n] for n in anch29 if lab_of[n] != excl_lab])
+        return mat.mean(0), mat.std(0, ddof=1)
+
+    def lolo_fixed(names: list[str], ys: dict[str, float], w: np.ndarray, zp_fn) -> dict[str, tuple]:
+        """Leave-one-lab-out for one fixed mix -> {model: (signed ln residual, fold slope, prediction, 95% interval)}."""
+        out = {}
+        for hl in sorted(set(lab_of[n] for n in names)):
+            mu, sd = zp_fn(hl)
+            xf = lambda n: float(np.dot(w, (feat[n] - mu) / sd))
+            tr = [n for n in names if lab_of[n] != hl]
+            fold = fit_ols_log(np.array([xf(n) for n in tr]), np.array([ys[n] for n in tr]))
+            for n in names:
+                if lab_of[n] == hl:
+                    pred, pi = predict_ols_log(fold, xf(n))
+                    out[n] = (math.log(pred) - math.log(ys[n]), fold["b"], pred, pi)
+        return out
+
+    def pct_abs(res: dict[str, tuple]) -> float:
+        return float(np.mean([abs(math.exp(v[0]) - 1.0) * 100.0 for v in res.values()]))
+
+    def nested_lolo(names: list[str], ys: dict[str, float]) -> dict:
+        """The mix is chosen inside each fold, without seeing the held-out lab."""
+        errs, picks = [], {}
+        for hl in sorted(set(lab_of[n] for n in names)):
+            zp = z_params(hl)
+            tr = [n for n in names if lab_of[n] != hl]
+            best = min(MIXES, key=lambda k: pct_abs(lolo_fixed(tr, ys, np.array(MIXES[k]), lambda _h: zp)))
+            w = np.array(MIXES[best])
+            xf = lambda n: float(np.dot(w, (feat[n] - zp[0]) / zp[1]))
+            b, a = np.polyfit([xf(n) for n in tr], [math.log(ys[n]) for n in tr], 1)
+            picks[hl] = best
+            errs += [abs(math.exp(a + b * xf(n) - math.log(ys[n])) - 1.0) * 100.0 for n in names if lab_of[n] == hl]
+        return {"lolo_mean": round(float(np.mean(errs)), 2), "lolo_max": round(float(np.max(errs)), 1), "picks": picks}
+
+    elie_y = {n: float(v1[n]["unch_bpb"]) for n in elie14_names}
+    open_y = {n: float(v1[n]["anpi_bpb"]) for n in open12_names}
+    lolo_elie = lolo_fixed(elie14_names, elie_y, w_live, z_params)
+    lolo_open = lolo_fixed(open12_names, open_y, w_live, z_params)
+
+    def x_from_scores(acc: float, top1: float) -> float:
+        zc = (math.log(1.0 - acc) - mu_cl) / sd_cl
+        zt = (-_NORM.inv_cdf(top1) - mu_t1) / sd_t1
+        return 0.5 * zc + 0.5 * zt
+
+    index_by_id = {r["model_id"]: r["name"] for r in v2_raw["models"]}
+    open_lo, open_hi = float(np.min(open12_ys)), float(np.max(open12_ys))
+    blind_rows = []
+    for b_in in load_blind_inputs():
+        row = {"name": b_in["name"], "lab": b_in["lab"], "kind": b_in["kind"], "measured": round(b_in["wb_bpb"], 4), "wb_top1": round(b_in["wb_top1"], 1)}
+        if b_in["kind"] != "base":
+            xb = x_dual_t1(index_by_id[INDEXED_MODEL_ID[b_in["name"]]]) if b_in["kind"] == "indexed" else x_from_scores(b_in["acc"], b_in["top1"])
+            pred, pi = predict_ols_log(fit_open12_dual_t1, xb)
+            row.update({
+                "predicted": round(pred, 4),
+                "err_pct": round((pred / b_in["wb_bpb"] - 1.0) * 100.0, 2),
+                "resid_x": (math.log(pred) - math.log(b_in["wb_bpb"])) / fit_open12_dual_t1["b"],
+                "interval": pi,
+                "in_range": open_lo <= b_in["wb_bpb"] <= open_hi,
+                "in_interval": pi[0] <= b_in["wb_bpb"] <= pi[1],
+            })
+        blind_rows.append(row)
+    scored = [r for r in blind_rows if r["kind"] in ("scored", "indexed")]
+    in_rng = [r for r in scored if r["in_range"]]
+
+    # Cross-lab scatter of the black-box score itself (in x units), pooled over every lab-held-out
+    # check inside the calibrated range, then carried onto the OpenAI scale through the OpenAI slope.
+    resid_x = [v[0] / v[1] for v in lolo_elie.values()] + [v[0] / v[1] for v in lolo_open.values()] + [r["resid_x"] for r in in_rng]
+    sigma_x = float(np.sqrt(np.mean(np.square(resid_x))))
+    base_by = {r["name"]: r for r in blind_rows}
+    # Every non-OpenAI model whose perplexity we measured directly, with the prediction it got while unseen:
+    # calibration models are predicted with their whole lab held out, held-out models by the frozen fit.
+    open_whitebox = [
+        {"name": n.replace(" Base", ""), "lab": lab_of[n], "group": "calibration", "measured": round(open_y[n], 4),
+         "predicted": round(lolo_open[n][2], 4), "interval": lolo_open[n][3]}
+        for n in open12_names
+    ] + [
+        {"name": r["name"], "lab": r["lab"], "group": "held-out", "measured": r["measured"], "predicted": r["predicted"], "interval": r["interval"]}
+        for r in scored
+    ]
+    honest = {
+        "live_mix": LIVE_MIX,
+        "fixed": {"elie14": round(pct_abs(lolo_elie), 2), "open12": round(pct_abs(lolo_open), 2)},
+        "nested": {"elie14": nested_lolo(elie14_names, elie_y), "open12": nested_lolo(open12_names, open_y)},
+        "sigma_x": round(sigma_x, 4),
+        "sigma_x_n": len(resid_x),
+        "open_whitebox": open_whitebox,
+        "blind": {
+            "models": [{k: v for k, v in r.items() if k != "resid_x"} for r in blind_rows],
+            "n": len(scored),
+            "n_in_range": len(in_rng),
+            "mean_abs_all": round(float(np.mean([abs(r["err_pct"]) for r in scored])), 2),
+            "mean_abs_in_range": round(float(np.mean([abs(r["err_pct"]) for r in in_rng])), 2),
+            "max_abs": round(float(np.max([abs(r["err_pct"]) for r in scored])), 1),
+            "n_outside_interval": sum(1 for r in scored if not r["in_interval"]),
+        },
+        "base_pair": {
+            "base": BASE_PAIR[0], "served": BASE_PAIR[1],
+            "bpb_tax_pct": round((base_by[BASE_PAIR[1]]["measured"] / base_by[BASE_PAIR[0]]["measured"] - 1.0) * 100.0, 2),
+            "wb_top1_base": base_by[BASE_PAIR[0]]["wb_top1"], "wb_top1_served": base_by[BASE_PAIR[1]]["wb_top1"],
+        },
+    }
+
+    covered = 0
+    for i in range(len(OAI_ASC)):
+        keep = np.arange(len(OAI_ASC)) != i
+        _, pi_i = predict_ols_log(fit_ols_log(ox_dual[keep], oai_ys[keep]), float(ox_dual[i]))
+        covered += int(pi_i[0] <= oai_ys[i] <= pi_i[1])
+    honest["oai_loo_covered"] = covered
+
+    # Assemble all models
     models_out = []
     for r in v2_raw["models"]:
         nm = r["name"]
@@ -395,6 +524,17 @@ def build_data() -> dict:
 
         # Flag Anthropic ASL-3 bioRxiv content_filter drops (<499)
         asl3_blocked = (nm in ("Claude Fable 5.1", "Claude Fable 5", "Claude Opus 5.5")) and r["n_ok"] < 499
+
+        # 95% interval on the OpenAI scale. OpenAI models: the fit's own prediction interval.
+        # Other labs: fit-line uncertainty plus the cross-lab scatter measured on open-weight models.
+        f_o = fit_oai_dual
+        fit_var = f_o["s2"] * (1.0 / f_o["n"] + ((xd - f_o["xbar"]) ** 2) / f_o["sxx"])
+        same_lab = m1["lab"] == "OpenAI"
+        if same_lab:
+            half = f_o["tcrit"] * math.sqrt(f_o["s2"] + fit_var)
+        else:
+            half = math.sqrt((f_o["tcrit"] ** 2) * fit_var + (1.96 * f_o["b"] * sigma_x) ** 2)
+        ly_hat = f_o["a"] + f_o["b"] * xd
 
         models_out.append({
             "name": nm,
@@ -423,6 +563,9 @@ def build_data() -> dict:
             "dual_oai_est": round(oai_dual_est, 4),
             "dual_oai_ci": oai_dual_ci,
             "dual_oai_extrap": (oai_dual_est < 0.761) and not is_oai_pub,
+            "interval": [round(math.exp(ly_hat - half), 4), round(math.exp(ly_hat + half), 4)],
+            "interval_kind": "within-openai" if same_lab else "cross-lab",
+            "floor": nm in FLOOR_MODELS,
             "cloze_oai": round(pub_oai if is_oai_pub else oai_cloze_est, 4),
             "cloze_oai_est": round(oai_cloze_est, 4),
             "cloze_oai_ci": oai_cloze_ci,
@@ -441,6 +584,13 @@ def build_data() -> dict:
         })
 
     models_out.sort(key=lambda m: m["dual_oai_est"])
+    for i, mo in enumerate(models_out, 1):
+        mo["rank"] = i
+    half_pct = lambda mo: (mo["interval"][1] / mo["interval"][0]) ** 0.5 * 100.0 - 100.0
+    honest["interval_pct"] = {
+        "within_openai": round(float(np.median([half_pct(mo) for mo in models_out if mo["interval_kind"] == "within-openai"])), 1),
+        "cross_lab": round(float(np.median([half_pct(mo) for mo in models_out if mo["interval_kind"] == "cross-lab"])), 1),
+    }
 
     # Global v1 vs v2 correlation
     v1_aucs = np.array([m["v1_auc"] for m in models_out])
@@ -471,6 +621,7 @@ def build_data() -> dict:
             "open12": open12_val,
             "elie14": elie14_val,
             "joint19": joint19_val,
+            "honest": honest,
             "lab_colors": LAB_COLORS,
         },
         "models": models_out,
@@ -478,720 +629,391 @@ def build_data() -> dict:
     }
 
 
-def render_html(data: dict) -> str:
-    m = data["meta"]
-    st = m["stress"]
-    o12 = m["open12"]
-    e14 = m["elie14"]
-    j19 = m["joint19"]
-    data_js = json.dumps(data, ensure_ascii=False)
-
-    return f"""<!DOCTYPE html>
+_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Anpaure Pretraining Index (ANPI v2) — Dual-Axis Hard-Blank Cloze</title>
+<title>Anpaure Pretraining Index (ANPI v2)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
 <style>
-:root {{
-  --bg: #ffffff; --bg-soft: #f8fafc; --surface: #ffffff;
-  --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --faint: #94a3b8;
-  --line: #e2e8f0; --line-strong: #cbd5e1;
-  --accent: #0f766e; --accent-soft: #f0fdfa;
-  --serif: "Newsreader", Georgia, serif;
-  --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
-}}
-[data-theme="dark"] {{
-  --bg: #0b1120; --bg-soft: #111827; --surface: #0f172a;
-  --ink: #f1f5f9; --ink-2: #cbd5e1; --muted: #94a3b8; --faint: #64748b;
-  --line: #1e293b; --line-strong: #334155;
-  --accent: #2dd4bf; --accent-soft: #134e4a;
-}}
-* {{ box-sizing: border-box; }}
-html, body {{ margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }}
-a {{ color: inherit; text-decoration: none; }}
-code {{ font-family: var(--mono); font-size: 0.88em; background: var(--bg-soft); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); }}
+  :root {
+    --ground: #f6f6f4; --surface: #ffffff; --subtle: #f0f0ed; --row-hover: rgba(0, 0, 0, .035);
+    --ink: #141413; --ink-2: #52524e; --faint: #807f7a; --line: #dfdfda; --line-strong: #c8c8c1;
+    --whisker: #141413; --pub: #198258; --floor: #a16207;
+    --serif: "EB Garamond", "Iowan Old Style", "New York", "Charter", Georgia, serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --lab-anthropic: #c45130; --lab-openai: #755bc7; --lab-google: #3587d6; --lab-moonshot: #b24b7f;
+    --lab-deepseek: #3366dd; --lab-nvidia: #6ba823; --lab-zhipu: #2387c7; --lab-qwen: #5b52d6;
+    --lab-tm: #70706c; --lab-ricursive: #262625; --lab-reflection: #1f8a70; --lab-meta: #0866ff;
+    --lab-xai: #1f2328; --lab-mistral: #d95d18; --lab-minimax: #c2396a; --lab-xiaomi: #e05a1e;
+    --lab-tencent: #1c78c0; --lab-stepfun: #1a9c7d; --lab-amazon: #e67e00; --lab-microsoft: #0078d4;
+    --lab-upstage: #7c3aed; --lab-other: #8c8b85;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #131312; --surface: #181817; --subtle: #1f1f1d; --row-hover: rgba(255, 255, 255, .04);
+    --ink: #f1f1ee; --ink-2: #a8a8a2; --faint: #767670; --line: #282825; --line-strong: #3c3c38;
+    --whisker: #f1f1ee; --pub: #4ad09b; --floor: #eab308;
+    --lab-anthropic: #e06b47; --lab-openai: #957de8; --lab-google: #58a6ee; --lab-moonshot: #d2689c;
+    --lab-deepseek: #5888f0; --lab-nvidia: #87c43c; --lab-zhipu: #44a7e6; --lab-qwen: #8278f0;
+    --lab-tm: #969690; --lab-ricursive: #b4b4ae; --lab-reflection: #3db89a; --lab-meta: #4d94ff;
+    --lab-xai: #d8dce3; --lab-mistral: #f07b3a; --lab-minimax: #e86090; --lab-xiaomi: #f57a42;
+    --lab-tencent: #46a0e6; --lab-stepfun: #34c7a4; --lab-amazon: #ff9900; --lab-microsoft: #38bdf8;
+    --lab-upstage: #a78bfa; --lab-other: #8a8a84;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; min-height: 100vh; overflow-x: clip; background: var(--ground); color: var(--ink); font: 14.5px/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
 
-.nav {{ position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }}
-.nav-in {{ max-width: 1160px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 18px; }}
-.brand {{ font: 500 17px/1 var(--serif); letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }}
-.pill-v2 {{ font: 600 10.5px/1 var(--mono); padding: 3px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }}
-.nav-links {{ display: flex; gap: 18px; margin-left: auto; font-size: 13.5px; color: var(--muted); }}
-.nav-links a:hover {{ color: var(--ink); }}
-.theme-btn {{ border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 5px 10px; font: 500 12px/1 var(--mono); cursor: pointer; }}
+  .nav { position: sticky; top: 0; z-index: 50; height: 56px; background: color-mix(in srgb, var(--ground) 86%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-inner { max-width: 1090px; height: 100%; margin: 0 auto; padding: 0 clamp(16px, 3vw, 32px); display: flex; align-items: center; gap: 18px; }
+  .wordmark { font: 500 19px/1 var(--serif); letter-spacing: -0.01em; white-space: nowrap; }
+  .nav-links { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .nav-links a { font-size: 13px; color: var(--ink-2); padding: 5px 9px; border-radius: 7px; white-space: nowrap; transition: color 0.15s, background 0.15s; }
+  .nav-links a:hover { color: var(--ink); background: var(--row-hover); }
+  .theme-btn { margin-left: auto; width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
+  .theme-btn:hover { background: var(--row-hover); color: var(--ink); }
 
-.wrap {{ max-width: 1160px; margin: 0 auto; padding: 0 24px 80px; }}
-.hero {{ padding: 44px 0 26px; border-bottom: 1px solid var(--line); }}
-.hero h1 {{ margin: 0 0 12px; font: 400 clamp(30px, 4.4vw, 46px)/1.08 var(--serif); letter-spacing: -0.025em; }}
-.hero .lead {{ margin: 0 0 18px; max-width: 820px; font: 400 16px/1.6 var(--sans); color: var(--ink-2); }}
-.hero-meta {{ display: flex; flex-wrap: wrap; gap: 10px 18px; font: 400 12.5px/1.4 var(--mono); color: var(--muted); }}
+  .wrap { max-width: 1090px; margin: 0 auto; padding: 0 clamp(18px, 3vw, 32px) 84px; }
+  .hero { padding: 48px 0 34px; }
+  .hero h1 { font: 400 clamp(38px, 5vw, 52px)/1.06 var(--serif); letter-spacing: -0.02em; margin: 0 0 12px; }
+  .hero .lead { font: 400 16.5px/1.55 var(--sans); color: var(--ink-2); max-width: 720px; margin: 0 0 20px; }
+  .hero-links { display: flex; flex-wrap: wrap; gap: 14px 22px; font: 400 16px/1.3 var(--serif); }
+  .hero-links a { border-bottom: 1px solid var(--line-strong); padding-bottom: 2px; transition: border-color 0.15s; }
+  .hero-links a:hover { border-color: var(--ink); }
 
-.kpis {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 22px 0 34px; }}
-.kpi {{ background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }}
-.kpi .k {{ font: 500 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }}
-.kpi .v {{ font: 600 24px/1.15 var(--mono); margin: 6px 0 4px; letter-spacing: -0.02em; }}
-.kpi .s {{ font: 400 12px/1.35 var(--sans); color: var(--muted); }}
+  .stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 0; margin-bottom: 42px; gap: 18px; }
+  .stat .k { font: 500 10.5px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin-bottom: 5px; }
+  .stat .v { font: 400 26px/1.1 var(--serif); letter-spacing: -0.015em; }
+  .stat .s { font: 400 12px/1.4 var(--sans); color: var(--ink-2); margin-top: 3px; }
 
-section {{ margin: 40px 0; }}
-.sec-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }}
-.sec-title {{ margin: 0; font: 400 26px/1.15 var(--serif); letter-spacing: -0.015em; }}
-.sec-sub {{ margin: 0 0 16px; font: 400 14px/1.6 var(--sans); color: var(--muted); max-width: 920px; }}
+  section { margin-bottom: 56px; scroll-margin-top: 72px; }
+  h2.sec-title { font: 400 30px/1.15 var(--serif); letter-spacing: -0.015em; margin: 0 0 12px; }
+  .sec-sub { font-size: 13.5px; color: var(--ink-2); max-width: 780px; margin: 0 0 18px; line-height: 1.55; }
+  .prose { max-width: 760px; }
+  .prose p, .prose li { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+  .prose p { margin: 0 0 12px; }
+  .prose b { color: var(--ink); font-weight: 500; }
+  .prose ol, .prose ul { margin: 0 0 12px; padding-left: 20px; }
+  .prose li { margin-bottom: 6px; }
+  .prose a { border-bottom: 1px solid var(--line-strong); }
 
-.seg {{ display: inline-flex; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }}
-.seg button {{ border: 0; background: transparent; color: var(--muted); font: 500 12px/1 var(--sans); padding: 7px 11px; border-radius: 6px; cursor: pointer; transition: all 0.12s; }}
-.seg button.active {{ background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,0.08); border: 1px solid var(--line); }}
+  .lb-head, .lb-row { display: grid; grid-template-columns: 34px minmax(195px, 270px) 1fr; align-items: center; gap: 14px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  .lb-head { padding: 8px 6px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line-strong); }
+  .lb-row { transition: background 0.12s; cursor: pointer; }
+  .lb-row:hover, .lb-row.open { background: var(--row-hover); }
+  .lb-detail { display: none; padding: 8px 12px 12px 54px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--subtle) 65%, transparent); font: 400 12px/1.6 var(--mono); color: var(--ink-2); }
+  .lb-detail.open { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+  .lb-detail b { color: var(--ink); font-weight: 500; }
+  .lb-detail .k { color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 5px; }
+  .lb-detail .note { flex-basis: 100%; font-family: var(--sans); font-size: 12.5px; }
+  .lb-rank { font: 400 13px/1 var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
+  .lb-model { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .lb-icon { width: 16px; height: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .lb-name { font: 400 16.5px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .micro { font: 500 9.5px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+  .micro.pub { color: var(--pub); }
+  .micro.floor { color: var(--floor); }
+  .lb-bar-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lb-track { position: relative; flex: 1; height: 14px; }
+  .lb-fill { position: absolute; top: 1px; bottom: 1px; left: 0; border-radius: 2px; opacity: 0.9; }
+  .ci-line { position: absolute; top: 6.25px; height: 1.5px; background: var(--whisker); z-index: 2; }
+  .ci-cap { position: absolute; top: 3px; width: 1.5px; height: 8px; background: var(--whisker); z-index: 2; }
+  .lb-val { font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 44px; }
+  .lb-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 12px; color: var(--ink-2); }
 
-.chart-frame {{ background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px 16px; }}
-.chart-legend {{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; font-size: 12px; color: var(--muted); }}
-.chip {{ display: inline-flex; align-items: center; gap: 6px; }}
-svg {{ display: block; width: 100%; height: auto; }}
+  .cap { font-size: 12.5px; color: var(--faint); max-width: 760px; margin: 0 0 22px; }
+  .chart { max-width: 760px; margin: 18px 0 6px; }
+  svg { display: block; width: 100%; height: auto; }
 
-.grid-2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }}
-
-.tbl-wrap {{ overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }}
-table.clean {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
-table.clean th {{ text-align: left; font: 600 10.5px/1.25 var(--mono); text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--line-strong); background: var(--bg-soft); }}
-table.clean td {{ padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 12.5px; }}
-table.clean tr:last-child td {{ border-bottom: 0; }}
-table.clean tr:hover td {{ background: color-mix(in srgb, var(--bg-soft) 65%, transparent); }}
-.num {{ text-align: right !important; font-family: var(--mono); font-variant-numeric: tabular-nums; }}
-.best {{ color: var(--accent); font-weight: 600; }}
-.warn {{ color: #d97706; }}
-
-.controls {{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }}
-.search {{ border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 7px 11px; font: 400 13px/1 var(--sans); min-width: 210px; }}
-.lab-chips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
-.lab-chip {{ border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 10px; font: 500 11.5px/1.2 var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }}
-.lab-chip.active {{ background: var(--ink); color: var(--bg); border-color: var(--ink); }}
-.dot {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; }}
-.micro {{ font: 600 9.5px/1 var(--mono); padding: 2px 5px; border-radius: 4px; letter-spacing: 0.03em; margin-left: 5px; vertical-align: 1px; }}
-.micro.pub {{ background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }}
-.micro.extrap {{ background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }}
-.micro.exact {{ background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }}
-.micro.asl3 {{ background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }}
-
-.bar-cell {{ width: 170px; }}
-.bar-track {{ height: 8px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }}
-.bar-fill {{ height: 100%; border-radius: 999px; }}
-
-@media (max-width: 900px) {{
-  .kpis {{ grid-template-columns: repeat(2, 1fr); }}
-  .grid-2 {{ grid-template-columns: 1fr; }}
-  .nav-links {{ display: none; }}
-}}
-@media (max-width: 560px) {{
-  .wrap {{ padding: 0 14px 60px; }}
-  .kpis {{ grid-template-columns: 1fr; }}
-}}
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+    .stat-strip { grid-template-columns: repeat(2, 1fr); }
+    .hero { padding: 24px 0 20px; }
+    .lb-head, .lb-row { grid-template-columns: 24px 1fr; gap: 6px 10px; }
+    .lb-head > div:nth-child(3) { display: none; }
+    .lb-bar-cell { grid-column: 2; grid-row: 2; }
+    .lb-name { font-size: 15.5px; }
+    .lb-detail { padding-left: 12px; }
+  }
 </style>
 </head>
 <body>
 <nav class="nav">
-  <div class="nav-in">
-    <a class="brand" href="#top">Anpaure Pretraining Index <span class="pill-v2">v2</span></a>
+  <div class="nav-inner">
+    <a href="#" class="wordmark">Anpaure Pretraining Index</a>
     <div class="nav-links">
       <a href="#leaderboard">Leaderboard</a>
-      <a href="#oai-perplexity">OpenAI Scale</a>
-      <a href="#stress-tests">Extrapolation CV</a>
-      <a href="#calibration">Calibration</a>
-      <a href="#h2h">Head-to-Head</a>
-      <a href="writeup.html">Writeup</a>
-      <a href="v1.html">v1 Archive &rarr;</a>
+      <a href="#accuracy">Accuracy</a>
+      <a href="#method">Method</a>
+      <a href="./writeup.html">Writeup</a>
+      <a href="./v1.html">v1 Archive</a>
+      <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
-    <button class="theme-btn" id="themeBtn">Dark</button>
+    <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
+    </button>
   </div>
 </nav>
 
-<main class="wrap" id="top">
+<main class="wrap">
   <header class="hero">
     <h1>Anpaure Pretraining Index (ANPI v2)</h1>
     <p class="lead">
-      <strong>Unified Dual-Axis Black-Box Perplexity Evaluation</strong> combining a <strong>100% decoy-free, pure-generative 500-doc Hard-Blank Cloze benchmark</strong> (<code>5,000</code> <code>Qwen3.5-9B-Base</code>-filtered anti-copy blanks per model, strict <code>0</code> reasoning tokens) with <strong><code>K = 8</code> Top-1 discrimination</strong> (<code>Exact-Z 50% Cloze + 50% Top-1</code> &mdash; pure <code>argmax</code> on both axes). Across 19 open-weight white-box anchors (8 labs), this unified metric breaks the 2% cross-lab LOLO barrier (<code>{j19['dual_t1']['joint_lolo']:.2f}%</code> Joint WLS, <code>{e14['dual_t1']['lolo_mean']:.2f}%</code> Elie-14 7-lab LOLO, <code>{o12['dual_t1']['lolo_mean']:.2f}%</code> ANPI-12 6-lab LOLO) while keeping OpenAI-10 LOO at <code>{st['dual']['loo_mean']:.2f}%</code> and blind upward extrapolation at <code>{st['dual']['up2_mean']:.2f}%</code>.
+      A black-box estimate of how strong a model&rsquo;s pretraining is. Each model takes two text-prediction tests with reasoning switched off, and its result is placed on the base-model perplexity scale OpenAI has published. <b>Lower is better.</b>
     </p>
-    <div class="hero-meta">
-      <span>&bull; <strong>{m['n_models']}</strong> native zero-CoT models ({m['n_labs']} labs, 100% of 22 white-box OSS anchors)</span>
-      <span>&bull; <strong>{m['n_at_499_500']}/{m['n_models']}</strong> models at 499&ndash;500/500 clean (<strong>{m['n_at_500']}</strong> at 500/500)</span>
-      <span>&bull; Zero decoys on Cloze axis &middot; 100% RL-sharpening (<code>argmax</code>) invariant</span>
-      <span>&bull; v1 vs v2 global agreement: <code>r = {m['global_v1_v2']['r']:+.4f}</code>, <code>&rho; = {m['global_v1_v2']['rho']:+.4f}</code></span>
+    <div class="hero-links">
+      <a href="#accuracy">How accurate is this? &rarr;</a>
+      <a href="#method">How is this calculated? &rarr;</a>
+      <a href="./writeup.html">Technical writeup &rarr;</a>
+      <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub repository &amp; raw traces &rarr;</a>
     </div>
   </header>
 
-  <div class="kpis">
-    <div class="kpi">
-      <div class="k">Elie-14 Open 7-Lab LOLO</div>
-      <div class="v" style="color:var(--accent);">{e14['dual_t1']['lolo_mean']:.2f}%</div>
-      <div class="s">vs <code>{e14['v1']['lolo_mean']:.2f}%</code> v1 (2.0&times; tighter) &middot; max lab err <code>{e14['dual_t1']['lolo_max']:.1f}%</code></div>
-    </div>
-    <div class="kpi">
-      <div class="k">19-Model / 8-Lab Joint WLS</div>
-      <div class="v" style="color:var(--accent);">{j19['dual_t1']['joint_lolo']:.2f}%</div>
-      <div class="s">Elie <code>{j19['dual_t1']['elie_lolo']:.2f}%</code> &middot; ANPI <code>{j19['dual_t1']['anpi_lolo']:.2f}%</code> (v1 Joint: <code>{j19['v1']['joint_lolo']:.2f}%</code>)</div>
-    </div>
-    <div class="kpi">
-      <div class="k">12 Open Models Exact BPB</div>
-      <div class="v" style="color:var(--accent);">{o12['dual_t1']['lolo_mean']:.2f}%</div>
-      <div class="s">6-Lab LOLO (v1: <code>{o12['v1']['lolo_mean']:.2f}%</code>) &middot; <code>&rho; = {o12['dual_t1']['rho']:+.3f}</code> incl. <code>Inkling 2 Sm</code></div>
-    </div>
-    <div class="kpi">
-      <div class="k">OpenAI-10 LOO (Unified)</div>
-      <div class="v">{st['dual']['loo_mean']:.2f}%</div>
-      <div class="s">vs <code>{st['v1']['loo_mean']:.2f}%</code> v1 &middot; <code>{st['cloze']['loo_mean']:.2f}%</code> solo Cloze (<code>r = {st['dual']['r']:+.4f}</code>)</div>
-    </div>
-    <div class="kpi">
-      <div class="k">Blind Upward Extrap (Top 2)</div>
-      <div class="v">{st['dual']['up2_mean']:.2f}%</div>
-      <div class="s">Fit 4o&ndash;5.6 Sol &rarr; predict <code>6 / 6.2 Astra</code> (2.5&times; tighter than v1&rsquo;s <code>{st['v1']['up2_mean']:.2f}%</code>)</div>
-    </div>
+  <div class="stat-strip">
+    <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs, zero reasoning tokens</div></div>
+    <div class="stat"><div class="k">OpenAI models</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval, anchored on 10 published values</div></div>
+    <div class="stat"><div class="k">Other labs</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">95% interval, wider because nothing is published</div></div>
+    <div class="stat"><div class="k">Held-out test</div><div class="v">%%BLIND_IN%%%</div><div class="s">mean error on %%BLIND_NIN%% models measured after the method was frozen</div></div>
   </div>
 
-  <!-- SECTION 1: Interactive Leaderboard -->
+  <!-- SECTION 1: Leaderboard -->
   <section id="leaderboard">
-    <div class="sec-head">
-      <h2 class="sec-title">ANPI v2 Leaderboard ({m['n_models']} Strict Zero-CoT Models)</h2>
-      <div class="seg" id="lbSortBtns">
-        <button data-sort="dual_oai" class="active">Unified Dual-T1</button>
-        <button data-sort="acc_ci">Zero-Decoy Cloze %</button>
-        <button data-sort="code_acc">Code Cloze</button>
-        <button data-sort="prose_acc">Prose Cloze</button>
-        <button data-sort="v1_top1">v1 K=8 Top-1</button>
-      </div>
+    <h2 class="sec-title">Leaderboard</h2>
+    <p class="sec-sub">Estimated base-model perplexity on OpenAI&rsquo;s scale. A longer bar is a stronger model; the whisker is the 95% interval. Across labs, models whose intervals overlap are not reliably ordered. Click a row for its interval and test scores.</p>
+    <div class="lb-head">
+      <div>#</div>
+      <div>Model</div>
+      <div>Estimate (lower is better)</div>
     </div>
-    <p class="sec-sub">
-      All {m['n_models']} models evaluated on the same frozen 500-doc (<code>5,000</code> hard blanks) benchmark at strict <code>0</code> reasoning tokens across {m['n_labs']} labs. <strong>{m['n_at_499_500']}/{m['n_models']}</strong> models are <code>499&ndash;500/500</code> clean; <code>ASL-3</code> badge marks the 3 Anthropic models where Anthropic&rsquo;s bioRxiv <code>content_filter</code> blocked 3&ndash;15 biology papers.
-    </p>
-    <div class="controls">
-      <input class="search" id="searchBox" type="search" placeholder="Filter model or lab..."/>
-      <div class="lab-chips" id="labChips"></div>
-    </div>
-    <div class="tbl-wrap">
-      <table class="clean">
-        <thead>
-          <tr>
-            <th class="num" style="width:36px;">#</th>
-            <th>Model</th>
-            <th>Lab</th>
-            <th class="num">Dual &rarr; OAI (95% CI)</th>
-            <th class="num">v2 Cloze (5,000 blanks)</th>
-            <th class="bar-cell">Cloze Scale</th>
-            <th class="num">Code</th>
-            <th class="num">Prose</th>
-            <th class="num">v1 Top-1</th>
-            <th class="num">Clean</th>
-          </tr>
-        </thead>
-        <tbody id="lbBody"></tbody>
-      </table>
+    <div id="lbBody"></div>
+    <div class="lb-legend">
+      <span><span class="micro pub">PUB</span> &nbsp;OpenAI&rsquo;s published value for that model</span>
+      <span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>
     </div>
   </section>
 
-  <!-- SECTION 2: OpenAI Base Perplexity Scale Graph -->
-  <section id="oai-perplexity">
-    <div class="chart-frame">
-      <div class="sec-head" style="margin-bottom:8px;">
-        <h2 class="sec-title">OpenAI Base Perplexity Scale (Official vs. ANPI v2 Fit)</h2>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <div class="seg" id="oaiMethodBtns">
-            <button data-method="dual" class="active">Dual-Axis v2 ({st['dual']['loo_mean']:.2f}% LOO)</button>
-            <button data-method="cloze">Solo Cloze ({st['cloze']['loo_mean']:.2f}% LOO)</button>
-            <button data-method="v1">v1 K=8 ({st['v1']['loo_mean']:.2f}% LOO)</button>
-          </div>
-          <div class="seg" id="oaiViewBtns">
-            <button data-view="oai_all" class="active">All OpenAI ({sum(1 for x in data['models'] if x['lab'] == 'OpenAI')})</button>
-            <button data-view="anchors">Anchors Only (10)</button>
-            <button data-view="top32">Top 32 Frontier</button>
-            <button data-view="all">All {m['n_models']} Models</button>
-          </div>
-        </div>
-      </div>
-      <p class="sec-sub" id="oaiGraphSub">
-        Official OpenAI base log-perplexity curve (<code>GPT-4o 0.904</code> &rarr; <code>GPT-6.2 Astra 0.761</code>, <strong>&darr; lower is better</strong>) overlaid with ANPI v2 estimates (hollow diamonds) and signed % residuals. Switch to <strong>Top 32 Frontier</strong> or <strong>All {m['n_models']} Models</strong> to inspect every model with 95% Student-<i>t</i> prediction intervals.
-      </p>
-      <div class="chart-legend">
-        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4.5" fill="#10a37f" stroke="var(--ink)" stroke-width="1.3"/></svg>Published OpenAI Anchor</span>
-        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><polygon points="6,1.2 10.8,6 6,10.8 1.2,6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/></svg>ANPI Fit (Anchors View)</span>
-        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4" fill="#4285f4"/></svg>Translated Model</span>
-        <span class="chip"><svg width="12" height="12" viewBox="0 0 12 12" style="width:12px;height:12px;"><circle cx="6" cy="6" r="4" fill="var(--surface)" stroke="#d97757" stroke-width="2"/></svg>Extrapolated (&lt;0.761)</span>
-        <span style="margin-left:auto;color:var(--faint);">&darr; Lower = stronger pretraining base</span>
-      </div>
-      <div style="overflow-x:auto;">
-        <svg id="oaiPerpChart" viewBox="0 0 1100 450" style="min-width:740px;"></svg>
-      </div>
+  <!-- SECTION 2: Accuracy -->
+  <section id="accuracy">
+    <h2 class="sec-title">How accurate is this?</h2>
+    <div class="prose">
+      <p><b>OpenAI models.</b> The estimate is checked against the ten base-model values OpenAI has published. Holding each one out in turn, it lands within %%LOO%%% of the published value on average, and %%OAI_COV%% fall inside their interval.</p>
+    </div>
+    <div class="chart"><svg id="anchorChart" viewBox="0 0 760 300"></svg></div>
+    <p class="cap">Filled dot: published by OpenAI. Open diamond with whisker: our estimate and its 95% interval.</p>
+    <div class="prose">
+      <p><b>Other labs.</b> No other lab publishes base-model perplexity, so their intervals are wider. The extra width comes from open-weight models whose perplexity we can measure directly: holding out one lab at a time, the estimate misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
+    </div>
+    <div class="chart"><svg id="openChart" viewBox="0 0 760 420"></svg></div>
+    <p class="cap">Every non-OpenAI model whose perplexity we measured directly, in bits per byte on our own 1,000-document corpus (a different scale from the leaderboard). Filled dot: measured. Open diamond with whisker: the prediction made while the model was unseen, and its 95% interval. Calibration models are predicted with their whole lab held out.</p>
+    <div class="prose">
+      <p><b>Held-out test.</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly, shown on the right of the chart. For the %%BLIND_NIN%% inside the calibrated range the estimate was off by %%BLIND_IN%%% on average. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. An eighth model, Inkling Small, is left out because its raw-text perplexity is broken.</p>
+    </div>
+    <div class="prose">
+      <p><b>Reading the ranking.</b> Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.</p>
     </div>
   </section>
 
-  <!-- SECTION 3: Exhaustive Extrapolation & Cross-Validation Stress Tests -->
-  <section id="stress-tests">
-    <div class="sec-head">
-      <h2 class="sec-title">Cross-Validation &amp; Extrapolation Stress Tests (OpenAI-10 Anchors)</h2>
-    </div>
-    <p class="sec-sub">
-      Every holdout regime on the 10 published OpenAI base models (<code>GPT-4o</code> through <code>GPT-6.2 Astra</code>): combinatorial leave-<i>k</i>-out (<code>LOO</code>, all <code>45</code> <code>L2O</code> pairs, all <code>120</code> <code>L3O</code> triples), upward frontier extrapolation, downward extrapolation, missing-middle interpolation, and a brutal 5&rarr;5 forward-half walk. Using one unified <strong>Exact-Z <code>50% Cloze + 50% Top-1</code></strong> formula optimizes cross-lab open-weight generalization (<code>1.70%</code> Elie-14 LOLO, <code>1.94%</code> Joint-19 WLS) while still beating <code>v1</code> across OpenAI-10 LOO, L3O, and upward extrapolation (<code>{st['dual']['up2_mean']:.2f}%</code> vs <code>1.43%</code>).
-    </p>
-    <div class="tbl-wrap">
-      <table class="clean">
-        <thead>
-          <tr>
-            <th>Regime</th>
-            <th>Train &rarr; Test Split</th>
-            <th class="num">v1 K=8</th>
-            <th class="num">Solo Cloze</th>
-            <th class="num">Dual-Axis</th>
-            <th class="num">Dual Signed (%)</th>
-          </tr>
-        </thead>
-        <tbody id="stressBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- SECTION 4: Calibration Scatters (OpenAI-10 + Exact White-Box Open-12) -->
-  <section id="calibration">
-    <div class="grid-2">
-      <div class="chart-frame">
-        <div class="sec-head" style="margin-bottom:4px;">
-          <h2 class="sec-title" style="font-size:21px;">OpenAI-10 Calibration Fit</h2>
-          <div class="seg" id="oaiScatBtns">
-            <button data-m="dual" class="active">Dual-Axis</button>
-            <button data-m="cloze">Solo Cloze</button>
-            <button data-m="v1">v1 K=8</button>
-          </div>
-        </div>
-        <p class="sec-sub" id="oaiScatSub" style="font-size:12.5px;margin-bottom:10px;"></p>
-        <svg id="oaiScatter" viewBox="0 0 540 340"></svg>
-      </div>
-      <div class="chart-frame">
-        <div class="sec-head" style="margin-bottom:4px;">
-          <h2 class="sec-title" style="font-size:21px;">White-Box Open-Weight BPB Validation</h2>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <div class="seg" id="openCorpusBtns">
-              <button data-c="elie14" class="active">Elie (14)</button>
-              <button data-c="anpi12">ANPI (12)</button>
-            </div>
-            <div class="seg" id="openScatBtns">
-              <button data-m="dual_t1" class="active">Dual</button>
-              <button data-m="cloze">Cloze</button>
-              <button data-m="v1">v1</button>
-            </div>
-          </div>
-        </div>
-        <p class="sec-sub" id="openScatSub" style="font-size:12.5px;margin-bottom:10px;"></p>
-        <svg id="openScatter" viewBox="0 0 540 340"></svg>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION 5: Head-to-Head Paired Significance -->
-  <section id="h2h">
-    <div class="sec-head">
-      <h2 class="sec-title">Frontier Paired Doc-Level Significance (v2 Hard-Blank Cloze)</h2>
-    </div>
-    <p class="sec-sub">
-      Exact paired comparisons across shared clean documents (<code>N = 485&ndash;500</code> docs = up to <code>5,000</code> paired blanks). Positive &Delta; favors Model A.
-    </p>
-    <div class="tbl-wrap">
-      <table class="clean">
-        <thead>
-          <tr>
-            <th>Model A vs. Model B</th>
-            <th class="num">Doc W / L / T</th>
-            <th class="num">Cloze &Delta; (95% CI)</th>
-            <th class="num">z</th>
-            <th class="num">p-value</th>
-            <th class="num">Code</th>
-            <th class="num">Papers</th>
-            <th class="num">News</th>
-            <th class="num">Ref</th>
-            <th class="num">Essays</th>
-          </tr>
-        </thead>
-        <tbody id="h2hBody"></tbody>
-      </table>
+  <!-- SECTION 3: Method -->
+  <section id="method">
+    <h2 class="sec-title">How is this calculated?</h2>
+    <div class="prose">
+      <ol>
+        <li><b>Two tests, reasoning off.</b> Fill in 5,000 hard missing words across 500 documents published in November 2026, and pick the real continuation of a passage out of eight candidates, 954 times. Any answer that used reasoning tokens is discarded.</li>
+        <li><b>One score.</b> Each test is put on a common scale using a fixed set of 29 reference models, and the two are averaged.</li>
+        <li><b>One scale.</b> A straight-line fit maps that score onto the base-model perplexity OpenAI published for ten of its models.</li>
+        <li><b>Error bars.</b> OpenAI models get the fit&rsquo;s 95% prediction interval. Other labs get that plus the cross-lab error measured on %%SIGMA_N%% lab-held-out checks of open-weight models.</li>
+      </ol>
+      <p><b>What the estimate can miss.</b></p>
+      <ul>
+        <li>The tests see the served model, not the base model. On the one pair where we could measure both, post-training made raw-text perplexity %%TAX%%% worse and left ranking accuracy unchanged.</li>
+        <li><span class="micro floor">FLOOR</span> &nbsp;o3, GPT-5.1 Codex and GPT-5.2 Codex always reason, so reasoning had to be forced off. Each scores below the sibling it most likely shares a base with, so read their estimates as a floor.</li>
+        <li>Cross-lab intervals assume closed frontier models behave like the open-weight models the error was measured on. That cannot be checked without published values.</li>
+      </ul>
+      <p>The previous version of the index, with its full ledger, is kept in the <a href="./v1.html">v1 archive</a>.</p>
     </div>
   </section>
 </main>
 
 <script>
-const DATA = {data_js};
-const LAB_COLORS = DATA.meta.lab_colors;
-const labColor = (lab) => LAB_COLORS[lab] || "#64748b";
+const DATA = %%DATA%%;
+const H = DATA.meta.honest;
+const LAB_VAR = {"Anthropic": "anthropic", "OpenAI": "openai", "Google": "google", "Moonshot": "moonshot", "DeepSeek": "deepseek", "NVIDIA": "nvidia", "Zhipu": "zhipu", "Qwen": "qwen", "Thinking Machines": "tm", "RicursiveAI": "ricursive", "Reflection": "reflection", "Meta": "meta", "xAI": "xai", "Mistral": "mistral", "MiniMax": "minimax", "Xiaomi": "xiaomi", "Tencent": "tencent", "StepFun": "stepfun", "Amazon": "amazon", "Microsoft": "microsoft", "Upstage": "upstage"};
+const labColor = (lab) => `var(--lab-${LAB_VAR[lab] || "other"})`;
+const ICONS = {
+  Anthropic: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.6 7.1 5.6-4.7-4.7 5.6L22 12l-7.5 1.6 4.7 5.6-5.6-4.7L12 22l-1.6-7.5-5.6 4.7 4.7-5.6L2 12l7.5-1.6-4.7-5.6 5.6 4.7z"/></svg>`,
+  OpenAI: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3.2"/><path d="M12 3a4.5 4.5 0 0 1 4.5 4.5v4.5M19.8 7.5a4.5 4.5 0 0 1-1.6 6.1l-3.9 2.3M19.8 16.5a4.5 4.5 0 0 1-6.1 1.6L9.8 15.8M12 21a4.5 4.5 0 0 1-4.5-4.5V12M4.2 16.5a4.5 4.5 0 0 1 1.6-6.1l3.9-2.3M4.2 7.5a4.5 4.5 0 0 1 6.1-1.6l3.9 2.3"/></svg>`,
+  Google: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"/></svg>`,
+  Moonshot: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" opacity="0.16"/><path d="M8 7h2.4v4.3L14.8 7h3l-4.7 4.8L18 17h-3.1l-3.5-4-1 1V17H8V7z"/></svg>`,
+  DeepSeek: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 13.5C4 8.8 7.8 5 12.5 5c4.2 0 7.5 2.7 7.5 6.8 0 3.7-3.1 6.7-7.4 6.7-2.6 0-4.9-.8-6.4-2.1L4 17.8v-4.3zm8.2-4.8a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z"/></svg>`,
+  NVIDIA: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12c2.8-4.5 6.4-6.5 10.5-6.5 3.3 0 5.8 1.7 7.5 4.3-2.1 4.4-5.9 7.2-10.4 7.2-2.7 0-5.1-1.1-7.6-5z"/><circle cx="12" cy="11.5" r="2.2" fill="currentColor" stroke="none"/></svg>`,
+  Zhipu: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M5 6h14v2.6L9.4 15.4H19V18H5v-2.6l9.6-6.8H5V6z"/></svg>`,
+  Qwen: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><circle cx="12" cy="12" r="2.8" fill="currentColor" stroke="none"/></svg>`,
+  "Thinking Machines": `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M12 9v7"/></svg>`,
+  RicursiveAI: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>`,
+  Reflection: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,3 21,12 12,21 3,12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>`,
+  Meta: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 15.6c0-3.8 2.2-7.6 4.4-7.6 1.9 0 3.4 2.5 5 5.4 1.2 2.1 2.4 3.6 3.7 3.6 1.5 0 2.5-1.3 2.5-3.4 0-3.2-1.8-6.6-4.2-6.6-1.8 0-3.2 1.8-4.8 4.4-1.3 2.2-2.6 5.6-4.1 5.6-1.5 0-2.5-1-2.5-1.4z"/></svg>`,
+  xAI: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 4h3.2l4.4 6.1L16.7 4h2.8l-5.9 7.8L20 20h-3.2l-4.8-6.6L6.9 20H4.1l6.3-8.3L4.5 4z"/></svg>`,
+  Mistral: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h4v4H4V5zm12 0h4v4h-4V5zM4 9h8v4H4V9zm8 0h8v4h-8V9zM4 13h4v6H4v-6zm6 0h4v6h-4v-6zm6 0h4v6h-4v-6z"/></svg>`,
+  MiniMax: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 18V7l4.5 6L12 8l3.5 5L20 7v11"/></svg>`,
+  Xiaomi: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 16V9.5c0-1 .8-1.5 2-1.5h2.5c1.2 0 1.8.7 1.8 1.8V16M11 11v5M16.5 8v8"/></svg>`,
+  Tencent: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 6h14M12 6v13M8 10h8"/></svg>`,
+  StepFun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 18h5v-5h5V8h6"/></svg>`,
+  Amazon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 16c4.5 3 11.5 3 16 0M17.5 14.5l2.5 1.5-1.5 2.5"/></svg>`,
+  Microsoft: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1" opacity="0.8"/><rect x="3" y="13" width="8" height="8" rx="1" opacity="0.8"/><rect x="13" y="13" width="8" height="8" rx="1" opacity="0.65"/></svg>`,
+  Upstage: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M5 17l7-10 7 10M8.5 17h7"/></svg>`,
+  _default: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5" opacity="0.65"/></svg>`
+};
+const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">${ICONS[lab] || ICONS._default}</span>`;
 
-let oaiMethod = "dual";
-let oaiView = "oai_all";
-let oaiScatMode = "dual";
-let openCorpusMode = "elie14";
-let openScatMode = "dual_t1";
-let lbSort = "dual_oai";
-let activeLab = "ALL";
-let searchQ = "";
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+});
 
-// Theme toggle
-const themeBtn = document.getElementById("themeBtn");
-themeBtn.addEventListener("click", () => {{
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
-  themeBtn.textContent = isDark ? "Dark" : "Light";
-  renderAll();
-}});
+// Bar geometry: lower perplexity -> longer bar
+const V_WEAK = 1.08, V_STRONG = 0.70;
+const pos = (v) => Math.max(0, Math.min(100, (V_WEAK - v) / (V_WEAK - V_STRONG) * 100));
 
-function renderOaiPerpChart() {{
-  const svg = document.getElementById("oaiPerpChart");
-  const keyVal = oaiMethod === "dual" ? "dual_oai" : (oaiMethod === "cloze" ? "cloze_oai" : "v1_oai");
-  const keyEst = oaiMethod === "dual" ? "dual_oai_est" : (oaiMethod === "cloze" ? "cloze_oai_est" : "v1_oai_est");
-  const keyCi = oaiMethod === "dual" ? "dual_oai_ci" : (oaiMethod === "cloze" ? "cloze_oai_ci" : "v1_oai_ci");
-  const keyExtrap = oaiMethod === "dual" ? "dual_oai_extrap" : (oaiMethod === "cloze" ? "cloze_oai_extrap" : "v1_oai_extrap");
+function renderLeaderboard() {
+  const body = document.getElementById("lbBody");
+  body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
+    const col = labColor(m.lab);
+    const tags = (m.oai_exact ? `<span class="micro pub" title="OpenAI's published base-model value">PUB ${m.oai_pub.toFixed(3)}</span>` : "")
+      + (m.floor ? `<span class="micro floor" title="Reasoning had to be forced off; may understate the base model">FLOOR</span>` : "");
+    const l = pos(m.interval[1]), r = pos(m.interval[0]);
+    const notes = [
+      m.oai_exact ? `OpenAI published ${m.oai_pub.toFixed(3)} for this model; the leaderboard ranks every model on its estimate.` : "",
+      m.floor ? "Reasoning had to be forced off on this always-reasoning model, and it scores below the sibling it most likely shares a base with. Read the estimate as a floor." : "",
+      m.asl3_blocked ? `${m.n_total - m.n_ok} biology papers were blocked by the provider's content filter and are excluded.` : "",
+    ].filter(Boolean).map(t => `<span class="note">${t}</span>`).join("");
+    return `<div class="lb-row" data-rank="${m.rank}">
+      <div class="lb-rank">${m.rank}</div>
+      <div class="lb-model">${iconFor(m.lab)}<span class="lb-name">${m.name}</span>${tags}</div>
+      <div class="lb-bar-cell">
+        <div class="lb-track">
+          <div class="lb-fill" style="width:${pos(m.dual_oai_est).toFixed(2)}%;background:${col}"></div>
+          <div class="ci-line" style="left:${l.toFixed(2)}%;width:${(r - l).toFixed(2)}%"></div>
+          <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>
+        </div>
+        <div class="lb-val">${m.dual_oai_est.toFixed(3)}</div>
+      </div>
+    </div>
+    <div class="lb-detail" data-detail="${m.rank}">
+      <span><span class="k">95% interval</span><b>${m.interval[0].toFixed(3)}&ndash;${m.interval[1].toFixed(3)}</b></span>
+      <span><span class="k">Lab</span><b>${m.lab}</b></span>
+      <span><span class="k">Fill in the blank</span><b>${m.acc_ci.toFixed(1)}%</b></span>
+      <span><span class="k">Pick the continuation</span><b>${m.v1_top1.toFixed(1)}%</b></span>
+      <span><span class="k">Clean documents</span><b>${m.n_ok}/${m.n_total}</b></span>
+      ${notes}
+    </div>`;
+  }).join("");
+  body.querySelectorAll(".lb-row").forEach(row => row.addEventListener("click", () => {
+    row.classList.toggle("open");
+    body.querySelector(`.lb-detail[data-detail="${row.dataset.rank}"]`).classList.toggle("open");
+  }));
+}
 
-  let list;
-  const isOaiCurve = (oaiView === "anchors" || oaiView === "oai_all");
-  if (oaiView === "anchors") {{
-    const ord = DATA.meta.oai_order;
-    list = ord.map(n => DATA.models.find(m => m.name === n)).filter(Boolean);
-  }} else if (oaiView === "oai_all") {{
-    list = DATA.models.filter(m => m.lab === "OpenAI").slice().sort((a, b) => b[keyVal] - a[keyVal]);
-  }} else {{
-    list = DATA.models.slice().sort((a, b) => a[keyVal] - b[keyVal]);
-    if (oaiView === "top32") list = list.slice(0, 32);
-  }}
+function renderOpen() {
+  const svg = document.getElementById("openChart");
+  const groups = [["calibration", "Calibration models"], ["held-out", "Held-out models"]].map(([g, title]) => ({ title, rows: H.open_whitebox.filter(r => r.group === g).sort((a, b) => b.measured - a.measured) }));
+  const W = 760, HT = 420, padL = 46, padR = 56, padT = 30, padB = 134, gap = 1;
+  const slots = groups[0].rows.length + gap + groups[1].rows.length;
+  const all = groups.flatMap(g => g.rows);
+  const vals = all.flatMap(r => [r.measured, r.interval[0], r.interval[1]]);
+  const yMin = Math.floor(Math.min(...vals) * 20) / 20, yMax = Math.ceil(Math.max(...vals) * 20) / 20;
+  const step = (W - padL - padR) / slots;
+  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (HT - padT - padB);
+  const p = [];
+  for (let t = yMin; t <= yMax + 1e-9; t += 0.05) {
+    p.push(`<line x1="${padL}" y1="${sy(t)}" x2="${W - padR}" y2="${sy(t)}" stroke="var(--line)"/>`);
+    p.push(`<text x="${padL - 8}" y="${sy(t) + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${t.toFixed(2)}</text>`);
+  }
+  let slot = 0;
+  groups.forEach((g, gi) => {
+    const x0 = padL + slot * step;
+    p.push(`<text x="${x0 + 4}" y="14" font-family="var(--mono)" font-size="10.5" letter-spacing="0.08em" fill="var(--faint)">${g.title.toUpperCase()}</text>`);
+    if (gi === 1) p.push(`<line x1="${x0 - step / 2}" y1="${padT - 12}" x2="${x0 - step / 2}" y2="${HT - padB + 6}" stroke="var(--line-strong)" stroke-dasharray="3,3"/>`);
+    g.rows.forEach(r => {
+      const x = padL + (slot + 0.5) * step, dx = 4.5, ey = sy(r.predicted);
+      const err = (r.predicted / r.measured - 1) * 100;
+      const tip = `${r.name}: measured ${r.measured.toFixed(3)}, predicted ${r.predicted.toFixed(3)} (${err >= 0 ? "+" : ""}${err.toFixed(1)}%)`;
+      p.push(`<line x1="${x + dx}" y1="${sy(r.interval[0])}" x2="${x + dx}" y2="${sy(r.interval[1])}" stroke="var(--ink-2)" stroke-width="1.3"/>`);
+      p.push(`<polygon points="${x + dx},${ey - 4.5} ${x + dx + 4.5},${ey} ${x + dx},${ey + 4.5} ${x + dx - 4.5},${ey}" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.4"><title>${tip}</title></polygon>`);
+      p.push(`<circle cx="${x - dx}" cy="${sy(r.measured)}" r="4.6" fill="${labColor(r.lab)}"><title>${tip}</title></circle>`);
+      p.push(`<text x="${x - 2}" y="${HT - padB + 16}" transform="rotate(40 ${x - 2} ${HT - padB + 16})" text-anchor="start" font-family="var(--sans)" font-size="11" fill="var(--ink-2)">${r.name}</text>`);
+      slot += 1;
+    });
+    slot += gap;
+  });
+  svg.innerHTML = p.join("");
+}
 
-  const st = DATA.meta.stress[oaiMethod];
-  const mLbl = oaiMethod === "dual" ? "Unified Dual-T1 (Exact-Z 50% Cloze + 50% Top-1)" : (oaiMethod === "cloze" ? "Solo Zero-Decoy HardCloze" : "v1 K=8 AUC");
-  document.getElementById("oaiGraphSub").innerHTML =
-    `<strong>${{mLbl}}</strong> mapped onto OpenAI&rsquo;s official base log-perplexity scale (<code>r = ${{st.r.toFixed(4)}}</code>, <code>&rho; = ${{st.rho.toFixed(4)}}</code>, <code>LOO = ${{st.loo_mean.toFixed(2)}}%</code>, <code>L3O = ${{st.l3o_mean.toFixed(2)}}%</code>, <code>Upward Extrap = ${{st.up2_mean.toFixed(2)}}%</code>).` +
-    (isOaiCurve ? " Solid green circles = official OpenAI published BPB (connected by green curve); hollow diamonds = ANPI fit on anchors; teal/blue dots + bars = ANPI v2 estimates on unpublished OpenAI models (95% Student-<i>t</i> CI)." : " Vertical bars = 95% Student-<i>t</i> prediction intervals; hollow rings = <code>EXTRAP</code> (&lt;0.761).");
+function renderAnchors() {
+  const svg = document.getElementById("anchorChart");
+  const pts = DATA.meta.oai_order.map(n => DATA.models.find(m => m.name === n));
+  const W = 760, HT = 300, padL = 46, padR = 44, padT = 14, padB = 62;
+  const vals = pts.flatMap(m => [m.oai_pub, m.interval[0], m.interval[1]]);
+  const yMin = Math.floor(Math.min(...vals) * 50) / 50, yMax = Math.ceil(Math.max(...vals) * 50) / 50;
+  const sx = (i) => padL + (i + 0.5) * ((W - padL - padR) / pts.length);
+  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (HT - padT - padB);
+  const p = [];
+  for (let t = yMin; t <= yMax + 1e-9; t += 0.04) {
+    p.push(`<line x1="${padL}" y1="${sy(t)}" x2="${W - padR}" y2="${sy(t)}" stroke="var(--line)"/>`);
+    p.push(`<text x="${padL - 8}" y="${sy(t) + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${t.toFixed(2)}</text>`);
+  }
+  pts.forEach((m, i) => {
+    const x = sx(i), dx = 5;
+    p.push(`<line x1="${x + dx}" y1="${sy(m.interval[0])}" x2="${x + dx}" y2="${sy(m.interval[1])}" stroke="var(--ink-2)" stroke-width="1.3"/>`);
+    const ey = sy(m.dual_oai_est);
+    p.push(`<polygon points="${x + dx},${ey - 4.5} ${x + dx + 4.5},${ey} ${x + dx},${ey + 4.5} ${x + dx - 4.5},${ey}" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.4"><title>${m.name}: estimate ${m.dual_oai_est.toFixed(3)}</title></polygon>`);
+    p.push(`<circle cx="${x - dx}" cy="${sy(m.oai_pub)}" r="4.6" fill="var(--lab-openai)"><title>${m.name}: published ${m.oai_pub.toFixed(3)}</title></circle>`);
+    p.push(`<text x="${x}" y="${HT - padB + 16}" transform="rotate(32 ${x} ${HT - padB + 16})" text-anchor="start" font-family="var(--sans)" font-size="11.5" fill="var(--ink-2)">${m.name}</text>`);
+  });
+  svg.innerHTML = p.join("");
+}
 
-  const n = list.length;
-  const W = Math.max(1100, n * 22 + 190), H = 455;
-  const padL = 56, padR = 122, padT = 34, plotB = 318;
-  svg.setAttribute("viewBox", `0 0 ${{W}} ${{H}}`);
-  svg.style.minWidth = `${{Math.max(740, n * 18)}}px`;
-
-  const vals = list.flatMap(m => {{
-    const arr = [m[keyVal], m[keyEst]];
-    if (!m.oai_exact && m[keyCi]) arr.push(m[keyCi][0], m[keyCi][1]);
-    return arr;
-  }});
-  const yMin = Math.floor((Math.min(...vals) - 0.014) * 50) / 50;
-  const yMax = Math.ceil((Math.max(...vals) + 0.016) * 50) / 50;
-  const sx = (i) => padL + (i + 0.5) * ((W - padL - padR) / n);
-  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (plotB - padT);
-
-  const parts = [];
-  const stepTick = (yMax - yMin) > 0.24 ? 0.04 : 0.02;
-  for (let tv = Math.ceil(yMin / stepTick) * stepTick; tv <= yMax + 1e-6; tv += stepTick) {{
-    const y = sy(tv);
-    parts.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="var(--line)" stroke-dasharray="2,3"/>`);
-    parts.push(`<text x="${{padL - 8}}" y="${{y + 3.5}}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${{tv.toFixed(2)}}</text>`);
-  }}
-
-  const refs = [
-    {{ v: 0.761, lbl: "6.2 Astra 0.761" }},
-    {{ v: 0.783, lbl: "6 Astra 0.783" }},
-    {{ v: 0.828, lbl: "5.6 Sol 0.828" }},
-    {{ v: 0.871, lbl: "5.4 0.871" }},
-    {{ v: 0.904, lbl: "4o 0.904" }},
-  ];
-  for (const rf of refs) {{
-    if (rf.v < yMin || rf.v > yMax) continue;
-    const y = sy(rf.v);
-    parts.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#10a37f" stroke-opacity="0.32" stroke-dasharray="4,4"/>`);
-    parts.push(`<text x="${{W - padR + 6}}" y="${{y + 3}}" font-family="var(--mono)" font-size="9" fill="#10a37f">${{rf.lbl}}</text>`);
-  }}
-  parts.push(`<line x1="${{padL}}" y1="${{plotB}}" x2="${{W - padR}}" y2="${{plotB}}" stroke="var(--line-strong)"/>`);
-  parts.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{plotB}}" stroke="var(--line-strong)"/>`);
-  parts.push(`<text x="15" y="${{(padT + plotB) / 2}}" transform="rotate(-90 15 ${{(padT + plotB) / 2}})" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">OpenAI Base Log-Perplexity (↓ lower is better)</text>`);
-
-  if (isOaiCurve) {{
-    // Dashed curve across ALL displayed OpenAI models' ANPI estimates
-    const ptsAll = list.map((m, i) => `${{sx(i).toFixed(1)}},${{sy(m[keyEst]).toFixed(1)}}`).join(" ");
-    parts.push(`<polyline points="${{ptsAll}}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4,3" stroke-opacity="0.55"/>`);
-    // Solid green curve strictly connecting the 10 published OpenAI anchors
-    const ptsPub = list.map((m, i) => m.oai_exact ? `${{sx(i).toFixed(1)}},${{sy(m.oai_pub).toFixed(1)}}` : null).filter(Boolean).join(" ");
-    parts.push(`<polyline points="${{ptsPub}}" fill="none" stroke="#10a37f" stroke-width="2.4" stroke-opacity="0.82"/>`);
-  }}
-
-  const halo = `paint-order="stroke" stroke="var(--surface)" stroke-width="3.2" stroke-linejoin="round"`;
-  let lastLblX = -999;
-
-  list.forEach((m, i) => {{
-    const cx = sx(i);
-    const val = m.oai_exact ? m.oai_pub : m[keyVal];
-    const cy = sy(val);
-    const isPub = Boolean(m.oai_exact);
-    const isOss = m.name.includes("gpt-oss");
-    const col = isOaiCurve ? (isPub ? "#10a37f" : (isOss ? "#d97706" : "#2563eb")) : labColor(m.lab);
-    const isExtrap = Boolean(m[keyExtrap]);
-
-    if (!isPub && m[keyCi]) {{
-      const yHi = sy(m[keyCi][1]), yLo = sy(m[keyCi][0]);
-      parts.push(`<line x1="${{cx}}" y1="${{yHi}}" x2="${{cx}}" y2="${{yLo}}" stroke="${{col}}" stroke-width="1.5" stroke-opacity="0.5"/>`);
-      parts.push(`<line x1="${{cx - 3.5}}" y1="${{yHi}}" x2="${{cx + 3.5}}" y2="${{yHi}}" stroke="${{col}}" stroke-width="1.3" stroke-opacity="0.55"/>`);
-      parts.push(`<line x1="${{cx - 3.5}}" y1="${{yLo}}" x2="${{cx + 3.5}}" y2="${{yLo}}" stroke="${{col}}" stroke-width="1.3" stroke-opacity="0.55"/>`);
-    }}
-
-    if (isOaiCurve && isPub) {{
-      const ey = sy(m[keyEst]);
-      const topY = Math.min(cy, ey);
-      const errPct = ((m[keyEst] - m.oai_pub) / m.oai_pub * 100);
-      parts.push(`<line x1="${{cx}}" y1="${{cy}}" x2="${{cx}}" y2="${{ey}}" stroke="var(--ink-2)" stroke-width="1.2"/>`);
-      parts.push(`<polygon points="${{cx}},${{ey - 4.8}} ${{cx + 4.8}},${{ey}} ${{cx}},${{ey + 4.8}} ${{cx - 4.8}},${{ey}}" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"><title>${{m.name}}: Official ${{m.oai_pub.toFixed(3)}} vs ANPI Fit ${{m[keyEst].toFixed(3)}} (${{errPct >= 0 ? '+' : ''}}${{errPct.toFixed(2)}}%)</title></polygon>`);
-      const errCol = Math.abs(errPct) <= 0.7 ? "#0f766e" : (Math.abs(errPct) <= 1.5 ? "var(--ink-2)" : "#dc2626");
-      parts.push(`<text x="${{cx}}" y="${{Math.max(14, topY - 10)}}" text-anchor="middle" font-family="var(--mono)" font-size="${{oaiView === 'oai_all' ? '9.0' : '10.2'}}" font-weight="600" fill="${{errCol}}" ${{halo}}>${{errPct >= 0 ? '+' : ''}}${{errPct.toFixed(2)}}%</text>`);
-      parts.push(`<text x="${{cx}}" y="${{Math.min(plotB - 5, Math.max(cy, ey) + 15)}}" text-anchor="middle" font-family="var(--mono)" font-size="${{oaiView === 'oai_all' ? '8.6' : '9.5'}}" fill="var(--muted)" ${{halo}}>${{m.oai_pub.toFixed(3)}}</text>`);
-    }} else if (isOaiCurve && !isPub) {{
-      const yTop = m[keyCi] ? sy(m[keyCi][1]) - 6 : cy - 10;
-      parts.push(`<text x="${{cx}}" y="${{Math.max(14, yTop)}}" text-anchor="middle" font-family="var(--mono)" font-size="9.0" font-weight="600" fill="${{col}}" ${{halo}}>${{val.toFixed(3)}}</text>`);
-    }}
-
-    const r = isPub ? 5.3 : (n > 40 ? 3.8 : 4.8);
-    const fill = isExtrap ? "var(--surface)" : col;
-    const stroke = isPub ? "var(--ink)" : (isExtrap ? col : "var(--surface)");
-    const sw = isPub ? 1.5 : (isExtrap ? 2.0 : 1.1);
-    parts.push(`<circle cx="${{cx}}" cy="${{cy}}" r="${{r}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="${{sw}}"><title>${{m.name}} (${{m.lab}}): OAI ${{val.toFixed(3)}}${{isPub ? ' [Official Published]' : ` [ANPI v2 Est, 95% CI ${{m[keyCi][0].toFixed(3)}}–${{m[keyCi][1].toFixed(3)}}]`}} | Cloze ${{m.acc_ci.toFixed(2)}}% | v1 AUC ${{m.v1_auc.toFixed(4)}}</title></circle>`);
-
-    if (!isOaiCurve) {{
-      const minGap = n > 40 ? 34 : 30;
-      if ((isPub || i < 5) && cx - lastLblX >= 22 || cx - lastLblX >= minGap) {{
-        const yLbl = isPub ? cy - 10 : (m[keyCi] ? sy(m[keyCi][1]) - 6 : cy - 9);
-        parts.push(`<text x="${{cx}}" y="${{Math.max(padT + 8, yLbl)}}" text-anchor="middle" font-family="var(--mono)" font-size="${{n > 40 ? '8.2' : '9.2'}}" font-weight="${{isPub ? 600 : 400}}" fill="${{isPub ? 'var(--ink)' : 'var(--ink-2)'}}" ${{halo}}>${{val.toFixed(3)}}</text>`);
-        lastLblX = cx;
-      }}
-    }}
-
-    const nameFs = oaiView === "anchors" ? "11.5" : (oaiView === "oai_all" ? "10.6" : (n > 40 ? "9.2" : "10.3"));
-    parts.push(`<text x="${{cx + 3}}" y="${{plotB + 13}}" transform="rotate(40 ${{cx + 3}} ${{plotB + 13}})" text-anchor="start" font-family="var(--sans)" font-size="${{nameFs}}" font-weight="${{isPub ? 600 : 500}}" fill="${{isPub ? 'var(--ink)' : (isOaiCurve ? col : 'var(--ink-2)')}}">${{m.name}}</text>`);
-  }});
-
-  svg.innerHTML = parts.join("");
-}}
-
-function renderStressTable() {{
-  const s = DATA.meta.stress;
-  const rows = [
-    ["Leave-One-Out (LOO)", "9 &rarr; 1 (all 10 folds)", `${{s.v1.loo_mean.toFixed(2)}}% (max ${{s.v1.loo_max.toFixed(2)}}%)`, `${{s.cloze.loo_mean.toFixed(2)}}% (max ${{s.cloze.loo_max.toFixed(2)}}%)`, `${{s.dual.loo_mean.toFixed(2)}}% (max ${{s.dual.loo_max.toFixed(2)}}%)`, `median ${{s.dual.loo_med.toFixed(2)}}%`],
-    ["Leave-Two-Out (L2O)", "8 &rarr; 2 (all 45 pairs)", `${{s.v1.l2o_mean.toFixed(2)}}% (max ${{s.v1.l2o_max.toFixed(2)}}%)`, `${{s.cloze.l2o_mean.toFixed(2)}}% (max ${{s.cloze.l2o_max.toFixed(2)}}%)`, `${{s.dual.l2o_mean.toFixed(2)}}% (max ${{s.dual.l2o_max.toFixed(2)}}%)`, `p90 ${{s.dual.l2o_p90.toFixed(2)}}%`],
-    ["Leave-Three-Out (L3O)", "7 &rarr; 3 (all 120 triples)", `${{s.v1.l3o_mean.toFixed(2)}}% (max ${{s.v1.l3o_max.toFixed(2)}}%)`, `${{s.cloze.l3o_mean.toFixed(2)}}% (max ${{s.cloze.l3o_max.toFixed(2)}}%)`, `${{s.dual.l3o_mean.toFixed(2)}}% (max ${{s.dual.l3o_max.toFixed(2)}}%)`, `p90 ${{s.dual.l3o_p90.toFixed(2)}}%`],
-    ["Upward Extrapolation (Top 2)", "4o..5.6 Sol &rarr; 6 / 6.2 Astra", `${{s.v1.up2_mean.toFixed(2)}}%`, `${{s.cloze.up2_mean.toFixed(2)}}%`, `${{s.dual.up2_mean.toFixed(2)}}%`, s.dual.up2_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-    ["Upward Extrapolation (Top 3)", "4o..5.5 &rarr; 5.6 / 6 / 6.2", `${{s.v1.up3_mean.toFixed(2)}}%`, `${{s.cloze.up3_mean.toFixed(2)}}%`, `${{s.dual.up3_mean.toFixed(2)}}%`, s.dual.up3_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-    ["Downward Extrapolation (Bot 2)", "5..6.2 &rarr; 4o / 4.1", `${{s.v1.dn2_mean.toFixed(2)}}%`, `${{s.cloze.dn2_mean.toFixed(2)}}%`, `${{s.dual.dn2_mean.toFixed(2)}}%`, s.dual.dn2_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-    ["Downward Extrapolation (Bot 3)", "5.1..6.2 &rarr; 4o / 4.1 / 5", `${{s.v1.dn3_mean.toFixed(2)}}%`, `${{s.cloze.dn3_mean.toFixed(2)}}%`, `${{s.dual.dn3_mean.toFixed(2)}}%`, s.dual.dn3_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-    ["Missing-Middle Interp (4)", "4o..5 + 5.6..6.2 &rarr; 5.1/5.2/5.4/5.5", `${{s.v1.mid4_mean.toFixed(2)}}%`, `${{s.cloze.mid4_mean.toFixed(2)}}%`, `${{s.dual.mid4_mean.toFixed(2)}}%`, s.dual.mid4_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-    ["Missing-Middle Interp (3)", "4o..5.1 + 5.6..6.2 &rarr; 5.2/5.4/5.5", `${{s.v1.mid3_mean.toFixed(2)}}%`, `${{s.cloze.mid3_mean.toFixed(2)}}%`, `${{s.dual.mid3_mean.toFixed(2)}}%`, s.dual.mid3_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-    ["Forward-Half Walk (5 &rarr; 5)", "Pre-2026 (4o..5.2) &rarr; 5.4..6.2 (7&times; span)", `${{s.v1.fwd5_mean.toFixed(2)}}%`, `${{s.cloze.fwd5_mean.toFixed(2)}}%`, `${{s.dual.fwd5_mean.toFixed(2)}}%`, s.dual.fwd5_signed.map(x => (x>=0?'+':'')+x.toFixed(2)+'%').join(', ')],
-  ];
-  document.getElementById("stressBody").innerHTML = rows.map(r => `
-    <tr>
-      <td><strong>${{r[0]}}</strong></td>
-      <td style="color:var(--muted);">${{r[1]}}</td>
-      <td class="num">${{r[2]}}</td>
-      <td class="num">${{r[3]}}</td>
-      <td class="num best">${{r[4]}}</td>
-      <td class="num" style="font-size:11.5px;color:var(--muted);">${{r[5]}}</td>
-    </tr>
-  `).join("");
-}}
-
-function renderScatter(svgId, subId, pts, fit, xKey, yKey, xLbl, yLbl, statsLine) {{
-  const svg = document.getElementById(svgId);
-  document.getElementById(subId).innerHTML = statsLine;
-  const W = 540, H = 340, padL = 52, padR = 24, padT = 20, padB = 42;
-  const xs = pts.map(p => p[xKey]), ys = pts.map(p => p[yKey]);
-  const xMin = Math.min(...xs) - (Math.max(...xs) - Math.min(...xs)) * 0.10;
-  const xMax = Math.max(...xs) + (Math.max(...xs) - Math.min(...xs)) * 0.14;
-  const yMin = Math.min(...ys) - (Math.max(...ys) - Math.min(...ys)) * 0.12;
-  const yMax = Math.max(...ys) + (Math.max(...ys) - Math.min(...ys)) * 0.12;
-  const sx = (v) => padL + ((v - xMin) / (xMax - xMin)) * (W - padL - padR);
-  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (H - padT - padB);
-
-  const parts = [];
-  for (let i = 0; i <= 4; i++) {{
-    const yv = yMin + (i / 4) * (yMax - yMin);
-    const y = sy(yv);
-    parts.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="var(--line)" stroke-dasharray="2,3"/>`);
-    parts.push(`<text x="${{padL - 7}}" y="${{y + 3.5}}" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">${{yv.toFixed(2)}}</text>`);
-  }}
-  parts.push(`<line x1="${{padL}}" y1="${{H - padB}}" x2="${{W - padR}}" y2="${{H - padB}}" stroke="var(--line-strong)"/>`);
-  parts.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{H - padB}}" stroke="var(--line-strong)"/>`);
-
-  // Fitted log-linear curve + 95% Student-t prediction band
-  const upper = [], lower = [], mid = [];
-  for (let i = 0; i <= 40; i++) {{
-    const xv = xMin + (i / 40) * (xMax - xMin);
-    const lyh = fit.a + fit.b * xv;
-    const se = Math.sqrt(fit.s2 * (1 + 1 / fit.n + Math.pow(xv - fit.xbar, 2) / fit.sxx));
-    const hi = Math.exp(lyh + fit.tcrit * se), lo = Math.exp(lyh - fit.tcrit * se);
-    mid.push(`${{sx(xv).toFixed(1)}},${{sy(Math.exp(lyh)).toFixed(1)}}`);
-    upper.push(`${{sx(xv).toFixed(1)}},${{sy(hi).toFixed(1)}}`);
-    lower.unshift(`${{sx(xv).toFixed(1)}},${{sy(lo).toFixed(1)}}`);
-  }}
-  parts.push(`<polygon points="${{upper.concat(lower).join(' ')}}" fill="var(--accent)" fill-opacity="0.10"/>`);
-  parts.push(`<polyline points="${{mid.join(' ')}}" fill="none" stroke="var(--accent)" stroke-width="2"/>`);
-
-  // Collision-aware labels
-  const placed = [];
-  const halo = `paint-order="stroke" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round"`;
-  pts.slice().sort((a, b) => a[xKey] - b[xKey]).forEach(p => {{
-    const cx = sx(p[xKey]), cy = sy(p[yKey]);
-    const col = labColor(p.lab);
-    parts.push(`<circle cx="${{cx}}" cy="${{cy}}" r="5.2" fill="${{col}}" stroke="var(--ink)" stroke-width="1.2"><title>${{p.name}}: x=${{p[xKey].toFixed(3)}}, BPB=${{p[yKey].toFixed(4)}}</title></circle>`);
-    const shortNm = p.name.replace(" Base", "").replace(" (1017)", "").replace("Nemotron ", "Nem ");
-    const cands = [
-      [cx + 9, cy + 3, "start"],
-      [cx - 9, cy + 3, "end"],
-      [cx + 8, cy - 11, "start"],
-      [cx - 8, cy - 11, "end"],
-      [cx + 8, cy + 16, "start"],
-      [cx - 8, cy + 16, "end"],
-      [cx + 12, cy - 22, "start"],
-      [cx - 12, cy + 26, "end"],
-      [cx - 12, cy - 22, "end"],
-      [cx + 12, cy + 26, "start"],
-    ];
-    let best = cands[0], needLeader = false;
-    for (let ci = 0; ci < cands.length; ci++) {{
-      const [lx, ly, anc] = cands[ci];
-      const w = shortNm.length * 5.6 + 4;
-      const x0 = anc === "start" ? lx : (anc === "end" ? lx - w : lx - w / 2);
-      if (x0 < padL + 2 || x0 + w > W - 6 || ly < padT + 9 || ly > H - padB - 4) continue;
-      const hit = placed.some(b => !(x0 + w < b.x0 || x0 > b.x1 || ly + 4 < b.y0 || ly - 10 > b.y1));
-      if (!hit) {{ best = cands[ci]; needLeader = ci >= 4; placed.push({{ x0, x1: x0 + w, y0: ly - 10, y1: ly + 4 }}); break; }}
-    }}
-    if (needLeader) {{
-      parts.push(`<line x1="${{cx}}" y1="${{cy}}" x2="${{best[0]}}" y2="${{best[1] - 3}}" stroke="var(--faint)" stroke-width="0.9" stroke-opacity="0.7"/>`);
-    }}
-    parts.push(`<text x="${{best[0]}}" y="${{best[1]}}" text-anchor="${{best[2]}}" font-family="var(--sans)" font-size="9.5" fill="var(--ink-2)" ${{halo}}>${{shortNm}}</text>`);
-  }});
-
-  parts.push(`<text x="${{(padL + W - padR) / 2}}" y="${{H - 8}}" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">${{xLbl}}</text>`);
-  parts.push(`<text x="14" y="${{(padT + H - padB) / 2}}" transform="rotate(-90 14 ${{(padT + H - padB) / 2}})" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">${{yLbl}}</text>`);
-  svg.innerHTML = parts.join("");
-}}
-
-function renderScatters() {{
-  const oaiPts = DATA.meta.oai_order.map(n => DATA.models.find(m => m.name === n));
-  const oKey = oaiScatMode === "dual" ? "x_dual" : (oaiScatMode === "cloze" ? "x_cloze" : "x_v1");
-  const oLbl = oaiScatMode === "dual" ? "Unified Dual-T1 (Exact-Z 50% Cloze + 50% Top-1)" : (oaiScatMode === "cloze" ? "Zero-Decoy HardCloze ln(1 - acc)" : "v1 K=8 Thurstone -d'");
-  const ost = DATA.meta.stress[oaiScatMode];
-  renderScatter(
-    "oaiScatter", "oaiScatSub", oaiPts, DATA.meta.oai_fits[oaiScatMode], oKey, "oai_pub",
-    oLbl, "Official OpenAI Base BPB",
-    `<code>r = ${{ost.r.toFixed(4)}}</code> &middot; <code>&rho; = ${{ost.rho.toFixed(4)}}</code> &middot; <code>LOO = ${{ost.loo_mean.toFixed(2)}}%</code> &middot; <code>L3O = ${{ost.l3o_mean.toFixed(2)}}%</code> &middot; <code>Upward Extrap = ${{ost.up2_mean.toFixed(2)}}%</code>`
-  );
-
-  const isElie = (openCorpusMode === "elie14");
-  const openPts = isElie ? DATA.models.filter(m => m.is_elie) : DATA.models.filter(m => m.anpi_exact && !m.name.includes("gpt-oss"));
-  const kKey = openScatMode === "dual_t1" ? "x_dual_t1" : (openScatMode === "cloze" ? "x_cloze" : "x_v1");
-  const kLbl = openScatMode === "dual_t1" ? "Dual-Axis (50% Cloze + 50% v1 Top-1)" : (openScatMode === "cloze" ? "Zero-Decoy HardCloze ln(1 - acc)" : "v1 K=8 Thurstone -d'");
-  const kst = isElie ? DATA.meta.elie14[openScatMode] : DATA.meta.open12[openScatMode];
-  const kFit = isElie ? DATA.meta.elie14_fits[openScatMode] : DATA.meta.open12_fits[openScatMode];
-  renderScatter(
-    "openScatter", "openScatSub", openPts, kFit, kKey, isElie ? "elie_bpb" : "anpi_bpb",
-    kLbl, isElie ? "Elie Uncheatable Eval BPB (14 Open)" : "ANPI Exact 1,000-Doc BPB (12 Open)",
-    `${{isElie ? "Elie 14 native open anchors (7 labs)" : "ANPI 12 exact-BPB open models (6 labs, incl. Inkling 2 Small)"}}: <code>r = ${{kst.r.toFixed(4)}}</code> &middot; <code>&rho; = ${{kst.rho.toFixed(4)}}</code> &middot; <code>LOO = ${{kst.loo_mean.toFixed(2)}}%</code> &middot; <code>LOLO = ${{kst.lolo_mean.toFixed(2)}}%</code> (max <code>${{kst.lolo_max.toFixed(1)}}%</code>)`
-  );
-}}
-
-function renderLabChips() {{
-  const labs = ["ALL", ...Array.from(new Set(DATA.models.map(m => m.lab))).sort()];
-  document.getElementById("labChips").innerHTML = labs.map(l => `
-    <button class="lab-chip ${{activeLab === l ? 'active' : ''}}" data-lab="${{l}}">
-      ${{l !== 'ALL' ? `<i class="dot" style="background:${{labColor(l)}}"></i>` : ''}}${{l}}
-    </button>
-  `).join("");
-  document.querySelectorAll(".lab-chip").forEach(b => b.addEventListener("click", () => {{
-    activeLab = b.dataset.lab;
-    renderLabChips();
-    renderLeaderboard();
-  }}));
-}}
-
-function renderLeaderboard() {{
-  let list = DATA.models.filter(m => {{
-    if (activeLab !== "ALL" && m.lab !== activeLab) return false;
-    if (searchQ && !(`${{m.name}} ${{m.lab}}`).toLowerCase().includes(searchQ)) return false;
-    return true;
-  }});
-  if (lbSort === "dual_oai") list.sort((a, b) => a.dual_oai - b.dual_oai);
-  else if (lbSort === "acc_ci") list.sort((a, b) => b.acc_ci - a.acc_ci);
-  else if (lbSort === "code_acc") list.sort((a, b) => b.code_acc - a.code_acc);
-  else if (lbSort === "prose_acc") list.sort((a, b) => b.prose_acc - a.prose_acc);
-  else if (lbSort === "v1_top1") list.sort((a, b) => b.v1_top1 - a.v1_top1);
-
-  document.getElementById("lbBody").innerHTML = list.map((m, idx) => {{
-    const badges = [
-      m.oai_exact ? `<span class="micro pub">OAI PUB</span>` : "",
-      m.dual_oai_extrap ? `<span class="micro extrap">EXTRAP</span>` : "",
-      m.anpi_exact ? `<span class="micro exact">EXACT BPB ${{m.anpi_bpb.toFixed(3)}}</span>` : "",
-      m.asl3_blocked ? `<span class="micro asl3" title="Anthropic ASL-3 content_filter blocked ${{500 - m.n_ok}} bioRxiv papers">ASL-3 -${{500 - m.n_ok}}</span>` : "",
-    ].join("");
-    const pctW = Math.max(4, Math.min(100, ((m.acc_ci - 18) / 52) * 100));
-    const ciTxt = m.oai_exact ? `fit ${{m.dual_oai_est.toFixed(3)}}` : `${{m.dual_oai_ci[0].toFixed(3)}}&ndash;${{m.dual_oai_ci[1].toFixed(3)}}`;
-    return `<tr>
-      <td class="num" style="color:var(--muted);">${{idx + 1}}</td>
-      <td><strong>${{m.name}}</strong>${{badges}}</td>
-      <td><span class="chip"><i class="dot" style="background:${{labColor(m.lab)}}"></i>${{m.lab}}</span></td>
-      <td class="num"><strong>${{m.dual_oai.toFixed(3)}}</strong> <span style="font-size:11px;color:var(--muted);">(${{ciTxt}})</span></td>
-      <td class="num"><strong>${{m.acc_ci.toFixed(2)}}%</strong> <span style="font-size:11px;color:var(--muted);">&plusmn;${{m.ci95_acc.toFixed(2)}}</span></td>
-      <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${{pctW.toFixed(1)}}%;background:${{labColor(m.lab)}};"></div></div></td>
-      <td class="num">${{m.code_acc.toFixed(1)}}%</td>
-      <td class="num">${{m.prose_acc.toFixed(1)}}%</td>
-      <td class="num" title="v1 K=8 AUC: ${{m.v1_auc.toFixed(4)}}">${{m.v1_top1.toFixed(1)}}%</td>
-      <td class="num ${{m.n_ok >= 499 ? '' : 'warn'}}">${{m.n_ok}}/${{m.n_total}}</td>
-    </tr>`;
-  }}).join("");
-}}
-
-function renderH2H() {{
-  document.getElementById("h2hBody").innerHTML = DATA.h2h.map(r => {{
-    const sig = r.p < 0.01 ? "best" : "";
-    const pTxt = r.p < 0.0001 ? "&lt;0.0001" : r.p.toFixed(4);
-    const fmt = (v) => `${{v >= 0 ? '+' : ''}}${{v.toFixed(1)}}%`;
-    return `<tr>
-      <td><strong>${{r.a}}</strong> <span style="color:var(--muted);">vs.</span> ${{r.b}}</td>
-      <td class="num">${{r.wins}} / ${{r.losses}} / ${{r.ties}}</td>
-      <td class="num ${{sig}}">${{r.diff_pct >= 0 ? '+' : ''}}${{r.diff_pct.toFixed(2)}} &plusmn; ${{r.ci95_pct.toFixed(2)}}%</td>
-      <td class="num">${{r.z >= 0 ? '+' : ''}}${{r.z.toFixed(2)}}</td>
-      <td class="num ${{sig}}">${{pTxt}}</td>
-      <td class="num">${{fmt(r.dom_diff.code)}}</td>
-      <td class="num">${{fmt(r.dom_diff.papers)}}</td>
-      <td class="num">${{fmt(r.dom_diff.news)}}</td>
-      <td class="num">${{fmt(r.dom_diff.reference)}}</td>
-      <td class="num">${{fmt(r.dom_diff.essays)}}</td>
-    </tr>`;
-  }}).join("");
-}}
-
-function wireSeg(id, attr, cb) {{
-  document.querySelectorAll(`#${{id}} button`).forEach(btn => btn.addEventListener("click", () => {{
-    document.querySelectorAll(`#${{id}} button`).forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    cb(btn.dataset[attr]);
-  }}));
-}}
-
-wireSeg("oaiMethodBtns", "method", (v) => {{ oaiMethod = v; renderOaiPerpChart(); }});
-wireSeg("oaiViewBtns", "view", (v) => {{ oaiView = v; renderOaiPerpChart(); }});
-wireSeg("oaiScatBtns", "m", (v) => {{ oaiScatMode = v; renderScatters(); }});
-wireSeg("openCorpusBtns", "c", (v) => {{ openCorpusMode = v; renderScatters(); }});
-wireSeg("openScatBtns", "m", (v) => {{ openScatMode = v; renderScatters(); }});
-wireSeg("lbSortBtns", "sort", (v) => {{ lbSort = v; renderLeaderboard(); }});
-document.getElementById("searchBox").addEventListener("input", (e) => {{ searchQ = e.target.value.trim().toLowerCase(); renderLeaderboard(); }});
-
-function renderAll() {{
-  renderOaiPerpChart();
-  renderStressTable();
-  renderScatters();
-  renderLabChips();
-  renderLeaderboard();
-  renderH2H();
-}}
-renderAll();
+renderLeaderboard();
+renderOpen();
+renderAnchors();
 </script>
 </body>
 </html>
 """
+
+
+def render_html(data: dict) -> str:
+    m = data["meta"]
+    h = m["honest"]
+    nested = sorted([h["nested"]["elie14"]["lolo_mean"], h["nested"]["open12"]["lolo_mean"]])
+    fills = {
+        "N_MODELS": str(m["n_models"]),
+        "N_LABS": str(m["n_labs"]),
+        "W_OAI": f"{h['interval_pct']['within_openai']:.1f}",
+        "W_X": f"{h['interval_pct']['cross_lab']:.1f}",
+        "LOO": f"{m['stress']['dual']['loo_mean']:.1f}",
+        "OAI_COV": "all ten" if h["oai_loo_covered"] == 10 else f"{h['oai_loo_covered']} of the ten",
+        "NESTED_LO": f"{nested[0]:.1f}",
+        "NESTED_HI": f"{nested[1]:.1f}",
+        "BLIND_N": str(h["blind"]["n"]),
+        "BLIND_NIN": str(h["blind"]["n_in_range"]),
+        "BLIND_IN": f"{h['blind']['mean_abs_in_range']:.1f}",
+        "BLIND_MAX": f"{h['blind']['max_abs']:.0f}",
+        "SIGMA_N": str(h["sigma_x_n"]),
+        "TAX": f"{h['base_pair']['bpb_tax_pct']:.1f}",
+        "DATA": json.dumps(data, ensure_ascii=False),
+    }
+    page = _PAGE
+    for key, val in fills.items():
+        page = page.replace(f"%%{key}%%", val)
+    return page
 
 
 def main() -> None:
