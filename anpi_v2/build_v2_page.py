@@ -21,7 +21,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
-from anpi_v2.subq_decisions import score_snapshot
 from anpi_v2.blind_validation import BASE_PAIR, INDEXED_MODEL_ID, load_blind_inputs
 
 V1_CAL_PATH = ROOT / "runs" / "anpaure_v1_calibrated.json"
@@ -802,9 +801,8 @@ _PAGE = """<!DOCTYPE html>
       <span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>
     </div>
     <div id="subq" class="prose">
-      <h3>SubQ models without a v2 rank</h3>
-      <p><b>SubQ Snap 1.2</b> chose the authentic continuation on <b>%%SNAP_SCORE%%</b> of the eight-option items (random choice averages 12.5%). Its Decisions API returns a choice from a supplied list. The other half of v2 requires generating missing words. The retired Snap 1.1 and Preview IDs route to Snap 1.2. <a href="https://github.com/anpaure/pretraining-index/tree/main/runs/subq_decisions">Choice results</a> &middot; <a href="https://docs.subq.ai/using-the-api/release-notes/">Model versions</a></p>
-      <p><b>SubQ Savant 1.4</b> used reasoning tokens on all ten benchmark prompts in both pilot configurations. A v2 estimate requires both tests to run with zero reasoning tokens. <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/subq_decisions/savant_pilot.json">Pilot results</a> &middot; <a href="https://docs.subq.ai/endpoints/chat-completions-api/">Savant API settings</a></p>
+      <h3>SubQ Savant 1.4</h3>
+      <p>Savant used reasoning tokens on all ten benchmark prompts in both pilot configurations. A v2 estimate requires both tests to run with zero reasoning tokens. <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/subq_decisions/savant_pilot.json">Pilot results</a> &middot; <a href="https://docs.subq.ai/endpoints/chat-completions-api/">Savant API settings</a></p>
     </div>
   </section>
 
@@ -998,9 +996,7 @@ def render_html(data: dict) -> str:
     m = data["meta"]
     h = m["honest"]
     nested = sorted([h["nested"]["elie14"]["lolo_mean"], h["nested"]["open12"]["lolo_mean"]])
-    snap_hits, snap_total = score_snapshot()
     fills = {
-        "SNAP_SCORE": f"{snap_hits}/{snap_total} ({snap_hits / snap_total:.1%})",
         "THEME_JS": (ROOT / "docs" / "theme.js").read_text(encoding="utf-8").rstrip(),
         "N_MODELS": str(m["n_models"]),
         "N_LABS": str(m["n_labs"]),
