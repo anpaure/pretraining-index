@@ -771,7 +771,6 @@ _PAGE = """<!DOCTYPE html>
     <p class="lead">
       A black-box estimate of base-model log-perplexity. Each model takes two text-prediction tests with reasoning disabled where supported, and its result is placed on the base-model log-perplexity scale OpenAI has published. <b>Lower is better.</b>
     </p>
-    <p class="sec-sub">December 2 refit &middot; V2 now scores 4,694 blanks after excluding 306 code answers visible in the passage. The first 23 ranks held. <a href="./writeup.html#v2-refit">Read the before-and-after comparison &rarr;</a></p>
     <div class="hero-links">
       <a href="#accuracy">How accurate is this? &rarr;</a>
       <a href="#method">How is this calculated? &rarr;</a>
@@ -817,7 +816,7 @@ _PAGE = """<!DOCTYPE html>
     <div class="chart"><svg id="openChart" viewBox="0 0 760 420"></svg></div>
     <p class="cap">Every non-OpenAI model whose perplexity we measured directly, in bits per byte on our own 1,000-document corpus (a different scale from the leaderboard). Filled dot: measured. Open diamond with whisker: the prediction made while the model was unseen, and its 95% interval. Calibration models are predicted with their whole lab held out.</p>
     <div class="prose">
-      <p><b>Held-out test.</b> The refit averages %%BLIND_ALL%%% absolute error on the same %%BLIND_N%% held-out models used before the scoring change (previously 4.34%). For the %%BLIND_NIN%% inside the calibrated range the estimate was off by %%BLIND_IN%%% on average. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
+      <p><b>Held-out test.</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly, shown on the right of the chart. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
     </div>
     <div class="prose">
       <p><b>Reading the ranking.</b> Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.</p>

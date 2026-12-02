@@ -139,6 +139,9 @@
     article { padding-top: 32px; }
     h2 { font-size: 25px; }
   }
+  th { white-space: normal; vertical-align: bottom; }
+  td.lbl { min-width: 110px; }
+  h3 { scroll-margin-top: 70px; }
 </style>
 </head>
 <body>
@@ -162,251 +165,100 @@
 </nav>
 
 <article>
-  <div class="kicker">Technical Report &middot; December 2, 2026</div>
+  <div class="kicker">Technical report &middot; ANPI v2 &middot; December 2, 2026</div>
   <h1>Measuring Pretraining Perplexity Through a Black Box</h1>
-  <section id="v2-refit">
-    <h2>Official v2 refit &middot; 4,694 scored blanks</h2>
-    <p>Across 112 models, accuracy averaged 74.5% on code blanks whose answer appeared elsewhere in the masked passage and 45.2% on the rest. We excluded those 306 visible answers using a case-insensitive whole-word match. The original responses still contain ten predictions per document.</p>
-    <p>Code now contributes 694 scored blanks. Essays, news, papers and reference contribute 1,000 each. We pool correct answers over retained blanks within each domain and give each domain 20% of the cloze score. We standardize cloze and eight-choice top-1 accuracy on the 29 reference models, weight them equally, and refit each loss calibration.</p>
-    <div class="tbl-wrap"><table>
-      <thead><tr><th>Mean absolute percentage error</th><th>Original 5,000</th><th>Official 4,694</th></tr></thead>
-      <tbody>
-        <tr><td>Elie BPB, 14 models, fixed metric, leave one lab out with fold-specific rescaling</td><td>1.75%</td><td>1.68%</td></tr>
-        <tr><td>Tinker full-document BPB, 12 models, same test</td><td>2.24%</td><td>2.14%</td></tr>
-        <tr><td>Joint calibration, 19 models across eight labs, leave one lab out</td><td>1.84%</td><td>1.75%</td></tr>
-        <tr><td>OpenAI, hold out the two strongest anchors</td><td>0.68%</td><td>0.74%</td></tr>
-        <tr><td>Seven held-out models with direct BPB measurements</td><td>4.34%</td><td>4.35%</td></tr>
-        <tr><td>Eight measured models including Inkling Small</td><td>8.62%</td><td>8.62%</td></tr>
-      </tbody>
-    </table></div>
-    <p>The median absolute change on the OpenAI scale was 0.056%. The first 23 ranks held, and 90 of 112 positions were identical. Fable 5 moved from 0.8017 to 0.8016. Gemini 3.1 Pro stayed at 0.8107 to four decimals. The largest shift was Nemotron 3 Nano Base (&minus;0.54%). The held-out panel shows essentially unchanged accuracy.</p>
-    <p><a href="./v2.html">Official leaderboard</a> &middot; <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/anpi_v2_refit_changes.csv">Before and after for all 112 models</a></p>
-  </section>
-  <h2>Archived v1 analysis &middot; November 27, 2026</h2>
-  <p class="subtitle">
-    A zero-logprob, strictly zero-CoT continuation-ranking benchmark across 954 post-cutoff Nov-2026 items—placing 105 live open and closed endpoints from 18 labs on one scale with 0.85% within-OpenAI LOO and 3.41% cross-lab LOLO across 7 independent open labs.
-  </p>
-  <div class="meta-bar">
-    <span>27 Nov 2026</span>
-    <span>105 live endpoints (18 labs) &middot; 0 / 99,921 CoT items</span>
-    <span>Total eval cost: $119.42</span>
-    <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub repo &rarr;</a>
-  </div>
-
-  <p>
-    On November 22, 2026, OpenAI’s chief scientist Jakub Pachocki argued in <a href="https://openai.com/index/perplexity-and-intelligence/" target="_blank" rel="noopener"><em>Perplexity and Intelligence</em></a> that base-model log-perplexity is the cleanest single-number measure of pretraining progress—but released no public dataset. Two days later, <a href="https://www.mercor.com/blog/a-simple-proxy-for-perplexity/" target="_blank" rel="noopener">Mercor</a> proposed averaging six public multiple-choice exams as a proxy, showing a <code>&minus;0.98</code> Spearman correlation on nine OpenAI models and immediately raising the key question: <em>does a downstream exam average actually measure pretraining compression across labs, or mostly post-training and time trends?</em>
-  </p>
-  <p>
-    We built the <strong>Anpaure Pretraining Index (ANPI)</strong>: a direct black-box <strong>8-choice continuation-ranking</strong> evaluation over <code>N = 954</code> provably post-cutoff November 2026 items (<code>908</code> unique source URLs, 5 domains) against neutral 24B cloud decoys, audited at strict <code>0 / 99,921</code> reasoning tokens across <strong>105 live endpoints from 18 labs</strong> (68 closed frontier endpoints + 37 open-weight endpoints, alongside 11 Elie-only open checkpoints for 116 ranked models total). Scoring models by zero-fit <strong>Pairwise Rank AUC</strong> and calibrating Thurstone Case V discriminability <code>d&prime; = &radic;2&thinsp;&Phi;<sup>&minus;1</sup>(AUC)</code> onto <code>ln(BPB)</code> outperforms Mercor, <code>SimpleQA-Verified</code>, and <code>AA-Omniscience-Accuracy</code> on predictive error across both OpenAI and cross-lab open ground truth:
-  </p>
-
-  <div class="tbl-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Ground-Truth Test</th>
-          <th class="num">ANPI (0-CoT AUC)</th>
-          <th class="num">AA-Omniscience-Acc</th>
-          <th class="num">SimpleQA-Verified</th>
-          <th class="num">Mercor (6-MCQ)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="lbl">OpenAI 10-model <code>r / &rho;</code></td>
-          <td class="num win">+0.990 / +0.988</td>
-          <td class="num">+0.880 / +0.997</td>
-          <td class="num">+0.913 / +0.900</td>
-          <td class="num">+0.852 / +0.930</td>
-        </tr>
-        <tr>
-          <td class="lbl">OpenAI 10-model blind LOO</td>
-          <td class="num win">0.85% <span class="dim">(max 1.8%)</span></td>
-          <td class="num">3.27% <span class="dim">(max 6.4%)</span></td>
-          <td class="num">2.69% <span class="dim">(max 6.0%)</span></td>
-          <td class="num">3.61% <span class="dim">(max 7.0%)</span></td>
-        </tr>
-        <tr>
-          <td class="lbl">OpenAI 11-model LOO <span class="dim">(incl. o3)</span></td>
-          <td class="num win">0.88% <span class="dim">(&rho; +0.977)</span></td>
-          <td class="num">3.14% <span class="dim">(&rho; +0.977)</span></td>
-          <td class="num">2.95% <span class="dim">(&rho; +0.831)</span></td>
-          <td class="num">3.73% <span class="dim">(&rho; +0.895)</span></td>
-        </tr>
-        <tr>
-          <td class="lbl">OpenAI blind extrap <span class="dim">(4o..5.6 &rarr; 6/6.2)</span></td>
-          <td class="num win">1.44%</td>
-          <td class="num">8.55%</td>
-          <td class="num">7.27%</td>
-          <td class="num">8.68%</td>
-        </tr>
-        <tr>
-          <td class="lbl">Same-base: <code>o3</code> vs. <code>GPT-4.1</code> <span class="dim">(0.902)</span></td>
-          <td class="num win">0.76% gap</td>
-          <td class="num">3.44% <span class="dim">(38.6 vs 27.8)</span></td>
-          <td class="num">5.18% <span class="dim">(49.4 vs 31.1)</span></td>
-          <td class="num bad">6.89% <span class="dim">(69.1 vs 48.1)</span></td>
-        </tr>
-        <tr>
-          <td class="lbl">Elie cross-lab <span class="dim">(14 native-chat, 7 labs)</span></td>
-          <td class="num win">LOLO 3.41% <span class="dim">(LOO 2.87%)</span></td>
-          <td class="num">LOLO 4.72% <span class="dim">(13 shared)</span></td>
-          <td class="num dim">only 6 shared</td>
-          <td class="num dim">untested</td>
-        </tr>
-        <tr>
-          <td class="lbl">CoT / effort purity</td>
-          <td class="num win">Strict 0 / 99,921</td>
-          <td class="num">+8&ndash;10 pt drift</td>
-          <td class="num">Leaks CoT</td>
-          <td class="num bad">Leaks CoT</td>
-        </tr>
-        <tr>
-          <td class="lbl">Frontier ceiling <span class="dim">(Claude Fable 5.2)</span></td>
-          <td class="num win">59.5% Top-1 / 0.855</td>
-          <td class="num">79.1%</td>
-          <td class="num bad">94.0% (sat.)</td>
-          <td class="num bad">90.4% (sat.)</td>
-        </tr>
-        <tr>
-          <td class="lbl">Cost per frontier model</td>
-          <td class="num win">$1&ndash;$3</td>
-          <td class="num dim">&mdash;</td>
-          <td class="num dim">&mdash;</td>
-          <td class="num">$35&ndash;$88</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h2>1. Why Direct Logprobs and MCQ Shortcuts Both Break</h2>
-  <p>
-    On open weights, exact teacher-forced bits-per-byte (BPB) is straightforward—<a href="https://eliebak.com/pretraining-index" target="_blank" rel="noopener">Elie Bakouch’s Pre-training Index</a> measures it cleanly across 27 open checkpoints. On closed frontier APIs, direct logprob evaluation fails twice over: first, Anthropic and Google omit logprobs completely and OpenAI disables <code>echo=true</code> prompt-token logprobs; second, post-training RL sharpening collapses raw next-token logprob BPB. In our early logprob experiments (<code>pplx_protocol_a/</code>), raw API BPB correlated <strong>negatively</strong> (<code>r = &minus;0.136</code>) with true pretraining quality across RL-tuned endpoints because overconfident wrong tokens blow up <code>&minus;log p</code>.
-  </p>
-  <p>
-    Downstream exam averages avoid logprobs but run into three opposite problems: <strong>saturation</strong> (<code>Claude Fable 5.2</code> already hits <code>90.4%</code> on Mercor and <code>94.0%</code> on <code>SimpleQA-Verified</code>), <strong>reasoning leakage</strong> (Mercor’s <code>o3</code> scores <code>69.1%</code> vs. identical-base <code>GPT-4.1</code> at <code>48.1%</code>), and <strong>untested cross-lab validity</strong>.
-  </p>
-
-  <h2>2. Method: Rank-Coded Continuation Ranking (ANPI v1)</h2>
-  <ol>
-    <li><strong>Provably post-cutoff 5-domain corpus (<code>N = 954</code>, <code>908</code> unique URLs):</strong> Every source document carries a November 2026 timestamp across News/Speeches (<code>199</code> Hansard &amp; BBC), Research Papers (<code>198</code> arXiv &amp; bioRxiv), Essays (<code>198</code> Guardian &amp; LessWrong), newly created Wikipedia articles (<code>197</code>), and newly added single-line code blocks (<code>162</code> across 116 distinct Nov-2026 commits in CPython, Linux, Postgres, Go, LLVM, PyTorch, ClickHouse, FFmpeg, etc.).</li>
-    <li><strong>Neutral 24B cloud decoys (<code>K = 8</code>):</strong> At each cut point, we keep the authentic next snippet (~6 prose words or ~36 bytes of code) and sample 7 distinct <code>T = 1.0</code> raw continuations from <code>mistral-small-24b-instruct-2501</code> via <code>/api/v1/completions</code> (fixing the trailing-space BPE boundary bug), with zero model-family overlap with any calibration anchor.</li>
-    <li><strong>Strict 8-letter permutation &amp; RL sharpening nuance:</strong> Each API receives the shuffled candidates <code>A..H</code> and must return an exact 8-distinct-letter permutation (<code>C,A,F,B,H,D,E,G</code>). Global monotone sharpening preserves the ordering of candidate likelihoods <code>p(y|x)</code>—though note it does <em>not</em> preserve likelihood-ratio ordering <code>p(y|x)/q(y|x)</code> when <code>q</code> is nonuniform, and rankings alone require empirical anchor calibration to map onto absolute BPB.</li>
-    <li><strong>Strict Zero-CoT across all 105 live endpoints (<code>0 / 99,921</code> items):</strong> Reasoning tokens are suppressed across every provider and verified with A/B zero-bias controls: explicit no-scratchpad prompting (100-item <code>Gemini 4 Argon</code> control, <code>p = 0.85</code>); forced <code>tool_choice</code> on <code>o3</code>, <code>GLM-5.3 Flash</code>, and <code>Inkling</code>; 6-shot + <code>effort: minimal</code> on <code>Grok 4.7</code> (100-item <code>Grok 4.20</code> A/B <code>z = &minus;0.85</code>); <code>named_tool</code> + empty thinking on <code>Grok 4.5 / 4.6</code> (<code>z = &minus;1.06</code>); <code>{"order":"</code> assistant prefill on <code>Gemini 2.5 Pro</code> &amp; <code>Step 5 Preview</code> (<code>Gemini 2.5 Flash</code> A/B <code>z = &minus;1.18</code>, <code>0/4</code> hard-math litmus); constant empty-ATEM header on <code>Meta Muse Wonder</code> (Vertex AI, byte-identical to <code>"Reply OK"</code>); and raw <code>/completions</code> zero-think templates on 6 mandatory-reasoning open endpoints (badged <code>BYPASS</code>).</li>
-    <li><strong>Automated 15-metric trace-health verification:</strong> Every live model is checked by <code>tests/test_trace_health.py</code> and Section 7 of <code>audit_v1.py</code> for slot primacy/recency bias, permutation diversity, prompt-example echo, single-domain collapse, and tail-rank inversion—with all top-25 frontier models 100% pathology-free.</li>
-  </ol>
-
-  <h2>3. Why Pairwise AUC + Thurstone <em>d&prime;</em> &rarr; ln(BPB)</h2>
-  <p>
-    Testing 24 zero-extra-parameter linking functions and three 3-parameter scaling laws across <strong>four independent datasets</strong> (<code>Mistral-24B</code> 5-domain + our earlier <code>OLMo-1B</code> Hansard suite, crossed against both OpenAI and Elie ground truth) revealed three clean results:
-  </p>
-
-  <h3>A. Real 8-way rank histograms follow Thurstone Case V (6.8&times; better than Plackett-Luce)</h3>
-  <p>
-    Because each candidate snippet spans ~8&ndash;12 tokens, its log-probability <code>S<sub>m</sub>(y) = &Sigma; log p<sub>m</sub>(y<sub>t</sub> | x, y<sub>&lt;t</sub>)</code> is a sum of token log-probs—<strong>Gaussian by the Central Limit Theorem</strong>, not Gumbel. Matching a single number (<code>AUC</code>) per model and predicting its full 8-bin rank histogram <code>P(r = 1..8)</code> across real rank rows gives mean <code>KL = 0.0057</code> nats under <strong>Thurstone Case V</strong> vs. <code>0.0391</code> nats under <strong>Plackett-Luce</strong> (<strong>6.8&times; better fit</strong>). Under Thurstone Case V, any global temperature scaling <code>&beta;<sub>m</sub></code> cancels identically in Signal Detection Theory’s discriminability:
-  </p>
-  <div class="eq">
-    AUC<sub>m</sub> = (8 &minus; r&#772;<sub>m</sub>) / 7 = P(S<sub>m</sub>(y<sub>true</sub>) &gt; S<sub>m</sub>(y<sub>decoy</sub>)), &nbsp;&nbsp;&nbsp; d&prime;<sub>m</sub> = &radic;2 &middot; &Phi;<sup>&minus;1</sup>(AUC<sub>m</sub>)
-  </div>
-
-  <h3>B. Tail ranks (<code>r &ge; 2</code>) carry massive independent BPB signal</h3>
-  <p>
-    Even after controlling for Top-1 accuracy, a model’s conditional mean rank among misses (<code>r &ge; 2</code>) retains a partial correlation of <strong><code>+0.730</code></strong> on <code>24B-OpenAI</code>, <strong><code>+0.761</code></strong> on <code>1B-Elie</code>, and <strong><code>+0.734</code></strong> on <code>1B-OpenAI</code> with true BPB. <code>MRR</code> puts ~75% of its variance on <code>r = 1</code> vs. <code>r &ge; 2</code>—and binary MCQ throws away ranks <code>2&ndash;8</code> entirely. Switching from <code>&minus;ln(MRR)</code> to pairwise <code>AUC</code> jumped our 10-model OpenAI Spearman correlation from <code>+0.891 &rarr; +0.988</code> and cut LOO error from <code>1.18% &rarr; 0.85%</code>.
-  </p>
-
-  <h3>C. Eliminating compute in Ruan et al. (NeurIPS 2024) gives exact log-BPB linearity</h3>
-  <p>
-    In <a href="https://arxiv.org/abs/2405.10938" target="_blank" rel="noopener">Ruan, Maddison &amp; Hashimoto (NeurIPS 2024)</a>, <code>ln(BPB) &prop; ln C</code> and <code>&sigma;<sup>&minus;1</sup>(Acc) &prop; ln C</code>. Eliminating compute yields the exact 2-parameter log-BPB law:
-  </p>
-  <div class="eq">
-    ln(BPB<sub>m</sub>) = a + b &middot; (&minus;d&prime;<sub>m</sub>) = a &minus; b &middot; &radic;2 &middot; &Phi;<sup>&minus;1</sup>(AUC<sub>m</sub>)
-  </div>
-  <p>
-    Across all 4 independent datasets (including <code>OLMo-1B</code> where frontier models hit <code>AUC = 0.94</code>), <code>probit_auc [logY]</code> ranked <strong>#1 of 24 transforms</strong> (<code>3.11%</code> 4-dataset average vs. <code>4.02%</code> for <code>&minus;ln(MRR)</code>), showed <strong>zero statistically significant curvature on all 4 datasets</strong> (<code>mean |t<sub>2</sub>| = 1.09</code>), and beat every 3-parameter literature curve (<a href="https://arxiv.org/abs/2403.08540" target="_blank" rel="noopener">Gadre et al. ICLR 2025</a> Eq. 5, Ruan floor-sigmoid, Chinchilla <code>E<sub>0</sub></code>), all of which overfitted on <code>n = 10&ndash;14</code> anchors.
-  </p>
-
-  <h2>4. Validation &amp; Variance Decomposition</h2>
-  <p>
-    On all <strong>10 published OpenAI Nov-22 base models</strong> (<code>GPT-4o &rarr; GPT-6.2 Astra</code>), ANPI achieves <strong><code>r = +0.9895</code>, <code>&rho; = +0.9879</code>, and <code>0.85%</code> blind LOO error</strong> (max <code>1.79%</code>; blind upward extrapolation from <code>GPT-4o..5.6 Sol</code> to <code>GPT-6 / 6.2 Astra</code>: <strong><code>1.44%</code></strong>). Controlling for Epoch’s ECI across OpenAI models retains partial <code>r(ANPI, log OAI | ECI) = +0.967</code>; on Elie’s open models, controlling for the AA Intelligence Index retains partial <code>r(ANPI, Elie | AA Index) = +0.758</code> vs. <code>&minus;0.049</code> for AA Index.
-  </p>
-  <p>
-    On <strong>Elie’s 14 native-chat open models across 7 labs</strong>, we obtain <strong><code>r = +0.9113</code>, <code>&rho; = +0.8418</code>, <code>LOO = 2.87%</code>, and 7-lab Leave-One-Lab-Out <code>LOLO = 3.41%</code></strong> (including the 3 visible Elie <code>BYPASS</code> models across 9 labs: <code>LOO = 3.27%</code>, <code>LOLO = 3.65%</code>). Decomposing total residual variance reveals why within-lab error is <code>~0.9%</code> while cross-lab error floors around <code>~3.2%</code>:
-  </p>
-
-  <div class="tbl-wrap">
-    <table>
-      <thead>
-        <tr><th>Calibration Scale</th><th class="num">Total Resid SD</th><th class="num">Finite-N (954) Noise</th><th class="num">Structural Mismatch</th></tr>
-      </thead>
-      <tbody>
-        <tr><td class="lbl">Within-OpenAI (10 models)</td><td class="num">0.94%</td><td class="num"><b>0.79%</b> (71.1% var)</td><td class="num">0.50% (28.9% var)</td></tr>
-        <tr><td class="lbl">Cross-Lab Elie (14 models, 7 labs)</td><td class="num">3.43%</td><td class="num">1.38% (16.2% var)</td><td class="num"><b>3.14%</b> (83.8% var)</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>
-    Inside OpenAI, <strong>71%</strong> of our tiny <code>0.85%</code> error is simply finite-sample noise from <code>N = 954</code> items. Across labs, <strong>84%</strong> is a genuine family-level offset (between-family bias SD = <code>3.16%</code> vs. within-family scatter <code>1.96%</code>)—each lab’s domain mix and post-training style shifts its whole family by <code>~1&ndash;5%</code>.
-  </p>
-
-  <h2>5. Two Methodological Traps Exposed by Our Experiments</h2>
-
-  <div class="callout">
-    <strong>Trap 1 — "Minimal reasoning" leaks CoT and flips frontier rankings:</strong>
-    Stripping hidden reasoning tokens to strict <code>0</code> dropped <code>Gemini 4 Neon</code> (old <code>953/953</code> items had <code>r_tok &gt; 0</code>) by <code>&minus;0.0184</code> AUC / <code>&minus;0.0261</code> MRR (<b><code>p = 0.0004</code></b>), <code>o3</code> by <code>&minus;0.0203</code> AUC (<code>p = 0.029</code>), and <code>GLM-5.3 Flash</code> by <code>&minus;0.0181</code> AUC (<code>p = 0.046</code>). With leaked CoT, Neon sat above <code>GPT-6.2 Astra</code> (matching Mercor); at strict 0-CoT, <b><code>GPT-6.2 Astra</code> cleanly beats <code>Gemini 4 Neon</code> (<code>p = 0.024</code>)</b>.
-  </div>
-
-  <div class="callout">
-    <strong>Trap 2 — Optimizing benchmark combinations on OpenAI (SOCP / <code>|I| &le; 3</code>) collapses cross-lab:</strong>
-    Running an exact nonnegative SOCP and global <code>|I| &le; 3</code> subset search on Epoch AI’s Nov-25 database (<code>90</code> CSVs; <code>8</code> complete <code>11/11</code> OpenAI benchmarks) picks <b><code>ARC-AGI-2</code></b> alone (<code>r = +0.981</code> on OpenAI) or <code>0.74&middot;ARC-AGI-2 + 0.18&middot;SimpleQA + 0.08&middot;Chess</code> (<code>r = +0.989</code>). Cross-lab on Elie’s exact BPB, <b><code>ARC-AGI-2</code> collapses to <code>r = +0.088</code></b> (<code>&minus;0.210</code> at best effort), <code>Chess</code> and <code>AIME</code> go <b>negative</b> (<code>&minus;0.126</code>, <code>&minus;0.251</code>), and <code>GPQA</code> drops to <code>+0.221</code>. Worse, searching <code>|I| &le; 3</code> over 25&ndash;40 <em>pure Gaussian noise</em> columns on <code>n = 11</code> targets produces fake <code>r = +0.81&ndash;+0.88</code> (SOCP: <code>+0.991</code>).
-  </div>
-
-  <h2>6. Headline Frontier Results (105 Live Models, 18 Labs)</h2>
-  <div class="tbl-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th><th>Model</th><th>Lab</th><th class="num">AUC &uarr;</th><th class="num">Top-1</th><th class="num">MRR &uarr;</th><th class="num">OAI Scale &darr;</th><th class="num">Elie Unch &darr;</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>1</td><td class="lbl"><b>Claude Fable 5.2</b></td><td>Anthropic</td><td class="num"><b>0.8552</b></td><td class="num">59.5%</td><td class="num">0.7353</td><td class="num">0.749 <span class="dim">EX</span></td><td class="num">0.391 <span class="dim">[0.344, 0.443]</span></td></tr>
-        <tr><td>2</td><td class="lbl"><b>Gemini 4 Carbon</b></td><td>Google</td><td class="num"><b>0.8482</b></td><td class="num">59.2%</td><td class="num">0.7300</td><td class="num">0.756 <span class="dim">EX</span></td><td class="num">0.397 <span class="dim">[0.351, 0.449]</span></td></tr>
-        <tr><td>3</td><td class="lbl"><b>GPT-6.2 Astra</b></td><td>OpenAI</td><td class="num"><b>0.8444</b></td><td class="num">55.8%</td><td class="num">0.7114</td><td class="num"><b>0.761</b> <span class="dim">PUB</span></td><td class="num">0.400 <span class="dim">[0.354, 0.451]</span></td></tr>
-        <tr><td>4</td><td class="lbl"><b>Gemini 4 Argon</b></td><td>Google</td><td class="num"><b>0.8432</b></td><td class="num">58.0%</td><td class="num">0.7206</td><td class="num">0.760</td><td class="num">0.401 <span class="dim">[0.355, 0.452]</span></td></tr>
-        <tr><td>5</td><td class="lbl"><b>Gemini 4 Neon</b></td><td>Google</td><td class="num"><b>0.8291</b></td><td class="num">56.1%</td><td class="num">0.7073</td><td class="num">0.772</td><td class="num">0.412 <span class="dim">[0.367, 0.463]</span></td></tr>
-        <tr><td>6</td><td class="lbl"><b>Claude Opus 5.5</b></td><td>Anthropic</td><td class="num"><b>0.8180</b></td><td class="num">53.0%</td><td class="num">0.6859</td><td class="num">0.781</td><td class="num">0.421 <span class="dim">[0.377, 0.470]</span></td></tr>
-        <tr><td>7</td><td class="lbl"><b>GPT-6 Astra</b></td><td>OpenAI</td><td class="num"><b>0.8169</b></td><td class="num">52.8%</td><td class="num">0.6823</td><td class="num"><b>0.783</b> <span class="dim">PUB</span></td><td class="num">0.422 <span class="dim">[0.378, 0.471]</span></td></tr>
-        <tr><td>8</td><td class="lbl"><b>GPT-6.1 Sol</b></td><td>OpenAI</td><td class="num"><b>0.8119</b></td><td class="num">50.6%</td><td class="num">0.6703</td><td class="num">0.786</td><td class="num">0.426 <span class="dim">[0.382, 0.474]</span></td></tr>
-        <tr><td>9</td><td class="lbl"><b>Claude Fable 5.1</b></td><td>Anthropic</td><td class="num"><b>0.8080</b></td><td class="num">52.7%</td><td class="num">0.6770</td><td class="num">0.789</td><td class="num">0.429 <span class="dim">[0.386, 0.477]</span></td></tr>
-        <tr><td>10</td><td class="lbl"><b>Claude Fable 5</b></td><td>Anthropic</td><td class="num"><b>0.7929</b></td><td class="num">47.2%</td><td class="num">0.6444</td><td class="num">0.801</td><td class="num">0.441 <span class="dim">[0.398, 0.488]</span></td></tr>
-        <tr><td>11</td><td class="lbl"><b>Gemini 3.1 Pro</b></td><td>Google</td><td class="num"><b>0.7904</b></td><td class="num">46.2%</td><td class="num">0.6406</td><td class="num">0.803</td><td class="num">0.443 <span class="dim">[0.400, 0.489]</span></td></tr>
-        <tr><td>12</td><td class="lbl"><b>GPT-6.2 Sol</b></td><td>OpenAI</td><td class="num"><b>0.7893</b></td><td class="num">47.0%</td><td class="num">0.6398</td><td class="num">0.804</td><td class="num">0.443 <span class="dim">[0.401, 0.490]</span></td></tr>
-        <tr><td>23</td><td class="lbl"><b>Kimi K3.1 Pro</b> <span class="dim">#1 Open</span></td><td>Moonshot</td><td class="num"><b>0.7520</b></td><td class="num">39.9%</td><td class="num">0.5875</td><td class="num">0.832</td><td class="num"><b>0.484</b> <span class="dim">EXACT</span></td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>
-    See the <a href="./index.html">interactive ANPI leaderboard</a> for all <strong>105 live models across 18 labs</strong> (including <code>Kimi K3.1 Pro</code>, <code>Kimi K3</code>, <code>Qwen3.8 2.4T-A95B</code>, <code>Muse Spark Open</code>, <code>MiMo-V2.6-Pro</code>, <code>GLM-5.3 Prime</code>, <code>Grok 4.7</code>, <code>Meta Muse Wonder</code>, <code>Mistral Large 3</code>, <code>Tencent Hy4</code>, <code>MiniMax M3</code>, and <code>Step 5 Preview</code>), the OpenAI Base Perplexity Scale graph, and interactive head-to-head cluster-bootstrapped significance testing.
-  </p>
-
-  <h2>7. Honest Limitations &amp; Roadmap to v2</h2>
-  <ul>
-    <li><strong>Code length shortcut (<code>22.7%</code> vs. <code>12.5%</code> chance):</strong> Symmetric <code>&plusmn;10</code>-char decoy filtering centered gold length in Code (prose domains sit at chance). Removing all 162 Code items preserves <code>r = +0.9979, &rho; = +0.9956</code> across all 105 live models, leaves the top-9 AUC set invariant, and leaves the top-9 MRR ordering 100% identical. Fixed in v2 by removing length filtering.</li>
-    <li><strong>Mandatory-reasoning zero-think tax (<code>BYPASS</code>):</strong> Six open endpoints (<code>Qwen3.8 2.4T-A95B</code>, <code>Muse Spark Open</code>, <code>Inkling 2 Small</code>, <code>Reflection Beam 1.0</code>, <code>gpt-oss-120b/20b</code>) reject 0-CoT on standard chat APIs and required raw <code>/completions</code> zero-think templates—imposing a verified <code>&minus;0.071</code> AUC cold-start tax (<code>z = 2.07</code>). Kept visible on the leaderboard (badged <code>BYPASS</code>) and excluded from the 14-anchor native-chat OLS fit by default (<code>17</code>-anchor sensitivity LOLO = <code>3.65%</code> across 9 labs).</li>
-    <li><strong>Cross-lab rank order vs. <code>AA-Omniscience-Acc</code>:</strong> While ANPI beats <code>AA-Omniscience-Acc</code> on predictive error across both OpenAI (<code>0.85%</code> vs. <code>3.27%</code>) and Elie (<code>3.41%</code> 14-model / <code>3.70%</code> 13-shared vs. <code>4.72%</code> LOLO), <code>AA-Omniscience-Acc</code> slightly edges cross-lab Spearman <code>&rho;</code> (<code>+0.901</code> vs. <code>+0.842</code>).</li>
-    <li><strong>ANPI v2 plan:</strong> Scale to <code>N = 2,500</code> (1 item per URL, cutting the 71% finite-N floor to <code>~0.55%</code>), replace single-model decoys with a 3&ndash;4 model <em>base</em>-checkpoint decoy ensemble, add fresh Fiction + multilingual slices (<code>ZH/DE/FR/JA</code>), and run rolling monthly snapshots.</li>
-  </ul>
-
-  <h2>8. Reproduce Everything Locally ($0)</h2>
-  <pre><code>git clone https://github.com/anpaure/pretraining-index.git
+<p><strong>Leaderboard:</strong> <a href="./">anpaure.github.io/pretraining-index</a> · <strong>Code and raw traces:</strong> <a href="https://github.com/anpaure/pretraining-index">github.com/anpaure/pretraining-index</a> · Technical report for ANPI v2, December 2, 2026</p>
+<h2>Summary</h2>
+<p>OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. No other lab publishes it, and frontier APIs do not expose the token probabilities needed to measure it. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and its combined score is placed on OpenAI's published scale, where lower is better.</p>
+<p>This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.</p>
+<ul><li><strong>Coverage.</strong> 112 models from 21 labs (72 closed, 40 open-weight). No scored response contains reasoning tokens.</li><li><strong>OpenAI models.</strong> With each published value held out in turn, the estimate is off by 0.79% on average and 1.44% at worst. Predicting the two strongest models from the other eight gives 0.74%.</li><li><strong>Other labs.</strong> On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives 1.7% to 2.1% for the published metric, and 2.2% to 2.5% when the choice of metric is also made without the held-out lab.</li><li><strong>Held-out test.</strong> Seven open-weight models were measured after the method was frozen. The error is 2.1% for the four inside the calibrated range and 4.3% overall, because the two smallest were under-predicted by 6% and 12%.</li><li><strong>Error bars.</strong> 95% intervals are about ±2.1% for OpenAI models and ±3.2% for other labs.</li><li><strong>What this resolves.</strong> Differences of about 1% within one lab are reliable. Across labs the top of the ranking is not settled: Claude Fable 5.2 is first on both tests, narrowly on ranking, but its 1.4% lead is inside the cross-lab interval, and Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within 0.4% of each other.</li><li><strong>Against other proxies.</strong> Public exam and knowledge benchmarks miss OpenAI's published values by about 3% to 4% under the same hold-out test (Section 4).</li></ul>
+<h2>1. Why a proxy is needed</h2>
+<p>Teacher-forced bits per byte (BPB) is straightforward to measure on open weights; <a href="https://eliebak.com/pretraining-index">Elie Bakouch's Pre-training Index</a> does it for 27 open models. It cannot be measured on closed frontier models, for two reasons.</p>
+<ol><li><strong>No access.</strong> Anthropic and Google return no token probabilities on frontier endpoints, and OpenAI no longer returns prompt-token probabilities on chat endpoints.</li><li><strong>Post-training distorts what is returned.</strong> Where next-token probabilities are available, RL and reasoning post-training sharpen them. In our early logprob trials (<code>pplx_protocol_a/</code>), raw next-token loss on RL-tuned endpoints correlated at r = −0.14 with published pretraining quality.</li></ol>
+<p>Exam-style proxies avoid the access problem but have their own:</p>
+<ul><li><strong>Saturation.</strong> Claude Fable 5.2 already scores 90.4% on Mercor's six-exam average and 94.0% on SimpleQA-Verified.</li><li><strong>Reasoning leaks in.</strong> Run at the lowest available reasoning setting, o3 scores 21 points above GPT-4.1 on Mercor's average, although OpenAI reports the same base for both.</li><li><strong>Within-lab trends flatter everything.</strong> Inside one lab almost every capability improves over time, so a high correlation with OpenAI's values does not show that a benchmark tracks pretraining rather than the calendar. Section 4.3 gives an example.</li></ul>
+<h2>2. Method</h2>
+<h3>2.1 Two tests</h3>
+<p><strong>Fill in the blank.</strong> 500 documents published in November 2026, 100 from each of five domains: code, essays, news, papers and reference. Ten words are removed from each and the model returns ten words. Blanks were chosen to be hard but guessable, using the surprisal of a small open base model (Qwen3.5-9B-Base). In prose they are lowercase words that occur only once in the excerpt, which rules out proper nouns and copying. An answer counts only if it matches the original word exactly, ignoring case. Accuracy is pooled within each domain and the five domains are averaged. In code, a blank is not scored if its answer also appears elsewhere in the passage, which leaves 4,694 scored blanks.</p>
+<p><strong>Pick the continuation.</strong> 954 passages from 908 source documents, also from November 2026 and the same five domains. Each is shown with eight candidate continuations: the real one and seven written by a mid-sized open model (Mistral Small 24B). The model ranks all eight. Version 2 uses only how often the real continuation is ranked first; version 1 used the whole ranking.</p>
+<p>Both tests use text from November 2026, chosen to postdate the training data of the models tested, and neither poses a question that reasoning could solve.</p>
+<h3>2.2 Reasoning off</h3>
+<p>Every request disables reasoning, and a response that reports any reasoning tokens is not scored. The index rests on 55,896 scored fill-in-the-blank responses (524,758 blanks) and 106,618 scored rankings. Twelve models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.</p>
+<h3>2.3 One score, one scale</h3>
+<p>For each model, let c = ln(1 − blank accuracy) and r = −Φ⁻¹(share ranked first), where Φ⁻¹ is the inverse normal distribution function. Each is standardized using the mean and standard deviation of a fixed set of 29 reference models (OpenAI's ten and 19 open-weight models), and the two are averaged into one score x. The reference set is frozen so that adding a model never moves another model's score.</p>
+<p>A straight line maps the score onto the scale: ln(estimate) = a + b·x, fitted by least squares to OpenAI's ten published values, with a = −0.1078 and b = 0.0648. Every model, including the ten anchors, is ranked on this fitted estimate.</p>
+<h3>2.4 Error bars</h3>
+<p>For OpenAI models the interval is the fit's own 95% prediction interval. For other labs that is too narrow, because the fit knows nothing about differences between labs. We add a cross-lab term: the root-mean-square miss over every lab-held-out prediction on open-weight models inside the calibrated range (30 of them, Section 3), expressed in units of x and carried through the OpenAI slope. The result is about ±2.1% for OpenAI models and ±3.2% for other labs. This assumes closed frontier models scatter around the line as open-weight models do, which cannot be checked without published values.</p>
+<h2>3. Validation</h2>
+<h3>3.1 OpenAI's published values</h3>
+<p>The score correlates with the log of OpenAI's ten published values at r = +0.992 (Spearman +0.960).</p>
+<div class="tbl-wrap"><table><thead><tr><th>Hold-out test on OpenAI's ten published values</th><th class='num'>v2</th><th class='num'>v1 ranking score</th></tr></thead><tbody><tr><td class="lbl">Each value held out in turn (worst case)</td><td class="num">0.79% (1.44%)</td><td class="num">0.85% (1.80%)</td></tr><tr><td class="lbl">Every pair held out (worst case)</td><td class="num">0.80% (1.65%)</td><td class="num">0.88% (1.92%)</td></tr><tr><td class="lbl">Every triple held out (worst case)</td><td class="num">0.81% (1.85%)</td><td class="num">0.92% (3.72%)</td></tr><tr><td class="lbl">Two strongest predicted from the other eight</td><td class="num">0.74%</td><td class="num">1.43%</td></tr><tr><td class="lbl">Three strongest predicted from the other seven</td><td class="num">0.60%</td><td class="num">1.51%</td></tr><tr><td class="lbl">Two weakest predicted from the other eight</td><td class="num">0.91%</td><td class="num">0.91%</td></tr><tr><td class="lbl">Middle four predicted from the outer six</td><td class="num">0.66%</td><td class="num">0.58%</td></tr><tr><td class="lbl">Five newest predicted from the five oldest</td><td class="num">5.20%</td><td class="num">5.46%</td></tr></tbody></table></div>
+<p>All ten published values fall inside their interval, and all ten still do when each is held out. The last row is the exception to the pattern: a line fitted to the five oldest models, which sit close together, cannot be extended across the whole range, and misses the newest model by 9.1%.</p>
+<h3>3.2 Open-weight models, with a whole lab held out</h3>
+<p>Two sets of open-weight models have measured BPB: Elie Bakouch's (his corpus) and ours (exact BPB on our own 1,000-document corpus, measured through Tinker). For each, the score is refitted to that set's BPB with one lab left out, and the left-out lab's models are predicted.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Open-weight ground truth, one lab held out at a time</th><th class='num'>v1 ranking score</th><th class='num'>v2 as published</th><th class='num'>v2 with the mix chosen inside each fold</th></tr></thead><tbody><tr><td class="lbl">Elie Bakouch's BPB, 14 models, 7 labs</td><td class="num">3.41%</td><td class="num">1.68%</td><td class="num">2.21%</td></tr><tr><td class="lbl">Our full-document BPB, 12 models, 6 labs</td><td class="num">2.92%</td><td class="num">2.14%</td><td class="num">2.55%</td></tr></tbody></table></div>
+<p>The middle column is optimistic. The v2 score was chosen from six candidates (Section 4.1) using these same models, so its error here is partly a result of that choice. The right-hand column repeats the test with the choice made inside each fold, without the held-out lab. It picks the published v2 score in 8 of 13 folds. Fitting both sets jointly (19 models, 8 labs) gives 1.75% for v2 as published, against 2.86% for v1.</p>
+<h3>3.3 Held-out models</h3>
+<p>After the method and its calibration were frozen, we measured BPB directly for more open-weight models and compared it with what the frozen fit predicted from their black-box scores.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Held-out model</th><th class='num'>Predicted BPB</th><th class='num'>Measured BPB</th><th class='num'>Error</th><th>Inside 95% interval</th></tr></thead><tbody><tr><td class="lbl">DeepSeek V4.1 Flash</td><td class="num">0.612</td><td class="num">0.607</td><td class="num">+0.8%</td><td class="lbl">yes</td></tr><tr><td class="lbl">Qwen3.5-397B</td><td class="num">0.611</td><td class="num">0.599</td><td class="num">+2.0%</td><td class="lbl">yes</td></tr><tr><td class="lbl">Qwen3.6-35B</td><td class="num">0.651</td><td class="num">0.670</td><td class="num">−2.9%</td><td class="lbl">yes</td></tr><tr><td class="lbl">Nemotron 3.5 Super VL</td><td class="num">0.641</td><td class="num">0.623</td><td class="num">+2.9%</td><td class="lbl">yes</td></tr><tr><td class="lbl">Qwen3.5-9B (weaker than any calibration model)</td><td class="num">0.677</td><td class="num">0.702</td><td class="num">−3.5%</td><td class="lbl">yes</td></tr><tr><td class="lbl">Qwen3.5-4B (weaker than any calibration model)</td><td class="num">0.702</td><td class="num">0.750</td><td class="num">−6.5%</td><td class="lbl">no</td></tr><tr><td class="lbl">Qwen3-8B (weaker than any calibration model)</td><td class="num">0.688</td><td class="num">0.780</td><td class="num">−11.8%</td><td class="lbl">no</td></tr></tbody></table></div>
+<p>The four models inside the range of the calibration set average 2.14%, in line with Section 3.2. The method was too optimistic about every Qwen model below the largest, and the two smallest fall outside their interval. Small models should be read with more caution than the intervals suggest. An eighth model, Inkling Small, is not scored: its measured BPB is 1.02 against a prediction of 0.63, because the served weights no longer assign sensible probabilities to raw text (Section 5.4).</p>
+<h3>3.4 Models that share a base</h3>
+<p>If the score tracks the base model, two served models built on one base should get the same estimate.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Pair</th><th>How the shared base is known</th><th class='num'>Fill-in-the-blank</th><th class='num'>Ranked first</th><th class='num'>Gap in v2 estimate</th></tr></thead><tbody><tr><td class="lbl">GPT-5 / GPT-5.1</td><td class="lbl">both published at 0.893</td><td class="num">46.4% / 46.2%</td><td class="num">28.7% / 29.4%</td><td class="num">−0.21%</td></tr><tr><td class="lbl">GPT-4.1 / o3</td><td class="lbl">both published at 0.902; o3 run with forced no-reasoning</td><td class="num">47.8% / 44.4%</td><td class="num">26.2% / 28.4%</td><td class="num">+0.29%</td></tr><tr><td class="lbl">GPT-5.4 / GPT-5.3 Codex</td><td class="lbl">presumed same generation</td><td class="num">49.6% / 49.5%</td><td class="num">27.6% / 27.4%</td><td class="num">+0.09%</td></tr><tr><td class="lbl">GPT-5.2 / GPT-5.2 Codex</td><td class="lbl">presumed; Codex run with forced no-reasoning</td><td class="num">46.7% / 42.8%</td><td class="num">27.4% / 26.8%</td><td class="num">+1.45%</td></tr><tr><td class="lbl">GPT-5.1 / GPT-5.1 Codex</td><td class="lbl">presumed; Codex run with forced no-reasoning</td><td class="num">46.2% / 42.8%</td><td class="num">29.4% / 24.3%</td><td class="num">+2.98%</td></tr></tbody></table></div>
+<p>A positive gap means the second model of the pair is estimated weaker. The two pairs with identical published values agree to within 0.25% on average. GPT-5.3 Codex matches GPT-5.4 almost exactly. The two Codex models that had to be forced out of reasoning sit 1.4% and 3.0% above their siblings; Section 6 discusses why that cannot be attributed cleanly.</p>
+<h2>4. Comparison with other methods</h2>
+<h3>4.1 Other ways to combine the same two tests</h3>
+<p>Six scores can be built from the two tests. All were evaluated on identical data.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Score built from the two tests</th><th class='num'>OpenAI, each held out</th><th class='num'>OpenAI, two strongest</th><th class='num'>Elie, lab held out</th><th class='num'>Ours, lab held out</th><th class='num'>Held-out, in range</th><th class='num'>Held-out, all seven</th></tr></thead><tbody><tr><td class="lbl"><strong>Fill-in-the-blank + ranked first (v2)</strong></td><td class="num">0.79%</td><td class="num">0.74%</td><td class="num">1.68%</td><td class="num">2.14%</td><td class="num">2.14%</td><td class="num">4.35%</td></tr><tr><td class="lbl">Fill-in-the-blank + ranking score + ranked first</td><td class="num">0.59%</td><td class="num">0.77%</td><td class="num">1.75%</td><td class="num">2.61%</td><td class="num">2.04%</td><td class="num">4.37%</td></tr><tr><td class="lbl">Fill-in-the-blank + ranking score</td><td class="num">0.49%</td><td class="num">0.63%</td><td class="num">1.92%</td><td class="num">3.08%</td><td class="num">2.16%</td><td class="num">4.56%</td></tr><tr><td class="lbl">Fill-in-the-blank alone</td><td class="num">0.84%</td><td class="num">1.69%</td><td class="num">2.28%</td><td class="num">3.04%</td><td class="num">1.93%</td><td class="num">3.86%</td></tr><tr><td class="lbl">Ranked first alone</td><td class="num">1.35%</td><td class="num">0.74%</td><td class="num">2.80%</td><td class="num">2.09%</td><td class="num">2.95%</td><td class="num">5.86%</td></tr><tr><td class="lbl">Ranking score alone (v1)</td><td class="num">0.85%</td><td class="num">1.43%</td><td class="num">3.41%</td><td class="num">2.92%</td><td class="num">2.52%</td><td class="num">5.94%</td></tr></tbody></table></div>
+<p>Three things follow. Every score that includes fill-in-the-blank beats both ranking-only scores on the held-out models, by at least 1.3 points. Among the scores that include it, the differences are smaller than the noise in sets of 7 to 14 models, and no score wins throughout: blanks plus the ranking score is best on OpenAI with each value held out and OpenAI's two strongest; the v2 score is best on Elie's set; ranked-first alone is best on our set; blanks alone is best on the held-out models in range and all seven held-out models. And the v2 score was selected for its lab-held-out error on Elie's set and the joint fit, so those figures flatter it, which is why Section 3.2 also reports the nested figure.</p>
+<h3>4.2 Public benchmarks as proxies</h3>
+<p>The same tests applied to three public proxies. The ANPI columns are computed from this repository. The other three were computed on November 27, 2026 from each benchmark's public results; their per-model tables are not in this repository and were not recomputed for this report.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Test</th><th class='num'>ANPI v2</th><th class='num'>ANPI v1</th><th class='num'>AA-Omniscience</th><th class='num'>SimpleQA-Verified</th><th class='num'>Mercor, six exams</th></tr></thead><tbody><tr><td class="lbl">OpenAI's ten values: Pearson / Spearman correlation</td><td class="num">+0.992 / +0.960</td><td class="num">+0.990 / +0.997</td><td class="num">+0.880 / +0.997</td><td class="num">+0.913 / +0.900</td><td class="num">+0.852 / +0.930</td></tr><tr><td class="lbl">OpenAI, each held out (worst case)</td><td class="num">0.79% (1.4%)</td><td class="num">0.85% (1.8%)</td><td class="num">3.27% (6.4%)</td><td class="num">2.69% (6.0%)</td><td class="num">3.61% (7.0%)</td></tr><tr><td class="lbl">OpenAI with o3 as an eleventh value, each held out</td><td class="num">0.78% (1.5%)</td><td class="num">0.88% (1.9%)</td><td class="num">3.14% (6.5%)</td><td class="num">2.95% (6.4%)</td><td class="num">3.73% (7.6%)</td></tr><tr><td class="lbl">OpenAI, two strongest predicted from the rest</td><td class="num">0.74%</td><td class="num">1.43%</td><td class="num">8.55%</td><td class="num">7.27%</td><td class="num">8.68%</td></tr><tr><td class="lbl">o3 against GPT-4.1, which share a base</td><td class="num">0.29%</td><td class="num">0.77%</td><td class="num">3.44%</td><td class="num">5.18%</td><td class="num">6.89%</td></tr><tr><td class="lbl">Elie's open-weight BPB, lab held out</td><td class="num">1.68%</td><td class="num">3.41%</td><td class="num">4.72%</td><td class="num">too few shared</td><td class="num">not tested</td></tr><tr><td class="lbl">Score change when reasoning is allowed</td><td class="num">none</td><td class="num">none</td><td class="num">8 to 10 points</td><td class="num">o3 +18 points</td><td class="num">o3 +21 points</td></tr><tr><td class="lbl">Raw score of the strongest model</td><td class="num">64.4% / 59.5%</td><td class="num">59.5%</td><td class="num">79.1%</td><td class="num">94.0%</td><td class="num">90.4%</td></tr><tr><td class="lbl">Cost per frontier model</td><td class="num">$2 to $9</td><td class="num">$1 to $3</td><td class="num">not measured</td><td class="num">not measured</td><td class="num">$35 to $88</td></tr></tbody></table></div>
+<p>Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is 2.21% (Section 3.2). Correlation with Elie's BPB is r = +0.972 for v2, +0.911 for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. Reasoning cannot change an ANPI score because responses with reasoning tokens are not scored. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: $1 to $3 for the ranking test, plus $0.80 to $5.85 for fill-in-the-blank in v2.</p>
+<p>Within OpenAI, v2 and v1 are close and both are roughly three to four times tighter than the exam proxies. The gain from v1 to v2 is across labs and at the top of the range.</p>
+<h3>4.3 Fitting a blend of public benchmarks to OpenAI's values</h3>
+<p>A tempting shortcut is to take a large table of public benchmark results and solve for the blend that best matches OpenAI's published values. We tried this on November 25, 2026 with Epoch AI's public benchmark data (eight benchmarks covering all eleven OpenAI models and seven to ten of Elie's). These figures are also carried over from that analysis.</p>
+<ul><li><strong>The winner did not transfer.</strong> The best subset of up to three benchmarks was ARC-AGI-2 alone, at r = +0.981 on OpenAI's models. Against Elie's measured BPB across labs it fell to r = +0.088. Chess puzzles and a mock olympiad went negative.</li><li><strong>Small samples reward search.</strong> With eleven targets, searching 25 columns of pure noise for the best three-column blend produced r = +0.81 on average.</li><li><strong>What did transfer</strong> were the two knowledge-heavy benchmarks, SimpleQA-Verified (r = +0.845 on Elie's models) and LMCA (r = +0.868).</li></ul>
+<p>This is the reason every ANPI design choice is tested with a lab held out, and the reason Section 3.2 reports the nested figure.</p>
+<h2>5. What limits the accuracy</h2>
+<h3>5.1 Sampling noise is small</h3>
+<p>Resampling documents and ranking items, and refitting the line each time, moves a frontier model's estimate by 0.26% to 0.54% (one standard deviation). The gap between two models has a sampling standard deviation of about 0.4% to 0.6%. More documents would not change the picture much.</p>
+<h3>5.2 Labs differ in ways the score cannot see</h3>
+<ul><li><strong>Open-weight residuals cluster by lab.</strong> After fitting, the average miss per lab has a standard deviation of 1.6% on Elie's set and 1.8% on ours.</li><li><strong>The two tests disagree by lab at the top.</strong> Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate 3.4% lower than blanks alone for Google's models and 1.8% lower for Anthropic's, while for OpenAI's own models the two agree to within 0.3%. On blanks alone GPT-6.2 Astra (0.764) is ahead of Gemini 4 Carbon (0.781); on ranking alone Carbon (0.752) is ahead of Astra (0.765). The average of the two calls it a tie.</li><li><strong>Models differ in how fully they express what they know.</strong> For 19 open-weight models we can score the ranking items from the model's own probabilities and compare with its black-box answers. The white-box share ranked first is higher by 0.8 points for Qwen and 8.1 points for DeepSeek. That loss cannot be measured for a closed model.</li></ul>
+<h3>5.3 The test items set a floor</h3>
+<p>Using 21 open-weight models, we asked how well corpus BPB can be predicted from a perfect reading of the 954 ranking items, with each model held out in turn.</p>
+<ul><li>From the exact probability each model gives the real continuation: 2.19%. Repeating this on random subsets of 60 to 954 items and extrapolating, the error levels off at 2.15%.</li><li>From whether the real continuation is ranked first, read from the model's probabilities: 2.79%, levelling off at 2.68%.</li><li>From the black-box share ranked first plus fill-in-the-blank: 2.95%. Replacing the black-box share with the white-box one gives 2.57%.</li></ul>
+<p>So more items would not help, and perfect access to the ranking signal would recover about 0.4 points. The remaining two percent or so is a mismatch between what the tests probe and what BPB is: the tests use hard spans totalling 38 kilobytes, while corpus BPB is dominated by ordinary tokens across 2.6 megabytes. These are leave-one-out figures on a small pooled set, so the exact values are approximate.</p>
+<h3>5.4 The tests see the served model, not the base</h3>
+<ul><li><strong>One direct measurement.</strong> Tinker hosts both Qwen3.5-9B Base and its post-trained version. Post-training made raw-text BPB 2.7% worse while the white-box share ranked first barely moved (19.6% to 19.2%). One pair is not a rule, but it supports ranking as the more stable signal.</li><li><strong>Some served weights break on raw text.</strong> gpt-oss-120b and gpt-oss-20b measure 1.36 and 1.40 BPB, and Inkling Small 1.02, while their black-box scores look ordinary. For these models it is the white-box number that is unusable.</li><li><strong>Two open-weight rulers are not the same thing as OpenAI's.</strong> OpenAI's ten values are for base models. The open-weight BPB we measure is mostly on post-trained weights.</li></ul>
+<h2>6. Reasoning-off protocols and what they cost</h2>
+<p>Where a model can run natively without reasoning, we compared that run with the special protocol on the same documents.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Protocol</th><th>Tested on</th><th class='num'>Documents</th><th class='num'>Native</th><th class='num'>With protocol</th><th class='num'>Difference (95% interval)</th></tr></thead><tbody><tr><td class="lbl">Forced tool turn</td><td class="lbl">GPT-5.2</td><td class="num">100</td><td class="num">48.4%</td><td class="num">48.4%</td><td class="num">+0.0 ± 2.4 points</td></tr><tr><td class="lbl">Forced tool turn</td><td class="lbl">GPT-5.4</td><td class="num">100</td><td class="num">52.3%</td><td class="num">51.8%</td><td class="num">−0.5 ± 2.3 points</td></tr><tr><td class="lbl">Structured output</td><td class="lbl">GPT-5.4</td><td class="num">100</td><td class="num">52.3%</td><td class="num">51.4%</td><td class="num">−0.9 ± 1.9 points</td></tr><tr><td class="lbl">Structured output</td><td class="lbl">Gemini 4 Carbon</td><td class="num">99</td><td class="num">59.9%</td><td class="num">60.3%</td><td class="num">+0.4 ± 2.3 points</td></tr></tbody></table></div>
+<p>None of the four differences is distinguishable from zero, but each interval is about two points wide, so an effect of a point or so cannot be excluded. This table was measured once, with all 5,000 blanks scored, and the responses were not archived, so it cannot be rebuilt from the repository.</p>
+<p>The check also cannot be run on the models that matter most, the ones that always reason. Three of those have a sibling to compare with: o3, GPT-5.1 Codex and GPT-5.2 Codex fill 3.4 to 3.9 points fewer blanks than GPT-4.1, GPT-5.1 and GPT-5.2. In all three the drop on code blanks is larger than on prose, which does not fit the idea that coding-focused post-training cost them prose knowledge. Whether the cause is the protocol or the models being weaker without reasoning, the estimate for these three is best read as a floor on their base, and the leaderboard marks them that way.</p>
+<h2>7. Results at the top</h2>
+<div class="tbl-wrap"><table><thead><tr><th class='num'>#</th><th>Model</th><th>Lab</th><th class='num'>Estimate</th><th class='num'>95% interval</th><th class='num'>Blanks filled</th><th class='num'>Ranked first</th><th class='num'>Blanks alone</th><th class='num'>Ranking alone</th></tr></thead><tbody><tr><td class="num">1</td><td class="lbl">Claude Fable 5.2</td><td class="lbl">Anthropic</td><td class="num">0.751</td><td class="num">0.726 to 0.777</td><td class="num">64.4%</td><td class="num">59.5%</td><td class="num">0.756</td><td class="num">0.751</td></tr><tr><td class="num">2</td><td class="lbl">Gemini 4 Carbon</td><td class="lbl">Google</td><td class="num">0.762</td><td class="num">0.737 to 0.788</td><td class="num">61.6%</td><td class="num">59.2%</td><td class="num">0.781</td><td class="num">0.752</td></tr><tr><td class="num">3</td><td class="lbl">GPT-6.2 Astra</td><td class="lbl">OpenAI</td><td class="num">0.763</td><td class="num">0.746 to 0.781</td><td class="num">63.5%</td><td class="num">55.8%</td><td class="num">0.764</td><td class="num">0.765</td></tr><tr><td class="num">4</td><td class="lbl">Gemini 4 Argon</td><td class="lbl">Google</td><td class="num">0.765</td><td class="num">0.740 to 0.790</td><td class="num">61.6%</td><td class="num">58.0%</td><td class="num">0.780</td><td class="num">0.757</td></tr><tr><td class="num">5</td><td class="lbl">Gemini 4 Neon</td><td class="lbl">Google</td><td class="num">0.773</td><td class="num">0.749 to 0.799</td><td class="num">60.3%</td><td class="num">56.1%</td><td class="num">0.791</td><td class="num">0.764</td></tr><tr><td class="num">6</td><td class="lbl">GPT-6 Astra</td><td class="lbl">OpenAI</td><td class="num">0.778</td><td class="num">0.762 to 0.796</td><td class="num">61.1%</td><td class="num">52.8%</td><td class="num">0.785</td><td class="num">0.777</td></tr><tr><td class="num">7</td><td class="lbl">Claude Opus 5.5</td><td class="lbl">Anthropic</td><td class="num">0.781</td><td class="num">0.756 to 0.807</td><td class="num">60.3%</td><td class="num">53.0%</td><td class="num">0.792</td><td class="num">0.776</td></tr><tr><td class="num">8</td><td class="lbl">Claude Fable 5.1</td><td class="lbl">Anthropic</td><td class="num">0.783</td><td class="num">0.758 to 0.809</td><td class="num">59.9%</td><td class="num">52.7%</td><td class="num">0.795</td><td class="num">0.777</td></tr><tr><td class="num">9</td><td class="lbl">GPT-6.1 Sol</td><td class="lbl">OpenAI</td><td class="num">0.786</td><td class="num">0.769 to 0.803</td><td class="num">60.5%</td><td class="num">50.6%</td><td class="num">0.790</td><td class="num">0.785</td></tr><tr><td class="num">10</td><td class="lbl">GPT-6.2 Sol</td><td class="lbl">OpenAI</td><td class="num">0.793</td><td class="num">0.777 to 0.810</td><td class="num">60.9%</td><td class="num">47.0%</td><td class="num">0.787</td><td class="num">0.799</td></tr><tr><td class="num">11</td><td class="lbl">Claude Fable 5</td><td class="lbl">Anthropic</td><td class="num">0.802</td><td class="num">0.776 to 0.828</td><td class="num">58.2%</td><td class="num">47.2%</td><td class="num">0.809</td><td class="num">0.798</td></tr><tr><td class="num">12</td><td class="lbl">Gemini 4 Hydrogen</td><td class="lbl">Google</td><td class="num">0.804</td><td class="num">0.778 to 0.830</td><td class="num">58.7%</td><td class="num">45.7%</td><td class="num">0.805</td><td class="num">0.804</td></tr><tr><td class="num">24</td><td class="lbl">Kimi K3.1 Pro (strongest open-weight)</td><td class="lbl">Moonshot</td><td class="num">0.837</td><td class="num">0.811 to 0.864</td><td class="num">52.8%</td><td class="num">39.9%</td><td class="num"></td><td class="num"></td></tr></tbody></table></div>
+<p>The last two columns show the estimate each test would give alone. Where they differ by more than the interval's half-width, the position depends on which test is trusted.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Comparison</th><th>Same lab</th><th class='num'>Gap</th><th class='num'>Sampling SD of the gap</th><th class='num'>Chance the first is ahead, sampling noise only</th></tr></thead><tbody><tr><td class="lbl">Claude Fable 5.2 over Gemini 4 Carbon</td><td class="lbl">no</td><td class="num">1.44%</td><td class="num">0.57%</td><td class="num">over 99%</td></tr><tr><td class="lbl">Claude Fable 5.2 over GPT-6.2 Astra</td><td class="lbl">no</td><td class="num">1.62%</td><td class="num">0.59%</td><td class="num">over 99%</td></tr><tr><td class="lbl">Gemini 4 Carbon over GPT-6.2 Astra</td><td class="lbl">no</td><td class="num">0.18%</td><td class="num">0.56%</td><td class="num">63%</td></tr><tr><td class="lbl">GPT-6.2 Astra over Gemini 4 Argon</td><td class="lbl">no</td><td class="num">0.17%</td><td class="num">0.56%</td><td class="num">63%</td></tr><tr><td class="lbl">GPT-6.2 Astra over GPT-6 Astra</td><td class="lbl">yes</td><td class="num">1.99%</td><td class="num">0.47%</td><td class="num">over 99%</td></tr><tr><td class="lbl">Gemini 4 Carbon over Gemini 4 Neon</td><td class="lbl">yes</td><td class="num">1.52%</td><td class="num">0.52%</td><td class="num">over 99%</td></tr><tr><td class="lbl">Claude Fable 5.2 over Claude Opus 5.5</td><td class="lbl">yes</td><td class="num">3.98%</td><td class="num">0.55%</td><td class="num">over 99%</td></tr><tr><td class="lbl">GPT-6 Astra over GPT-6.1 Sol</td><td class="lbl">yes</td><td class="num">0.92%</td><td class="num">0.38%</td><td class="num">99%</td></tr></tbody></table></div>
+<p>The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. Within a lab that is the relevant question, and the within-lab gaps shown are settled. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 is first on each test taken alone (0.756 on blanks, and 0.751 against 0.752 for Gemini 4 Carbon on ranking), which makes its first place the most robust cross-lab statement in the table, but the lead is still smaller than the ±3.2% interval.</p>
+<h2>8. Limitations</h2>
+<ul><li><strong>No ground truth for closed models outside OpenAI.</strong> The cross-lab interval is borrowed from open-weight models that are weaker than the frontier.</li><li><strong>Small models are under-predicted.</strong> The two smallest held-out models missed by 6% and 12%, outside their intervals.</li><li><strong>The score was chosen on the validation data.</strong> The nested figures in Section 3.2 are the honest ones; the published-metric figures are best cases.</li><li><strong>Served model, not base model.</strong> Post-training can lower the score, and three always-reasoning models are marked as floors.</li><li><strong>Carried-over and unarchived figures.</strong> The external benchmark columns in Section 4 and the protocol checks in Section 6 cannot be rebuilt from this repository.</li><li><strong>One month of English text.</strong> All documents are from November 2026 in five domains.</li><li><strong>Audit coverage.</strong> The v1 audit script's per-model sections read a runner summary that lists 105 of the 116 models with ranking traces. The answer-pattern tests cover all of them; one of the eleven, GPT-4.1 Nano, puts the same option last in 65% of its rankings, which lowers its v1 ranking score but not the share ranked first that v2 uses.</li></ul>
+<h2>9. Reproduce</h2>
+<p>Everything except the figures listed under Limitations rebuilds from saved traces at no API cost.</p>
+<pre><code>git clone https://github.com/anpaure/pretraining-index.git
 cd pretraining-index
-python3 build_anpaure_index_v1.py   # deterministic HTML + calibrated JSON rebuild
-python3 audit_v1.py                 # 99,921-row raw trace replay, parity, EXTRAP, LOLO, health, secret scan
-python3 -m unittest discover -s tests -v</code></pre>
+python3 -m anpi_v2.analyze_v2          # score saved responses under the official rule
+python3 -m anpi_v2.build_v2_page       # calibration, intervals, held-out test, leaderboard page
+python3 -m anpi_v2.writeup_numbers     # mix comparison, frontier noise, white-box floor
+python3 -m anpi_v2.build_writeup       # this report
+python3 -m anpi_v2.audit_v2            # trace replay, scoring mask, calibration, secret scan
+python3 -m unittest discover -s tests</code></pre>
+<h2>Earlier version</h2>
+<p>Version 1 used the ranking test alone, scored by the whole ranking. Its analysis, including the derivation of the ranking score and the variance decomposition, is kept unchanged in <a href="https://github.com/anpaure/pretraining-index/blob/main/WRITEUP_V1.md">WRITEUP_V1.md</a>, and its leaderboard at <a href="./v1.html">v1.html</a>.</p>
 </article>
 
 <footer>
-  <div>Anpaure Pretraining Index (ANPI) v1 &middot; <a href="./index.html">Leaderboard</a> &middot; <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a></div>
+  <div>Anpaure Pretraining Index (ANPI) v2 &middot; <a href="./index.html">Leaderboard</a> &middot; <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a></div>
   <div><a href="https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md" target="_blank" rel="noopener">Markdown source (WRITEUP.md)</a></div>
 </footer>
 

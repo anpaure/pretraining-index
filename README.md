@@ -2,7 +2,7 @@
 
 **Live Interactive Leaderboard:** https://anpaure.github.io/pretraining-index/ · **Technical Writeup:** https://anpaure.github.io/pretraining-index/writeup.html (`WRITEUP.md`)
 
-The official v2 leaderboard combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [Scoring change and validation](https://anpaure.github.io/pretraining-index/writeup.html#v2-refit) · [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
+The official v2 leaderboard combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
 
 ## Archived v1 benchmark
 
