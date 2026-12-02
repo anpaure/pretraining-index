@@ -1,4 +1,4 @@
-"""Analyze ANPI v2 Hard-Blank Cloze (N=500 docs, 5,000 blanks) and Dual-Axis calibration."""
+"""Analyze ANPI v2 Hard-Blank Cloze (N=500 docs, 4,694 scored blanks) and Dual-Axis calibration."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from anpi_v2.cloze_scoring import clustered_se, domain_rates, score_rows
+
 TRACE_DIR = ROOT / "runs" / "anpi_v2_cloze_traces"
 V1_CAL_PATH = ROOT / "runs" / "anpaure_v1_calibrated.json"
 TINKER_SUMMARY = ROOT / "runs" / "bpb_tinker" / "SUMMARY.json"
@@ -52,20 +54,13 @@ def load_traces() -> dict[str, dict]:
         ok = [r for r in rows if r.get("ok")]
         if not ok:
             continue
-        by_dom: dict[str, float] = {}
-        for dom in ("code", "essays", "news", "papers", "reference"):
-            sub = [r["acc_ci"] for r in ok if r["domain"] == dom]
-            by_dom[dom] = round(float(np.mean(sub)), 5) if sub else 0.0
-        # Equal-weighted 5-domain mean (exact 20% per domain even when a few docs are blocked in 1 domain)
-        acc_ci = float(np.mean([by_dom[d] for d in ("code", "essays", "news", "papers", "reference")]))
-        acc_cs = float(np.mean([
-            float(np.mean([r["acc_cs"] for r in ok if r["domain"] == d]))
-            for d in ("code", "essays", "news", "papers", "reference")
-            if any(r["domain"] == d for r in ok)
-        ]))
-        # Doc-clustered standard error of accuracy
-        doc_accs = np.array([r["acc_ci"] for r in ok], dtype=float)
-        se_acc = float(np.std(doc_accs, ddof=1) / math.sqrt(len(doc_accs))) if len(doc_accs) > 1 else 0.0
+        scored = score_rows(ok).values()
+        by_dom = {d: round(rate, 5) for d, rate in domain_rates(scored).items()}
+        if len(by_dom) != 5:
+            raise ValueError(f"{name} is missing an entire cloze domain")
+        acc_ci = float(np.mean(list(by_dom.values())))
+        acc_cs = float(np.mean(list(domain_rates(scored, case_sensitive=True).values())))
+        se_acc = clustered_se(scored)
         n_pos = sum(1 for r in rows if int(r.get("r_tok") or 0) > 0)
         cost = sum(float(r.get("cost") or 0.0) for r in rows)
         out[name] = {
@@ -74,6 +69,7 @@ def load_traces() -> dict[str, dict]:
             "provider": src,
             "n_total": len(rows),
             "n_ok": len(ok),
+            "n_scored_blanks": sum(row.blanks for row in scored),
             "n_pos_rtok": n_pos,
             "acc_ci": round(acc_ci, 5),
             "acc_cs": round(acc_cs, 5),
@@ -119,14 +115,14 @@ def main() -> None:
             if row.get("name"):
                 tinker_wb[row["name"]] = row
 
-    print(f"Loaded {len(traces)} ANPI v2 Hard-Blank Cloze traces (N=500 docs = 5,000 blanks/model).")
+    print(f"Loaded {len(traces)} ANPI v2 Hard-Blank Cloze traces (N=500 docs = 4,694 scored blanks/model).")
 
     # 1. OpenAI 10 Published Base Anchors
     oai_avail = [n for n in OAI_ANCHORS if n in traces and traces[n]["n_ok"] >= 450 and n in v1_models]
     if len(oai_avail) == 10:
         oy = np.array([v1_models[n]["oai_bpb"] for n in oai_avail], dtype=float)
         ly = np.log(oy)
-        print("\n=== 1. OPENAI 10 PUBLISHED BASE ANCHORS (N=500 docs, 5,000 hard blanks, ZERO decoys) ===")
+        print("\n=== 1. OPENAI 10 PUBLISHED BASE ANCHORS (N=500 docs, 4,694 scored blanks, ZERO decoys) ===")
         for lbl, fn in [
             ("v2 HardCloze: ln(1 - acc)",         lambda n: math.log(1.0 - traces[n]["acc_ci"])),
             ("v2 HardCloze: -acc",                lambda n: -traces[n]["acc_ci"]),
@@ -186,7 +182,7 @@ def main() -> None:
         b_o, a_o = np.polyfit(ox, ly, 1)
         oai_fit = (float(a_o), float(b_o))
 
-    print(f"\n=== 3. ANPI v2 HARD-BLANK CLOZE LEADERBOARD ({len(clean_all)} clean models, N=500 docs = 5,000 blanks, 0 CoT) ===")
+    print(f"\n=== 3. ANPI v2 HARD-BLANK CLOZE LEADERBOARD ({len(clean_all)} clean models, N=500 docs = 4,694 scored blanks, 0 CoT) ===")
     print(f"{'#':>2s} {'Model':26s} {'Lab':12s} | {'v2 Cloze':>12s} | {'Code':>5s} {'Prose':>5s} | {'v2->OAI':>7s} {'v1->OAI':>7s} {'v1 AUC':>7s} | {'Clean':>7s}")
     print("-" * 112)
     rows_out = []

@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
 from anpi_v2.blind_validation import BASE_PAIR, INDEXED_MODEL_ID, load_blind_inputs
 
 V1_CAL_PATH = ROOT / "runs" / "anpaure_v1_calibrated.json"
@@ -181,17 +182,10 @@ def eval_open12(xs: np.ndarray, ys: np.ndarray, labs: list[str]) -> dict:
 
 
 def compute_paired_h2h(models: list[dict]) -> list[dict]:
-    def load_map(mid: str) -> dict[str, tuple[float, str]]:
+    def load_map(mid: str) -> dict[str, Score]:
         slug = mid.replace("/", "__").replace(":", "_")
         p = V2_TRACE_DIR / f"{slug}.jsonl"
-        out = {}
-        for ln in p.read_text(encoding="utf-8").splitlines():
-            if not ln.strip():
-                continue
-            r = json.loads(ln)
-            if r.get("ok"):
-                out[r["doc_id"]] = (r["acc_ci"], r["domain"])
-        return out
+        return score_rows(json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip())
 
     by_name = {m["name"]: m for m in models}
     pairs = [
@@ -208,7 +202,7 @@ def compute_paired_h2h(models: list[dict]) -> list[dict]:
         ("GPT-5.6 Sol", "GPT-5.5"),
         ("GPT-5.5", "Kimi K3.1 Pro"),
     ]
-    cache: dict[str, dict[str, tuple[float, str]]] = {}
+    cache: dict[str, dict[str, Score]] = {}
     out = []
     for a, b in pairs:
         if a not in by_name or b not in by_name:
@@ -219,18 +213,17 @@ def compute_paired_h2h(models: list[dict]) -> list[dict]:
             cache[b] = load_map(by_name[b]["model_id"])
         ma, mb = cache[a], cache[b]
         shared = sorted(set(ma) & set(mb))
-        diffs = np.array([ma[d][0] - mb[d][0] for d in shared], dtype=float)
-        mu = float(np.mean(diffs))
-        se = float(np.std(diffs, ddof=1) / math.sqrt(len(diffs)))
+        # Paired hit differences have the same retained-blank denominator within each document.
+        diffs = [Score(ma[d].domain, ma[d].url, ma[d].blanks, ma[d].hits - mb[d].hits, 0) for d in shared]
+        rates = domain_rates(diffs)
+        mu = float(np.mean(list(rates.values())))
+        se = clustered_se(diffs)
         z = mu / se if se > 0 else 0.0
         p2 = 2.0 * (1.0 - _NORM.cdf(abs(z)))
-        wins = int(np.sum(diffs > 1e-9))
-        losses = int(np.sum(diffs < -1e-9))
+        wins = sum(r.hits > 0 for r in diffs)
+        losses = sum(r.hits < 0 for r in diffs)
         ties = len(shared) - wins - losses
-        dom_d = {}
-        for dom in ("code", "papers", "news", "reference", "essays"):
-            sub = [ma[d][0] - mb[d][0] for d in shared if ma[d][1] == dom]
-            dom_d[dom] = round(float(np.mean(sub)) * 100.0, 2) if sub else 0.0
+        dom_d = {d: round(v * 100.0, 2) for d, v in rates.items()}
         out.append({
             "a": a, "b": b, "n": len(shared),
             "wins": wins, "losses": losses, "ties": ties,
@@ -288,6 +281,9 @@ def build_data() -> dict:
     def x_dual_t1(nm: str) -> float:
         return x_dual(nm)
 
+    def x_dual_auc(nm: str) -> float:
+        return 0.5 * ((raw_cl[nm] - mu_cl) / sd_cl + (raw_v1[nm] - mu_v1) / sd_v1)
+
     oai_ys = np.array([v1[n]["oai_bpb"] for n in OAI_ASC], dtype=float)
     ox_dual = np.array([x_dual(n) for n in OAI_ASC], dtype=float)
     ox_cloze = np.array([x_cloze(n) for n in OAI_ASC], dtype=float)
@@ -313,7 +309,7 @@ def build_data() -> dict:
     open12_val = {
         "n": len(open12_names),
         "dual_t1": eval_open12(np.array([x_dual_t1(n) for n in open12_names]), open12_ys, open12_labs),
-        "dual_auc": eval_open12(np.array([x_dual(n) for n in open12_names]), open12_ys, open12_labs),
+        "dual_auc": eval_open12(np.array([x_dual_auc(n) for n in open12_names]), open12_ys, open12_labs),
         "cloze": eval_open12(np.array([x_cloze(n) for n in open12_names]), open12_ys, open12_labs),
         "v1": eval_open12(np.array([x_v1(n) for n in open12_names]), open12_ys, open12_labs),
     }
@@ -331,7 +327,7 @@ def build_data() -> dict:
     elie14_val = {
         "n": len(elie14_names),
         "dual_t1": eval_open12(np.array([x_dual_t1(n) for n in elie14_names]), elie14_ys, elie14_labs),
-        "dual_auc": eval_open12(np.array([x_dual(n) for n in elie14_names]), elie14_ys, elie14_labs),
+        "dual_auc": eval_open12(np.array([x_dual_auc(n) for n in elie14_names]), elie14_ys, elie14_labs),
         "cloze": eval_open12(np.array([x_cloze(n) for n in elie14_names]), elie14_ys, elie14_labs),
         "v1": eval_open12(np.array([x_v1(n) for n in elie14_names]), elie14_ys, elie14_labs),
     }
@@ -381,7 +377,7 @@ def build_data() -> dict:
         "n_labs": len(set(v1[n]["lab"] for n in joint19_names)),
         "v1": eval_joint19(x_v1),
         "cloze": eval_joint19(x_cloze),
-        "dual_auc": eval_joint19(x_dual),
+        "dual_auc": eval_joint19(x_dual_auc),
         "dual_t1": eval_joint19(x_dual_t1),
     }
 
@@ -543,6 +539,7 @@ def build_data() -> dict:
             "access": m1.get("access", "closed"),
             "provider": r["provider"],
             "n_ok": r["n_ok"],
+            "n_scored_blanks": r["n_scored_blanks"],
             "n_total": r["n_total"],
             "n_pos_rtok": r["n_pos_rtok"],
             "asl3_blocked": asl3_blocked,
@@ -604,12 +601,15 @@ def build_data() -> dict:
 
     return {
         "meta": {
+            "scoring_rule": "Retained blanks pooled within domain; equal weight across five domains. Code excludes whole-word answers visible elsewhere in the masked text, ignoring case.",
             "version": "ANPI v2 (Dual-Axis: 500-Doc Hard-Blank Cloze + K=8 Rank-NCE)",
             "n_models": len(models_out),
             "n_labs": len(set(m["lab"] for m in models_out)),
             "n_docs": 500,
-            "blanks_per_doc": 10,
-            "total_blanks_per_model": 5000,
+            "presented_blanks_per_doc": 10,
+            "blanks_per_doc": 10,  # Historical field counts prompt slots.
+            "presented_blanks_per_model": 5000,
+            "total_blanks_per_model": sum(len(retained) for _, _, retained in scoring_bank().values()),
             "n_at_499_500": sum(1 for m in models_out if m["n_ok"] >= 499),
             "n_at_500": sum(1 for m in models_out if m["n_ok"] == 500),
             "global_v1_v2": global_corr,
@@ -767,8 +767,9 @@ _PAGE = """<!DOCTYPE html>
   <header class="hero">
     <h1>Anpaure Pretraining Index (ANPI v2)</h1>
     <p class="lead">
-      A black-box estimate of how strong a model&rsquo;s pretraining is. Each model takes two text-prediction tests with reasoning switched off, and its result is placed on the base-model perplexity scale OpenAI has published. <b>Lower is better.</b>
+      A black-box estimate of base-model log-perplexity. Each model takes two text-prediction tests with reasoning disabled where supported, and its result is placed on the base-model log-perplexity scale OpenAI has published. <b>Lower is better.</b>
     </p>
+    <p class="sec-sub">December 2 refit &middot; V2 now scores 4,694 blanks after excluding 306 code answers visible in the passage. The first 23 ranks held. <a href="./writeup.html#v2-refit">Read the before-and-after comparison &rarr;</a></p>
     <div class="hero-links">
       <a href="#accuracy">How accurate is this? &rarr;</a>
       <a href="#method">How is this calculated? &rarr;</a>
@@ -778,16 +779,16 @@ _PAGE = """<!DOCTYPE html>
   </header>
 
   <div class="stat-strip">
-    <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs, zero reasoning tokens</div></div>
+    <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs, reasoning disabled where supported</div></div>
     <div class="stat"><div class="k">OpenAI models</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval, anchored on 10 published values</div></div>
     <div class="stat"><div class="k">Other labs</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">95% interval, wider because nothing is published</div></div>
-    <div class="stat"><div class="k">Held-out test</div><div class="v">%%BLIND_IN%%%</div><div class="s">mean error on %%BLIND_NIN%% models measured after the method was frozen</div></div>
+    <div class="stat"><div class="k">Held-out test</div><div class="v">%%BLIND_ALL%%%</div><div class="s">mean absolute percentage error on %%BLIND_N%% held-out open models</div></div>
   </div>
 
   <!-- SECTION 1: Leaderboard -->
   <section id="leaderboard">
     <h2 class="sec-title">Leaderboard</h2>
-    <p class="sec-sub">Estimated base-model perplexity on OpenAI&rsquo;s scale. A longer bar is a stronger model; the whisker is the 95% interval. Across labs, models whose intervals overlap are not reliably ordered. Click a row for its interval and test scores.</p>
+    <p class="sec-sub">Estimated base-model log-perplexity on OpenAI&rsquo;s scale. A longer bar is a stronger model; the whisker is the 95% interval. Across labs, models whose intervals overlap are not reliably ordered. Click a row for its interval and test scores.</p>
     <div class="lb-head">
       <div>#</div>
       <div>Model</div>
@@ -814,7 +815,7 @@ _PAGE = """<!DOCTYPE html>
     <div class="chart"><svg id="openChart" viewBox="0 0 760 420"></svg></div>
     <p class="cap">Every non-OpenAI model whose perplexity we measured directly, in bits per byte on our own 1,000-document corpus (a different scale from the leaderboard). Filled dot: measured. Open diamond with whisker: the prediction made while the model was unseen, and its 95% interval. Calibration models are predicted with their whole lab held out.</p>
     <div class="prose">
-      <p><b>Held-out test.</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly, shown on the right of the chart. For the %%BLIND_NIN%% inside the calibrated range the estimate was off by %%BLIND_IN%%% on average. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. An eighth model, Inkling Small, is left out because its raw-text perplexity is broken.</p>
+      <p><b>Held-out test.</b> The refit averages %%BLIND_ALL%%% absolute error on the same %%BLIND_N%% held-out models used before the scoring change (previously 4.34%). For the %%BLIND_NIN%% inside the calibrated range the estimate was off by %%BLIND_IN%%% on average. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
     </div>
     <div class="prose">
       <p><b>Reading the ranking.</b> Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.</p>
@@ -826,9 +827,10 @@ _PAGE = """<!DOCTYPE html>
     <h2 class="sec-title">How is this calculated?</h2>
     <div class="prose">
       <ol>
-        <li><b>Two tests, reasoning off.</b> Fill in 5,000 hard missing words across 500 documents published in November 2026, and pick the real continuation of a passage out of eight candidates, 954 times. Any answer that used reasoning tokens is discarded.</li>
+        <li><b>Two tests, reasoning off.</b> Fill in ten blanks in each of 500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions. Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check for reported reasoning tokens where telemetry is available.</li>
+        <li><b>Scored blanks.</b> In code, exclude a blank if its answer appears elsewhere in the masked text as a whole word, ignoring case. Pool correct answers over retained blanks within each domain and average the five domain accuracies. Code contributes 20% using 694 blanks.</li>
         <li><b>One score.</b> Each test is put on a common scale using a fixed set of 29 reference models, and the two are averaged.</li>
-        <li><b>One scale.</b> A straight-line fit maps that score onto the base-model perplexity OpenAI published for ten of its models.</li>
+        <li><b>One scale.</b> A straight-line fit maps that score onto the log of the base-model loss OpenAI published for ten of its models.</li>
         <li><b>Error bars.</b> OpenAI models get the fit&rsquo;s 95% prediction interval. Other labs get that plus the cross-lab error measured on %%SIGMA_N%% lab-held-out checks of open-weight models.</li>
       </ol>
       <p><b>What the estimate can miss.</b></p>
@@ -911,6 +913,7 @@ function renderLeaderboard() {
       <span><span class="k">Lab</span><b>${m.lab}</b></span>
       <span><span class="k">Fill in the blank</span><b>${m.acc_ci.toFixed(1)}%</b></span>
       <span><span class="k">Pick the continuation</span><b>${m.v1_top1.toFixed(1)}%</b></span>
+      <span><span class="k">Scored blanks</span><b>${m.n_scored_blanks.toLocaleString("en-US")}/4,694</b></span>
       <span><span class="k">Clean documents</span><b>${m.n_ok}/${m.n_total}</b></span>
       ${notes}
     </div>`;
@@ -1002,6 +1005,8 @@ def render_html(data: dict) -> str:
         "OAI_COV": "all ten" if h["oai_loo_covered"] == 10 else f"{h['oai_loo_covered']} of the ten",
         "NESTED_LO": f"{nested[0]:.1f}",
         "NESTED_HI": f"{nested[1]:.1f}",
+        "BLIND_ALL": f"{h['blind']['mean_abs_all']:.2f}",
+        "BLIND_EIGHT": f"{np.mean([abs(r['err_pct']) for r in h['blind']['models'] if 'predicted' in r]):.2f}",
         "BLIND_N": str(h["blind"]["n"]),
         "BLIND_NIN": str(h["blind"]["n_in_range"]),
         "BLIND_IN": f"{h['blind']['mean_abs_in_range']:.1f}",

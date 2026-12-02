@@ -2,6 +2,10 @@
 
 **Live Interactive Leaderboard:** https://anpaure.github.io/pretraining-index/ · **Technical Writeup:** https://anpaure.github.io/pretraining-index/writeup.html (`WRITEUP.md`)
 
+The official v2 leaderboard combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [Scoring change and validation](https://anpaure.github.io/pretraining-index/writeup.html#v2-refit) · [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
+
+## Archived v1 benchmark
+
 A reproducible, pure black-box pretraining benchmark (**Rank-Coded Continuation Ranking / Rank-NCE**) covering **105 live strict zero-CoT models across 18 labs** (`37` open-weight models—including `14` native-chat anchors + `3` visible `BYPASS` models matched to [Elie Bakouch’s Pre-training Index](https://eliebak.com/pretraining-index) and `20` additional open endpoints such as `Qwen3.8 2.4T-A95B`, `MiMo-V2.6-Pro`, `Mistral Large 3`, `Llama 4 Maverick`, and `GLM-5.x`—and `68` closed frontier endpoints across OpenAI, Anthropic, Google, xAI, Meta, Qwen, Zhipu, Tencent, Mistral, MiniMax, and StepFun, including all 10 published OpenAI Nov-22 base-chart models) on **`N = 954` Nov-2026 post-cutoff items across 5 domains**, plus the earlier **Protocol A** Direct OpenAI Responses logprob BPB harness.
 
 - **Interactive Dashboard:** `anpaure_pretraining_index.html` (mirrored at `docs/index.html`)

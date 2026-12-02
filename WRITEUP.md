@@ -2,7 +2,28 @@
 
 **Live Leaderboard:** [anpaure.github.io/pretraining-index](https://anpaure.github.io/pretraining-index/) · **Code & Raw Traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index)
 
-*November 27, 2026*
+## Official v2 refit · December 2, 2026
+
+V2 estimates base-model log-perplexity using both how often a model fills in a missing word exactly and how often it picks the authentic continuation first out of eight candidates. We standardize the two measurements against 29 reference models, give each half the weight, and refit the conversion to each loss scale.
+
+The original 500 documents contain 5,000 blanks. In 306 of the 1,000 code blanks, the gold answer also appears as a whole word elsewhere in the masked passage, ignoring case. Across 112 models, those blanks averaged 74.5% accuracy versus 45.2% on the other 694. The official score uses **4,694 blanks**, with 694 from code and 1,000 each from essays, news, papers and reference. Within each domain we pool hits over retained blanks from valid responses. Each domain contributes 20%. This is a rescore of the original ten-blank prompts and saved answers.
+
+| Mean absolute percentage error | Original 5,000 | Official 4,694 |
+|---|---:|---:|
+| Elie BPB, fixed scoring rule, 14 models, leave one lab out with rescaling inside the fold | 1.75% | 1.68% |
+| Tinker full-document BPB, same test, 12 models | 2.24% | 2.14% |
+| Joint calibration across 19 models and eight labs, leave one lab out | 1.84% | 1.75% |
+| OpenAI, hold out the two strongest anchors | 0.68% | 0.74% |
+| Same seven held-out models, directly measured BPB | 4.34% | 4.35% |
+| Eight measured models including Inkling Small | 8.62% | 8.62% |
+
+The median absolute change in the fitted OpenAI-scale estimate was 0.056%. The first 23 positions held, and 90 of 112 ranks were identical. Fable 5 changed from 0.8017 to 0.8016. Gemini 3.1 Pro stayed at 0.8107 to four decimals. The largest relative estimate change was Nemotron 3 Nano Base (−0.54%). Cross-lab validation improved modestly, while accuracy on the separate held-out panel was effectively unchanged. [All model estimates before and after](runs/anpi_v2_refit_changes.csv).
+
+Rebuild from the saved traces with `python3 -m anpi_v2.analyze_v2`, then `python3 -m anpi_v2.build_v2_page`. Run `python3 -m anpi_v2.audit_v2` to verify the scoring mask, trace replay and calibration.
+
+---
+
+## Archived v1 analysis · November 27, 2026
 
 ---
 

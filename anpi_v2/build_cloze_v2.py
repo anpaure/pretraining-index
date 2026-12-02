@@ -1,14 +1,14 @@
-"""Build frozen ANPI v2 Hard-Blank Cloze benchmark (N=500 unique-URL Nov-2026 docs x 10 blanks = 5,000 blanks).
+"""Build frozen ANPI v2 Hard-Blank Cloze benchmark (N=500 Nov-2026 docs x 10 blanks = 5,000 blanks).
 
 Key anti-shortcut & anti-noise guards:
   1. Exact word-bounded spans (`\\b[A-Za-z_][A-Za-z0-9_]{2,30}\\b`) — zero truncated identifiers.
-  2. Strict anti-copy filter — candidate word must appear ONCE (case-insensitive) in the excerpt.
+  2. The prompt builder allows a second occurrence in code. Official scoring excludes code answers visible in the masked text.
   3. Domain-tuned surprisal filter via `Qwen/Qwen3.5-9B-Base`:
-     - code:      non-stopword unique identifiers/tokens, surprisal in [2.0, 9.5] nats (target ~5.5)
+     - code:      non-stopword identifiers/tokens, surprisal in [2.0, 9.5] nats (target ~5.5)
      - papers:    non-stopword unique words (prefer lowercase/technical), surprisal in [2.2, 8.2] nats (target ~5.2)
      - prose (essays, news, reference): strictly lowercase non-proper unique words (`w.islower()`),
        surprisal in [2.2, 6.8] nats (target ~4.8) — avoids proper-noun guessing & extreme literary synonyms.
-  4. 100 unique-URL post-cutoff Nov-2026 docs per domain (500 docs total, 5,000 hard blanks).
+  4. 100 post-cutoff Nov-2026 docs per domain (500 docs total, 5,000 hard blanks).
 """
 
 from __future__ import annotations
@@ -194,7 +194,7 @@ async def build_bench() -> None:
         sub = by_dom_ok.get(dom, [])[:100]
         dom_counts[dom] = len(sub)
         ms = float(np.mean([s for d in sub for s in d["surprisal_9b"]])) if sub else 0.0
-        print(f"  {dom:10s}: {len(sub):3d}/100 unique-URL docs | mean 9B surprisal = {ms:.2f} nats", flush=True)
+        print(f"  {dom:10s}: {len(sub):3d}/100 docs | mean 9B surprisal = {ms:.2f} nats", flush=True)
         final_docs.extend(sub)
 
     payload = {

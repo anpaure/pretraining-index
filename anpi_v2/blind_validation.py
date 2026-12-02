@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from anpi_v2.cloze_scoring import mean_accuracy
+
 ROOT = Path(__file__).resolve().parent.parent
 WB_DIR = ROOT / "runs" / "bpb_tinker_blind"
 BB_V1_DIR = ROOT / "runs" / "bpb_tinker_blackbox_blind"
@@ -61,7 +63,7 @@ def load_blind_inputs() -> list[dict]:
             v1 = [r for r in _jsonl(BB_V1_DIR / f"{slug}__bb.jsonl") if r.get("ok")]
             v2 = [r for r in _jsonl(BB_V2_DIR / f"{slug}.jsonl") if r.get("ok")]
             rec.update({
-                "acc": float(np.mean([np.mean([r["acc_ci"] for r in v2 if r["domain"] == d]) for d in DOMAINS])),
+                "acc": mean_accuracy(v2),
                 "auc": float(np.mean([(8 - r["gold_rank"]) / 7.0 for r in v1])),
                 "top1": float(np.mean([1.0 if r["gold_rank"] == 1 else 0.0 for r in v1])),
                 "v1_ok": len(v1),

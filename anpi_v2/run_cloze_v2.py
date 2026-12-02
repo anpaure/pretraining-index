@@ -5,7 +5,7 @@ Supports both:
   - `--provider tinker`     (12 open-weight models with exact 1,000-doc white-box BPB ground truth)
 
 Saves per-doc JSONL traces under `runs/anpi_v2_cloze_traces/<slug>.jsonl` with full
-`r_tok`, `cost`, `acc_ci`, `acc_cs`, and raw blank predictions. Zero API keys on disk.
+`r_tok`, `cost`, `acc_ci`, `acc_cs`, and raw blank predictions. Per-document accuracies describe all ten presented blanks. Model summaries apply the official scoring mask. Zero API keys on disk.
 """
 
 from __future__ import annotations
@@ -26,13 +26,14 @@ import warnings
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 
 warnings.filterwarnings("ignore")
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from anpi_v2.cloze_scoring import mean_accuracy
 
 from real_bpb.tinker_bpb import TINKER_PRESETS
 from real_bpb.tinker_blackbox_anpi import _stop_tokens_for
@@ -304,7 +305,7 @@ def run_openrouter_model(spec: tuple[str, str, dict | None, int, int], docs: lis
     ok = [r for r in ordered if r.get("ok")]
     n_pos = sum(1 for r in ordered if int(r.get("r_tok") or 0) > 0)
     cost = sum(float(r.get("cost") or 0.0) for r in ordered)
-    ci = float(np.mean([r["acc_ci"] for r in ok])) if ok else 0.0
+    ci = mean_accuracy(ok)
     print(
         f"[OR] {name:20s} | acc={ci*100:5.2f}% | clean={len(ok):3d}/{len(docs)} | r_tok>0={n_pos} | ${cost:.2f} | {time.time()-t0:.1f}s",
         flush=True,
@@ -401,7 +402,7 @@ async def run_tinker_model(spec: tuple[str, str, str], docs: list[dict], concurr
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
     ok = [r for r in ordered if r.get("ok")]
-    ci = float(np.mean([r["acc_ci"] for r in ok])) if ok else 0.0
+    ci = mean_accuracy(ok)
     print(f"[TK] {name:26s} | acc={ci*100:5.2f}% | clean={len(ok):3d}/{len(docs)} | {time.time()-t0:.1f}s", flush=True)
     return {"model_id": canonical_mid, "name": name, "n_ok": len(ok), "acc_ci": round(ci, 5)}
 

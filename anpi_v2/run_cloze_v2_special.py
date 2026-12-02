@@ -23,11 +23,12 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from anpi_v2.cloze_scoring import mean_accuracy
 
 from anpi_v2.run_cloze_v2 import (
     BENCH_PATH,
@@ -276,7 +277,7 @@ def run_special_model(spec: tuple[str, str, str, int], docs: list[dict], key: st
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     ok = [r for r in ordered if r.get("ok")]
     cost = sum(float(r.get("cost") or 0.0) for r in ordered)
-    ci = float(np.mean([r["acc_ci"] for r in ok])) if ok else 0.0
+    ci = mean_accuracy(ok)
     print(f"[SP] {name:22s} ({mode:22s}) | acc={ci*100:5.2f}% | clean={len(ok):3d}/{len(docs)} | ${cost:.2f} | {time.time()-t0:.1f}s", flush=True)
     return {"model_id": mid, "name": name, "n_ok": len(ok), "acc_ci": round(ci, 5), "cost": round(cost, 3)}
 
