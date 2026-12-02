@@ -4,6 +4,37 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Anpaure Pretraining Index (ANPI v2)</title>
+<script id="anpi-theme">
+(() => {
+  const key = "anpi-theme";
+  const root = document.documentElement;
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+    } catch {
+      // Storage can be unavailable in a restricted browser.
+    }
+  }
+
+  restore();
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) restore();
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem(key, next);
+      } catch {
+        // The toggle still works for the current page.
+      }
+    });
+  });
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
@@ -123,7 +154,6 @@
       <a href="#accuracy">Accuracy</a>
       <a href="#method">Method</a>
       <a href="./writeup.html">Writeup</a>
-      <a href="./v1.html">v1 Archive</a>
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
     <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
@@ -243,11 +273,6 @@ const ICONS = {
   _default: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5" opacity="0.65"/></svg>`
 };
 const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">${ICONS[lab] || ICONS._default}</span>`;
-
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-});
 
 // Bar geometry: lower perplexity -> longer bar
 const V_WEAK = 1.08, V_STRONG = 0.70;
