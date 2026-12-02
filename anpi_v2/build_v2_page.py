@@ -802,7 +802,7 @@ _PAGE = """<!DOCTYPE html>
     </div>
     <div id="subq" class="prose">
       <h3>SubQ Savant 1.4</h3>
-      <p>Savant used reasoning tokens on all ten benchmark prompts in both pilot configurations. A v2 estimate requires both tests to run with zero reasoning tokens. <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/subq_decisions/savant_pilot.json">Pilot results</a> &middot; <a href="https://docs.subq.ai/endpoints/chat-completions-api/">Savant API settings</a></p>
+      <p>Savant sometimes answered a one-word control with zero reported reasoning tokens. On the full ranking and cloze tasks, even the shortest scorable answers used reasoning tokens. Its v2 rank is unresolved. <a href="https://github.com/anpaure/pretraining-index/blob/main/runs/subq_savant/prompt_screen.json">Prompt configurations and per-call results</a></p>
     </div>
   </section>
 
