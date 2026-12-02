@@ -63,6 +63,7 @@ def _mk_anchor_positions(anchor_tokens: list[bytes]) -> list[dict]:
 
 class TestArchivedLexicalExperiment(unittest.TestCase):
     def test_replay_published_olmo_experiment(self):
+        from tests.release_parity import check_release
         from anpi_v2 import ROOT, evidence
         from pplx_protocol_a.lexical_transfer import run_heldout_olmo_experiment
 
@@ -75,12 +76,13 @@ class TestArchivedLexicalExperiment(unittest.TestCase):
             )
             self.assertTrue(all(result["integrity_checks"].values()))
             for name in ("report.md", "fitted_params.json", "per_position_predictions.jsonl"):
-                self.assertEqual((out / name).read_bytes(), evidence.read_bytes(collection / name))
+                check_release(out / name, (out / name).read_bytes(), evidence.read_bytes(collection / name))
             expected = json.loads(evidence.text(collection / "results.json"))
             for key in ("fitted_params_path", "per_position_predictions_path"):
                 self.assertEqual(Path(result[key]), out / Path(expected[key]).name)
                 result[key] = expected[key]
-            self.assertEqual(result, expected)
+            check_release(out / "results.json", json.dumps(result, sort_keys=True).encode(),
+                          json.dumps(expected, sort_keys=True).encode())
 
 
 class TestCorpusAndMatching(unittest.TestCase):

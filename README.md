@@ -17,7 +17,7 @@ python -m coverage report
 python audit_v1.py
 ```
 
-The build regenerates the [leaderboard](docs/v2.html), [write-up](WRITEUP.md), its HTML edition and three JSON files. The release test starts with all six outputs absent and compares each regenerated file byte for byte with its published counterpart. Coverage requires every statement and branch in `anpi_v2/` to run, including the collectors. Provider tests use recorded-shape fixtures and simulated failures. The archived v1 audit separately replays the rankings and rebuilds its dashboard. One optional Protocol A test reads an external Sol T=1 ledger selected by `ANPAURE_LIVE_SOL_LEDGER`.
+The build regenerates the [leaderboard](docs/v2.html), [write-up](WRITEUP.md), its HTML edition and three JSON files. The release test starts with all six outputs absent and checks each regenerated file against its published counterpart. The second build must match the first byte for byte. Across machines, serialized JSON floats may differ by numerical roundoff (relative tolerance 1e-13, absolute tolerance 1e-14). Text, integers, model order and page markup must match exactly. Coverage requires every statement and branch in `anpi_v2/` to run, including the collectors. Provider tests use recorded-shape fixtures and simulated failures. The archived v1 audit separately replays the rankings and rebuilds its dashboard. One optional Protocol A test reads an external Sol T=1 ledger selected by `ANPAURE_LIVE_SOL_LEDGER`.
 
 | Location | Contents |
 | --- | --- |

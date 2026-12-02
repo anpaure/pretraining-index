@@ -19,4 +19,4 @@ jobs:
       - run: python -m anpi_v2 build
       - run: python -m anpi_v2 audit
       - run: python audit_v1.py
-      - run: git diff --exit-code
+      - run: python -m tests.release_parity

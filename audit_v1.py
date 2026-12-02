@@ -29,6 +29,7 @@ from zipfile import ZipFile
 import numpy as np
 
 from anpi_v2 import evidence
+from tests.release_parity import check_release
 from pplx_protocol_a.rank_stats import spearman
 
 ROOT = Path(__file__).resolve().parent
@@ -59,13 +60,17 @@ def main() -> None:
             failures.append(msg)
 
     print("=== 1. DETERMINISTIC BYTE-FOR-BYTE REBUILD ===")
-    h_html_before = sha256_file(HTML_PATH)
-    h_json_before = sha256_file(CAL_JSON)
-    subprocess.run([sys.executable, str(ROOT / "build_anpaure_index_v1.py")], check=True, stdout=subprocess.DEVNULL)
-    h_html_after = sha256_file(HTML_PATH)
-    h_json_after = sha256_file(CAL_JSON)
-    check(h_html_before == h_html_after, f"HTML byte-identical rebuild (sha256={h_html_after})")
-    check(h_json_before == h_json_after, f"Calibrated JSON byte-identical rebuild (sha256={h_json_after})")
+    published = {p: p.read_bytes() for p in (HTML_PATH, CAL_JSON)}
+    command = [sys.executable, str(ROOT / "build_anpaure_index_v1.py")]
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    rebuilt = {p: p.read_bytes() for p in published}
+    for path, content in rebuilt.items():
+        check_release(path, content, published[path])
+    if rebuilt != published:
+        # A different math library can serialize the last digits differently.
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    for path, content in rebuilt.items():
+        check(path.read_bytes() == content, f"{path.name} reproducible (sha256={sha256_file(path)})")
 
     print("\n=== 2. CORPUS & BENCHMARK INTEGRITY ===")
     bench = json.loads(BENCH_PATH.read_text(encoding="utf-8"))

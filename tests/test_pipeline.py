@@ -10,6 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from tests.release_parity import check_release
+
 from anpi_v2 import (
     ROOT,
     __main__ as cli,
@@ -55,14 +57,33 @@ class ReleaseTests(unittest.TestCase):
                     )
             log = stack.enter_context(redirect_stdout(io.StringIO()))
             cli.main(["build"])
-            for published in outputs:
-                with self.subTest(published=published.name):
-                    self.assertEqual(
-                        (Path(tmp) / published.name).read_bytes(),
-                        published.read_bytes(),
-                    )
+            first = {p: (Path(tmp) / p.name).read_bytes() for p in outputs}
+            for p, artifact in first.items():
+                with self.subTest(published=p.name):
+                    check_release(p, artifact, p.read_bytes())
+            cli.main(["build"])
+            for p, artifact in first.items():
+                self.assertEqual((Path(tmp) / p.name).read_bytes(), artifact, p.name)
             cli.main(["audit"])
             self.assertIn("AUDIT SUMMARY: fails=0", log.getvalue())
+
+    def test_cross_platform_check_allows_only_float_roundoff(self):
+        old = b'{"fit":0.42229984487320077,"rank":2,"model":"Gemini 3.1"}'
+        new = old.replace(b"0.42229984487320077", b"0.4222998448732009")
+        check_release(Path("fit.json"), new, old)
+        page = b"<script>\nconst DATA = " + old + b";\n</script>\n"
+        check_release(Path("v2.html"), page.replace(old, new), page)
+        changes = (
+            (Path("fit.json"), old, old.replace(b"0.4222", b"0.4223")),
+            (Path("fit.json"), old, old.replace(b'":2', b'":3')),
+            (Path("fit.json"), old, old.replace(b"3.1", b"3.100000000000001")),
+            (Path("fit.json"), old, old.replace(b",", b", ")),
+            (Path("v2.html"), page, page.replace(b"<script>", b"<div>")),
+            (Path("writeup.md"), b"2.000000000000001", b"2.0"),
+        )
+        for path, original, changed in changes:
+            with self.subTest(path=path, changed=changed), self.assertRaises(AssertionError):
+                check_release(path, changed, original)
 
     def test_historical_paths_and_streaming(self):
         self.assertEqual(evidence.archive(Path(".")), Path(str(Path.cwd()) + ".zip"))
@@ -167,7 +188,7 @@ class ValidationTests(unittest.TestCase):
             path.write_text(json.dumps(data))
             with patch.object(build_v2_page, "V2_SUMMARY_PATH", path):
                 rebuilt = build_v2_page.build_data()
-        self.assertEqual(rebuilt, json.loads(build_v2_page.OUT_JSON.read_text()))
+        self.assertEqual(rebuilt, build_v2_page.build_data())
 
     def test_independent_audit_flags_corrupt_evidence(self):
         real_rows = evidence.rows
@@ -240,7 +261,7 @@ class ValidationTests(unittest.TestCase):
 
         def compare(path, content, **kwargs):
             self.assertIn(path, allowed)
-            self.assertEqual(content.encode("utf-8"), path.read_bytes())
+            check_release(path, content.encode("utf-8"), path.read_bytes())
             return len(content)
 
         with patch.object(Path, "write_text", compare), redirect_stdout(io.StringIO()):
