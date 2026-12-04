@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from anpi_v2.calibration import anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, predict_ols_log, stress_suite
+from anpi_v2.calibration import ANTHROPIC_LOSS, ANTHROPIC_SOURCE, anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, predict_ols_log, stress_suite
 from anpi_v2 import evidence
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
@@ -171,6 +171,20 @@ def build_data() -> dict:
     dual_lo, dual_hi = min(ox_dual), max(ox_dual)
     cloze_lo, cloze_hi = min(ox_cloze), max(ox_cloze)
     v1_lo, v1_hi = min(ox_v1), max(ox_v1)
+
+    ant_x = np.array([x_dual(name) for name in ANTHROPIC_LOSS])
+    ant_y = np.array(list(ANTHROPIC_LOSS.values()))
+    ant_fit = fit_ols_log(ant_x, ant_y)
+    ant_lo, ant_hi = min(ant_x), max(ant_x)
+    ant_holdouts = []
+    for i, (name, measured) in enumerate(ANTHROPIC_LOSS.items()):
+        keep = np.arange(len(ant_x)) != i
+        fit = fit_ols_log(ant_x[keep], ant_y[keep])
+        prediction, _ = predict_ols_log(fit, ant_x[i])
+        ant_holdouts.append({
+            "name": name, "measured": measured, "predicted": round(prediction, 6),
+            "error_pct": round(100 * (prediction / measured - 1), 5),
+        })
 
     fit_oai_dual = fit_ols_log(ox_dual, oai_ys)
     fit_oai_cloze = fit_ols_log(ox_cloze, oai_ys)
@@ -387,6 +401,7 @@ def build_data() -> dict:
         xc = x_cloze(nm)
         xv = x_v1(nm)
         xdt = x_dual_t1(nm)
+        ant_est, _ = predict_ols_log(ant_fit, xd)
         oai_dual_est, oai_dual_ci = predict_ols_log(fit_oai_dual, xd)
         oai_cloze_est, oai_cloze_ci = predict_ols_log(fit_oai_cloze, xc)
         oai_v1_est, oai_v1_ci = predict_ols_log(fit_oai_v1, xv)
@@ -436,6 +451,9 @@ def build_data() -> dict:
             "x_dual_t1": round(xdt, 4),
             "x_cloze": round(xc, 4),
             "x_v1": round(xv, 4),
+            "ant_pub": ANTHROPIC_LOSS.get(nm),
+            "dual_ant_est": round(ant_est, 4),
+            "dual_ant_extrap": not (ant_lo <= xd <= ant_hi),
             "oai_pub": pub_oai,
             "oai_exact": is_oai_pub,
             "dual_oai": round(pub_oai if is_oai_pub else oai_dual_est, 4),
@@ -495,6 +513,10 @@ def build_data() -> dict:
             "n_at_499_500": sum(1 for m in models_out if m["n_ok"] >= 499),
             "n_at_500": sum(1 for m in models_out if m["n_ok"] == 500),
             "global_v1_v2": global_corr,
+            "anthropic": {
+                "source": ANTHROPIC_SOURCE, "fit": ant_fit, "holdouts": ant_holdouts,
+                "loo_mape": round(float(np.mean([abs(r["error_pct"]) for r in ant_holdouts])), 5),
+            },
             "oai_order": OAI_ASC,
             "oai_fits": {"dual": fit_oai_dual, "cloze": fit_oai_cloze, "v1": fit_oai_v1},
             "open12_fits": {"dual_t1": fit_open12_dual_t1, "cloze": fit_open12_cloze, "v1": fit_open12_v1},
@@ -516,6 +538,9 @@ def render_html(data: dict) -> str:
     h = m["honest"]
     nested = sorted([h["nested"]["elie14"]["lolo_mean"], h["nested"]["open12"]["lolo_mean"]])
     fills = {
+        "ANT_SOURCE": m["anthropic"]["source"],
+        "ANT_N": str(m["anthropic"]["fit"]["n"]),
+        "ANT_LOO": f"{m['anthropic']['loo_mape']:.2f}",
         "THEME_JS": (ROOT / "docs" / "theme.js").read_text(encoding="utf-8").rstrip(),
         "N_MODELS": str(m["n_models"]),
         "N_LABS": str(m["n_labs"]),

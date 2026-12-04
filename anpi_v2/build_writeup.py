@@ -205,7 +205,7 @@ def render_markdown() -> str:
 
 ## Summary
 
-OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. No other lab publishes it, and frontier APIs do not expose the token probabilities needed to measure it. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and its combined score is placed on OpenAI's published scale, where lower is better.
+OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. Anthropic has also published pretraining loss on its own codebase. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto each lab's published loss scale. Lower is better within each column.
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
@@ -244,11 +244,11 @@ Both tests use text from November 2026, chosen to postdate the training data of 
 
 We ask for direct answers and check reported reasoning tokens where available. The index rests on {t['cloze_docs_scored']:,} scored fill-in-the-blank responses ({t['cloze_blanks_scored']:,} blanks) and {t['ranking_items_scored']:,} scored rankings. {_word(n_special, cap=True)} models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
 
-### 2.3 One score, one scale
+### 2.3 One score, two loss scales
 
 For each model, let c = ln(1 − blank accuracy) and r = −Φ⁻¹(share ranked first), where Φ⁻¹ is the inverse normal distribution function. Each is standardized using the mean and standard deviation of a fixed set of 29 reference models (OpenAI's ten and 19 open-weight models), and the two are averaged into one score x. The reference set is frozen so that adding a model never moves another model's score.
 
-A straight line maps the score onto the scale: ln(estimate) = a + b·x, fitted by least squares to OpenAI's ten published values, with a = {str(round(t['oai_fit']['a'], 4)).replace('-', '−')} and b = {t['oai_fit']['b']:.4f}. Every model, including the ten anchors, is ranked on this fitted estimate.
+A straight line maps the score onto the scale: ln(estimate) = a + b·x, fitted by least squares to OpenAI's ten published values, with a = {str(round(t['oai_fit']['a'], 4)).replace('-', '−')} and b = {t['oai_fit']['b']:.4f}. Every model, including the ten anchors, is ranked on this fitted estimate. A second fit maps the same score onto [Anthropic's published loss]({m['anthropic']['source']}) using {m['anthropic']['fit']['n']} matched Claude releases. Holding each Claude out of calibration in turn gives {m['anthropic']['loo_mape']:.2f}% mean absolute percentage error. The two columns use different evaluation datasets and units. The intervals below apply to the OpenAI column.
 
 ### 2.4 Error bars
 

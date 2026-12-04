@@ -77,7 +77,7 @@
   .prose li { margin-bottom: 6px; }
   .prose a { border-bottom: 1px solid var(--line-strong); }
 
-  .lb-head, .lb-row { display: grid; grid-template-columns: 34px minmax(195px, 270px) 1fr; align-items: center; gap: 14px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  .lb-head, .lb-row { display: grid; grid-template-columns: 28px minmax(175px, 1fr) minmax(75px, 1.1fr) repeat(2, 86px); align-items: center; gap: 14px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
   .lb-head { padding: 8px 6px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line-strong); }
   .lb-row { transition: background 0.12s; cursor: pointer; }
   .lb-row:hover, .lb-row.open { background: var(--row-hover); }
@@ -99,6 +99,17 @@
   .ci-line { position: absolute; top: 6.25px; height: 1.5px; background: var(--whisker); z-index: 2; }
   .ci-cap { position: absolute; top: 3px; width: 1.5px; height: 8px; background: var(--whisker); z-index: 2; }
   .lb-val { font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 44px; }
+  .scale-cell { text-align: right; display: grid; justify-items: end; gap: 4px; }
+  .lb-head .scale-label { text-align: right; }
+  .loss-check { width: 100%; max-width: 640px; border-collapse: collapse; margin: 12px 0 26px; font-variant-numeric: tabular-nums; }
+  .loss-check th, .loss-check td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+  .loss-check thead { color: var(--ink-2); font-size: 12px; }
+  .loss-check tbody th { font-weight: 400; }
+  .loss-check th:first-child { text-align: left; }
+  .error-plot { width: 24%; }
+  .error-track { display: block; position: relative; height: 14px; border-inline: 1px solid var(--line); background: linear-gradient(90deg, transparent calc(50% - .5px), var(--line-strong) 0 calc(50% + .5px), transparent 0); }
+  .error-mark { display: block; position: absolute; top: 4px; height: 6px; background: var(--lab-anthropic); }
+  .loss-check td { font: 12px var(--mono); }
   .lb-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 12px; color: var(--ink-2); }
 
   .cap { font-size: 12.5px; color: var(--faint); max-width: 760px; margin: 0 0 22px; }
@@ -109,9 +120,12 @@
     .nav-links { display: none; }
     .stat-strip { grid-template-columns: repeat(2, 1fr); }
     .hero { padding: 24px 0 20px; }
-    .lb-head, .lb-row { grid-template-columns: 24px 1fr; gap: 6px 10px; }
+    .lb-head, .lb-row { grid-template-columns: 20px minmax(0,1fr) repeat(2, 64px); gap: 6px; }
     .lb-head > div:nth-child(3) { display: none; }
-    .lb-bar-cell { grid-column: 2; grid-row: 2; }
+    .lb-bar-cell, .loss-check .error-plot { display: none; }
+    .lb-model { gap: 4px; flex-wrap: wrap; }
+    .lb-name { white-space: normal; overflow-wrap: anywhere; }
+    .lb-head { letter-spacing: 0; }
     .lb-name { font-size: 15.5px; }
     .lb-detail { padding-left: 12px; }
   }
@@ -138,7 +152,7 @@
   <header class="hero">
     <h1>Anpaure Pretraining Index (ANPI v2)</h1>
     <p class="lead">
-      A black-box estimate of base-model log-perplexity. Each model takes two text-prediction tests with reasoning disabled where supported, and its result is placed on the base-model log-perplexity scale OpenAI has published. <b>Lower is better.</b>
+      Two text-prediction tests estimate each model&rsquo;s pretraining loss on the scales published by OpenAI and Anthropic. <b>Lower is better.</b>
     </p>
     <div class="hero-links">
       <a href="#accuracy">How accurate is this? &rarr;</a>
@@ -150,23 +164,26 @@
 
   <div class="stat-strip">
     <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs, reasoning disabled where supported</div></div>
-    <div class="stat"><div class="k">OpenAI models</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval, anchored on 10 published values</div></div>
-    <div class="stat"><div class="k">Other labs</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">95% interval, wider because nothing is published</div></div>
+    <div class="stat"><div class="k">OpenAI models</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval on the OpenAI scale</div></div>
+    <div class="stat"><div class="k">Other labs</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">Cross-lab interval on the OpenAI scale</div></div>
     <div class="stat"><div class="k">Held-out test</div><div class="v">%%BLIND_ALL%%%</div><div class="s">mean absolute percentage error on %%BLIND_N%% held-out open models</div></div>
   </div>
 
   <!-- SECTION 1: Leaderboard -->
   <section id="leaderboard">
     <h2 class="sec-title">Leaderboard</h2>
-    <p class="sec-sub">Estimated base-model log-perplexity on OpenAI&rsquo;s scale. A longer bar is a stronger model; the whisker is the 95% interval. Across labs, models whose intervals overlap are not reliably ordered. Click a row for its interval and test scores.</p>
+    <p class="sec-sub">Both columns estimate pretraining loss from the same ANPI score. Compare models within a column. The labs use different codebases and units. The bar and 95% interval use the OpenAI scale.</p>
     <div class="lb-head">
       <div>#</div>
       <div>Model</div>
-      <div>Estimate (lower is better)</div>
+      <div>OpenAI interval</div>
+      <div class="scale-label">OpenAI ↓</div>
+      <div class="scale-label">Anthropic ↓</div>
     </div>
     <div id="lbBody"></div>
     <div class="lb-legend">
-      <span><span class="micro pub">PUB</span> &nbsp;OpenAI&rsquo;s published value for that model</span>
+      <span><span class="micro pub">PUB</span> &nbsp;the lab&rsquo;s published loss</span>
+      <span><span class="micro">EXTRAP</span> &nbsp;outside that column&rsquo;s calibration range</span>
       <span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>
     </div>
   </section>
@@ -180,7 +197,14 @@
     <div class="chart"><svg id="anchorChart" viewBox="0 0 760 300"></svg></div>
     <p class="cap">Filled dot: published by OpenAI. Open diamond with whisker: our estimate and its 95% interval.</p>
     <div class="prose">
-      <p><b>Other labs.</b> No other lab publishes base-model perplexity, so their intervals are wider. The extra width comes from open-weight models whose perplexity we can measure directly: holding out one lab at a time, the estimate misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
+      <p><b>Anthropic models.</b> Across %%ANT_N%% Claude releases, ANPI misses <a href="%%ANT_SOURCE%%">Anthropic&rsquo;s published loss</a> by <b>%%ANT_LOO%%%</b> on average. Each prediction below uses a fit trained on the other releases. The leaderboard uses all %%ANT_N%%. Positive error means ANPI predicted higher loss.</p>
+    </div>
+    <table class="loss-check" aria-label="Held-out estimates on the Anthropic scale">
+      <thead><tr><th scope="col">Claude release</th><th scope="col">Published</th><th scope="col">Held-out estimate</th><th scope="col">Error</th><th class="error-plot" scope="col">Error around zero</th></tr></thead>
+      <tbody id="antChecks"></tbody>
+    </table>
+    <div class="prose">
+      <p><b>Open-weight models.</b> The cross-lab interval on the OpenAI scale uses open-weight models whose perplexity we can measure directly. When we hold out one lab at a time, the estimate misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
     </div>
     <div class="chart"><svg id="openChart" viewBox="0 0 760 420"></svg></div>
     <p class="cap">Every non-OpenAI model whose perplexity we measured directly, in bits per byte on our own 1,000-document corpus (a different scale from the leaderboard). Filled dot: measured. Open diamond with whisker: the prediction made while the model was unseen, and its 95% interval. Calibration models are predicted with their whole lab held out.</p>
@@ -200,8 +224,8 @@
         <li><b>Two direct-answer tests.</b> Fill in ten blanks in each of 500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions. Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check reasoning telemetry where available.</li>
         <li><b>Scored blanks.</b> In code, exclude a blank if its answer appears elsewhere in the masked text as a whole word, ignoring case. Pool correct answers over retained blanks within each domain and average the five domain accuracies. Code contributes 20% using 694 blanks.</li>
         <li><b>One score.</b> Each test is put on a common scale using a fixed set of 29 reference models, and the two are averaged.</li>
-        <li><b>One scale.</b> A straight-line fit maps that score onto the log of the base-model loss OpenAI published for ten of its models.</li>
-        <li><b>Error bars.</b> OpenAI models get the fit&rsquo;s 95% prediction interval. Other labs get that plus the cross-lab error measured on %%SIGMA_N%% lab-held-out checks of open-weight models.</li>
+        <li><b>Two loss scales.</b> We fit the log of each lab&rsquo;s published loss to the same score, using ten OpenAI models for one fit and %%ANT_N%% Claude models for the other.</li>
+        <li><b>OpenAI-scale error bars.</b> OpenAI models get the fit&rsquo;s 95% prediction interval. Other labs get that plus the cross-lab error measured on %%SIGMA_N%% lab-held-out checks of open-weight models.</li>
       </ol>
       <p><b>What the estimate can miss.</b></p>
       <ul>
@@ -249,16 +273,20 @@ const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">$
 const V_WEAK = 1.08, V_STRONG = 0.70;
 const pos = (v) => Math.max(0, Math.min(100, (V_WEAK - v) / (V_WEAK - V_STRONG) * 100));
 
+function scaleCell(estimate, published, extrapolated, digits) {
+  return `<div class="scale-cell"><span class="lb-val">${estimate.toFixed(digits)}</span>
+    ${published == null ? "" : `<span class="micro pub">PUB ${published.toFixed(digits)}</span>`}
+    ${extrapolated ? '<span class="micro">EXTRAP</span>' : ""}</div>`;
+}
+
 function renderLeaderboard() {
   const body = document.getElementById("lbBody");
   body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
     const col = labColor(m.lab);
-    const tags = (m.oai_exact ? `<span class="micro pub" title="OpenAI's published base-model value">PUB ${m.oai_pub.toFixed(3)}</span>` : "")
-      + (m.dual_oai_extrap ? `<span class="micro" title="Score outside the range of the ten OpenAI calibration models">EXTRAP</span>` : "")
-      + (m.floor ? `<span class="micro floor" title="Reasoning had to be forced off; may understate the base model">FLOOR</span>` : "");
+    const tags = m.floor ? '<span class="micro floor">FLOOR</span>' : "";
     const l = pos(m.interval[1]), r = pos(m.interval[0]);
     const notes = [
-      m.oai_exact ? `OpenAI published ${m.oai_pub.toFixed(3)} for this model; the leaderboard ranks every model on its estimate.` : "",
+
       m.floor ? "Reasoning had to be forced off on this always-reasoning model, and it scores below the sibling it most likely shares a base with. Read the estimate as a floor." : "",
       m.asl3_blocked ? `${m.n_total - m.n_ok} biology papers were blocked by the provider's content filter and are excluded.` : "",
     ].filter(Boolean).map(t => `<span class="note">${t}</span>`).join("");
@@ -271,11 +299,12 @@ function renderLeaderboard() {
           <div class="ci-line" style="left:${l.toFixed(2)}%;width:${(r - l).toFixed(2)}%"></div>
           <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>
         </div>
-        <div class="lb-val">${m.dual_oai_est.toFixed(3)}</div>
       </div>
+      ${scaleCell(m.dual_oai_est, m.oai_pub, m.dual_oai_extrap, 3)}
+      ${scaleCell(m.dual_ant_est, m.ant_pub, m.dual_ant_extrap, 4)}
     </div>
     <div class="lb-detail" data-detail="${m.rank}">
-      <span><span class="k">95% interval</span><b>${m.interval[0].toFixed(3)}&ndash;${m.interval[1].toFixed(3)}</b></span>
+      <span><span class="k">OpenAI 95% interval</span><b>${m.interval[0].toFixed(3)}&ndash;${m.interval[1].toFixed(3)}</b></span>
       <span><span class="k">Lab</span><b>${m.lab}</b></span>
       <span><span class="k">Fill in the blank</span><b>${m.acc_ci.toFixed(1)}%</b></span>
       <span><span class="k">Pick the continuation</span><b>${m.v1_top1.toFixed(1)}%</b></span>
@@ -349,6 +378,13 @@ function renderAnchors() {
   svg.innerHTML = p.join("");
 }
 
+const holdouts = DATA.meta.anthropic.holdouts;
+const maxError = Math.ceil(Math.max(...holdouts.map(r => Math.abs(r.error_pct))));
+document.getElementById("antChecks").innerHTML = holdouts.map(r =>
+  `<tr><th scope="row">${r.name.replace(/^Claude /, "")}</th><td>${r.measured.toFixed(4)}</td>
+   <td>${r.predicted.toFixed(4)}</td><td>${r.error_pct >= 0 ? "+" : "−"}${Math.abs(r.error_pct).toFixed(2)}%</td>
+   <td class="error-plot"><span class="error-track" aria-hidden="true"><span class="error-mark" style="left:${50 + 50 * Math.min(0, r.error_pct) / maxError}%;width:${50 * Math.abs(r.error_pct) / maxError}%"></span></span></td></tr>`
+).join("");
 renderLeaderboard();
 renderOpen();
 renderAnchors();

@@ -207,6 +207,37 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(carbon["dual_oai_extrap"])
         self.assertGreater(carbon["dual_oai_est"], min(m["oai_pub"] for m in anchors))
 
+    def test_anthropic_predictions_and_held_out_releases(self):
+        import math
+        from statistics import linear_regression
+
+        data = json.loads(build_v2_page.OUT_JSON.read_text())
+        ant = data["meta"]["anthropic"]
+        models = {m["name"]: m for m in data["models"]}
+        published = {name: m["ant_pub"] for name, m in models.items() if m["ant_pub"] is not None}
+        self.assertEqual(published, build_v2_page.ANTHROPIC_LOSS)
+        self.assertEqual(len(ant["holdouts"]), len(published))
+        self.assertEqual({r["name"] for r in ant["holdouts"]}, set(published))
+
+        def fit(names):
+            return linear_regression([models[n]["x_dual"] for n in names],
+                                     [math.log(published[n]) for n in names])
+
+        slope, intercept = fit(published)
+        lo, hi = min(models[n]["x_dual"] for n in published), max(models[n]["x_dual"] for n in published)
+        for m in models.values():
+            # The archived axis is rounded to four decimal places.
+            self.assertAlmostEqual(m["dual_ant_est"], math.exp(intercept + slope * m["x_dual"]), delta=0.00006)
+            self.assertEqual(m["dual_ant_extrap"], not lo <= m["x_dual"] <= hi)
+        for r in ant["holdouts"]:
+            name = r["name"]
+            slope, intercept = fit([n for n in published if n != name])
+            pred = math.exp(intercept + slope * models[name]["x_dual"])
+            self.assertEqual(r["measured"], published[name])
+            self.assertAlmostEqual(r["predicted"], pred, delta=0.00001)
+            self.assertAlmostEqual(r["error_pct"], 100 * (pred / published[name] - 1), delta=0.005)
+        self.assertAlmostEqual(ant["loo_mape"], 1.37, places=2)
+
     def test_reference_pools_blanks_before_averaging_domains(self):
         docs = [("code", 1, 1), ("code", 0, 3), ("news", 2, 2)]
         self.assertEqual(audit_v2.reference_accuracy(docs, {"code", "news"}), 62.5)

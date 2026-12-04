@@ -37,6 +37,22 @@ OAI_ASC = [
     "GPT-6.2 Astra",
 ]
 
+# Released models in Anthropic Figure 1 with existing ANPI measurements.
+ANTHROPIC_SOURCE = "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier"
+ANTHROPIC_LOSS = {
+    "Claude Sonnet 4.5": 0.2697,
+    "Claude Opus 4.1": 0.2693,
+    "Claude Opus 4.5": 0.2639,
+    "Claude Opus 4.6": 0.2639,
+    "Claude Opus 4.7": 0.2590,
+    "Claude Opus 4.8": 0.2579,
+    "Claude Opus 5": 0.2551,
+    "Claude Fable 5": 0.2502,
+    "Claude Fable 5.1": 0.2481,
+    "Claude Opus 5.5": 0.2429,
+    "Claude Fable 5.2": 0.2367,
+}
+
 # Candidate mixes as weights on (Cloze, v1 AUC, v1 Top-1) z-scores. The live metric is Dual-T1;
 # the others exist only so the cross-lab error can be re-measured with the mix chosen inside each fold.
 MIXES = {
