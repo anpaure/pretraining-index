@@ -538,6 +538,9 @@ def render_html(data: dict) -> str:
     h = m["honest"]
     nested = sorted([h["nested"]["elie14"]["lolo_mean"], h["nested"]["open12"]["lolo_mean"]])
     fills = {
+        "OAI_N": str(m["oai_fits"]["dual"]["n"]),
+        "ANT_COV": str(sum(r["interval"][0] <= r["measured"] <= r["interval"][1]
+                           for r in m["anthropic"]["holdouts"])),
         "ANT_SOURCE": m["anthropic"]["source"],
         "ANT_N": str(m["anthropic"]["fit"]["n"]),
         "ANT_LOO": f"{m['anthropic']['loo_mape']:.2f}",
@@ -546,8 +549,8 @@ def render_html(data: dict) -> str:
         "N_LABS": str(m["n_labs"]),
         "W_OAI": f"{h['interval_pct']['within_openai']:.1f}",
         "W_X": f"{h['interval_pct']['cross_lab']:.1f}",
-        "LOO": f"{m['stress']['dual']['loo_mean']:.1f}",
-        "OAI_COV": "all ten" if h["oai_loo_covered"] == 10 else f"{h['oai_loo_covered']} of the ten",
+        "LOO": f"{m['stress']['dual']['loo_mean']:.2f}",
+        "OAI_COV": str(h["oai_loo_covered"]),
         "NESTED_LO": f"{nested[0]:.1f}",
         "NESTED_HI": f"{nested[1]:.1f}",
         "BLIND_ALL": f"{h['blind']['mean_abs_all']:.2f}",

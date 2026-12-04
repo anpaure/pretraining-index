@@ -184,15 +184,15 @@
   <section id="accuracy">
     <h2 class="sec-title">How accurate is this?</h2>
     <div class="prose">
-      <p><b>OpenAI models.</b> The estimate is checked against the ten base-model values OpenAI has published. Holding each one out in turn, it lands within %%LOO%%% of the published value on average, and %%OAI_COV%% fall inside their interval.</p>
+      <p><b>OpenAI models.</b> We matched %%OAI_N%% models to <a href="https://openai.com/index/perplexity-and-intelligence/">OpenAI&rsquo;s published losses</a>. Holding out one model at a time gave a mean absolute percentage error of %%LOO%%%. The 95% prediction intervals covered %%OAI_COV%% of %%OAI_N%% published losses.</p>
     </div>
     <div class="chart"><svg id="anchorChart" role="img" aria-label="OpenAI published loss and fitted ANPI estimates with 95% prediction intervals" viewBox="0 0 760 300"></svg></div>
-    <p class="cap">Filled dot: published by OpenAI. Open diamond with whisker: our estimate and its 95% interval.</p>
+    <p class="cap">Each dot shows OpenAI&rsquo;s published loss. Each diamond shows the estimate fitted on all %%OAI_N%% models, with a whisker for its 95% prediction interval.</p>
     <div class="prose">
-      <p><b>Anthropic models.</b> Across %%ANT_N%% Claude releases, ANPI misses <a href="%%ANT_SOURCE%%">Anthropic&rsquo;s published loss</a> by <b>%%ANT_LOO%%%</b> on average. Each prediction below uses a fit trained on the other releases. The leaderboard uses all %%ANT_N%%.</p>
+      <p><b>Anthropic models.</b> We matched %%ANT_N%% models to <a href="%%ANT_SOURCE%%">Anthropic&rsquo;s published losses</a>. Holding out one model at a time gave a mean absolute percentage error of %%ANT_LOO%%%. The 95% prediction intervals covered %%ANT_COV%% of %%ANT_N%% published losses.</p>
     </div>
     <div class="chart"><svg id="anthropicChart" role="img" aria-label="Anthropic published loss and held-out ANPI predictions with 95% prediction intervals" viewBox="0 0 760 300"></svg></div>
-    <p class="cap">Each filled dot shows Anthropic&rsquo;s published loss. Each open diamond and whisker show the held-out prediction and its 95% prediction interval.</p>
+    <p class="cap">Each dot shows Anthropic&rsquo;s published loss. Each diamond shows the held-out estimate, with a whisker for its 95% prediction interval.</p>
     <div class="prose">
       <p><b>Open-weight calibration models.</b> The cross-lab interval on the OpenAI scale uses open-weight models whose perplexity we can measure directly. When we hold out one lab at a time, the estimate misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
     </div>
