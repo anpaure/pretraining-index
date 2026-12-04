@@ -201,7 +201,7 @@ def fit_shared_slope_wls(
         "var_b": var_b,
         "se_b": math.sqrt(var_b),
         "n_scales": len(scales),
-        "slope_q": float(q_stat),
+        "slope_q": round(float(q_stat), 6),
         "slope_q_df": max(1, len(scales) - 1),
         "se_b_by_scale": se_by_lab,
         "labs": per_lab,
@@ -212,8 +212,8 @@ def fit_shared_slope_wls(
         se_bo, se_ba = se_by_lab["openai"], se_by_lab["anthropic"]
         out.update(
             {
-                "slope_ratio": fa["b"] / fo["b"],
-                "slope_welch_t": (fa["b"] - fo["b"]) / math.sqrt(se_bo**2 + se_ba**2),
+                "slope_ratio": round(fa["b"] / fo["b"], 6),
+                "slope_welch_t": round((fa["b"] - fo["b"]) / math.sqrt(se_bo**2 + se_ba**2), 6),
                 "se_b_oai": se_bo,
                 "se_b_ant": se_ba,
                 "oai": per_lab["openai"],
