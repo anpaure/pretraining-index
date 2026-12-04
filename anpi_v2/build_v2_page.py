@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from anpi_v2.calibration import ANTHROPIC_LOSS, ANTHROPIC_SOURCE, anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, predict_ols_log, stress_suite
+from anpi_v2.calibration import ANTHROPIC_LOSS, ANTHROPIC_SOURCE, PUBLISHED_SCALES, anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, fit_shared_slope_wls, predict_ols_log, predict_shared_log, stress_suite
 from anpi_v2 import evidence
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
@@ -172,29 +172,53 @@ def build_data() -> dict:
     cloze_lo, cloze_hi = min(ox_cloze), max(ox_cloze)
     v1_lo, v1_hi = min(ox_v1), max(ox_v1)
 
-    ant_x = np.array([x_dual(name) for name in ANTHROPIC_LOSS])
-    ant_y = np.array(list(ANTHROPIC_LOSS.values()))
-    ant_fit = fit_ols_log(ant_x, ant_y)
-    ant_lo, ant_hi = min(ant_x), max(ant_x)
-    ant_holdouts = []
-    for i, (name, measured) in enumerate(ANTHROPIC_LOSS.items()):
-        keep = np.arange(len(ant_x)) != i
-        fit = fit_ols_log(ant_x[keep], ant_y[keep])
-        prediction, interval = predict_ols_log(fit, ant_x[i])
-        ant_holdouts.append({
-            "name": name, "measured": measured, "predicted": round(prediction, 6), "interval": interval,
-            "error_pct": round(100 * (prediction / measured - 1), 5),
-        })
+    # Resolve all published frontier scales from PUBLISHED_SCALES (OpenAI, Anthropic, and any future labs).
+    scale_losses: dict[str, dict[str, float]] = {}
+    scale_inputs: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    scale_bounds: dict[str, tuple[float, float]] = {}
+    for spec in PUBLISHED_SCALES:
+        key = spec["key"]
+        losses = {n: float(v1[n]["oai_bpb"]) for n in spec["order"]} if spec["losses"] is None else dict(spec["losses"])
+        xs = np.array([x_dual(n) for n in spec["order"]], dtype=float)
+        ys = np.array([losses[n] for n in spec["order"]], dtype=float)
+        scale_losses[key] = losses
+        scale_inputs[key] = (xs, ys)
+        scale_bounds[key] = (float(min(xs)), float(max(xs)))
 
-    fit_oai_dual = fit_ols_log(ox_dual, oai_ys)
+    shared_fit = fit_shared_slope_wls(scale_inputs)
+    fit_oai_dual = shared_fit["ols"]["openai"]
     fit_oai_cloze = fit_ols_log(ox_cloze, oai_ys)
     fit_oai_v1 = fit_ols_log(ox_v1, oai_ys)
 
-    stress = {
-        "dual": stress_suite(ox_dual, oai_ys),
-        "cloze": stress_suite(ox_cloze, oai_ys),
-        "v1": stress_suite(ox_v1, oai_ys),
-    }
+    scale_holdouts: dict[str, list[dict]] = {}
+    scale_stress: dict[str, dict] = {}
+    for spec in PUBLISHED_SCALES:
+        key = spec["key"]
+        xs, ys = scale_inputs[key]
+        holdouts = []
+        for i, name in enumerate(spec["order"]):
+            keep = np.arange(len(xs)) != i
+            sub_inputs = dict(scale_inputs)
+            sub_inputs[key] = (xs[keep], ys[keep])
+            fit = fit_shared_slope_wls(sub_inputs)["labs"][key]
+            prediction, interval = predict_shared_log(fit, float(xs[i]))
+            measured = float(ys[i])
+            holdouts.append({
+                "name": name, "measured": measured, "predicted": round(prediction, 6), "interval": interval,
+                "error_pct": round(100 * (prediction / measured - 1), 5),
+            })
+        scale_holdouts[key] = holdouts
+        scale_stress[key] = {
+            "dual": stress_suite(xs, ys),
+            "cloze": stress_suite(np.array([x_cloze(n) for n in spec["order"]], dtype=float), ys),
+            "v1": stress_suite(np.array([x_v1(n) for n in spec["order"]], dtype=float), ys),
+        }
+
+    oai_holdouts = scale_holdouts["openai"]
+    ant_holdouts = scale_holdouts["anthropic"]
+    ant_fit_ols = shared_fit["ols"]["anthropic"]
+    ant_stress = scale_stress["anthropic"]
+    stress = scale_stress["openai"]
 
     # Open-12 exact 1,000-doc white-box BPB validation (excl. gpt-oss prose collapse)
     open12_names = [
@@ -385,12 +409,10 @@ def build_data() -> dict:
         },
     }
 
-    covered = 0
-    for i in range(len(OAI_ASC)):
-        keep = np.arange(len(OAI_ASC)) != i
-        _, pi_i = predict_ols_log(fit_ols_log(ox_dual[keep], oai_ys[keep]), float(ox_dual[i]))
-        covered += int(pi_i[0] <= oai_ys[i] <= pi_i[1])
-    honest["oai_loo_covered"] = covered
+    honest["oai_loo_covered"] = sum(
+        r["interval"][0] <= r["measured"] <= r["interval"][1] for r in oai_holdouts
+    )
+    honest["oai_loo_mape_shared"] = round(float(np.mean([abs(r["error_pct"]) for r in oai_holdouts])), 5)
 
     # Assemble all models
     models_out = []
@@ -401,8 +423,24 @@ def build_data() -> dict:
         xc = x_cloze(nm)
         xv = x_v1(nm)
         xdt = x_dual_t1(nm)
-        ant_est, _ = predict_ols_log(ant_fit, xd)
-        oai_dual_est, oai_dual_ci = predict_ols_log(fit_oai_dual, xd)
+        per_scale = {}
+        for spec in PUBLISHED_SCALES:
+            key = spec["key"]
+            same = m1["lab"] == spec["lab"]
+            est, iv = predict_shared_log(shared_fit["labs"][key], xd, None if same else sigma_x)
+            lo_s, hi_s = scale_bounds[key]
+            per_scale[key] = {
+                "est": round(est, spec["digits"] + 1 if spec["digits"] < 4 else 4),
+                "pub": scale_losses[key].get(nm),
+                "extrap": not (lo_s <= xd <= hi_s),
+                "interval": iv,
+                "interval_kind": f"within-{key}" if same else "cross-lab",
+            }
+        oai_dual_est, oai_interval = per_scale["openai"]["est"], per_scale["openai"]["interval"]
+        ant_est, ant_interval = per_scale["anthropic"]["est"], per_scale["anthropic"]["interval"]
+        same_oai = m1["lab"] == "OpenAI"
+        same_ant = m1["lab"] == "Anthropic"
+        _, oai_dual_ci = predict_ols_log(fit_oai_dual, xd)
         oai_cloze_est, oai_cloze_ci = predict_ols_log(fit_oai_cloze, xc)
         oai_v1_est, oai_v1_ci = predict_ols_log(fit_oai_v1, xv)
         is_oai_pub = nm in OAI_ASC
@@ -417,17 +455,6 @@ def build_data() -> dict:
 
         # Flag Anthropic ASL-3 bioRxiv content_filter drops (<499)
         asl3_blocked = (nm in ("Claude Fable 5.1", "Claude Fable 5", "Claude Opus 5.5")) and r["n_ok"] < 499
-
-        # 95% interval on the OpenAI scale. OpenAI models: the fit's own prediction interval.
-        # Other labs: fit-line uncertainty plus the cross-lab scatter measured on open-weight models.
-        f_o = fit_oai_dual
-        fit_var = f_o["s2"] * (1.0 / f_o["n"] + ((xd - f_o["xbar"]) ** 2) / f_o["sxx"])
-        same_lab = m1["lab"] == "OpenAI"
-        if same_lab:
-            half = f_o["tcrit"] * math.sqrt(f_o["s2"] + fit_var)
-        else:
-            half = math.sqrt((f_o["tcrit"] ** 2) * fit_var + (1.96 * f_o["b"] * sigma_x) ** 2)
-        ly_hat = f_o["a"] + f_o["b"] * xd
 
         models_out.append({
             "name": nm,
@@ -451,17 +478,20 @@ def build_data() -> dict:
             "x_dual_t1": round(xdt, 4),
             "x_cloze": round(xc, 4),
             "x_v1": round(xv, 4),
+            "scales": per_scale,
             "ant_pub": ANTHROPIC_LOSS.get(nm),
             "dual_ant_est": round(ant_est, 4),
-            "dual_ant_extrap": not (ant_lo <= xd <= ant_hi),
+            "dual_ant_extrap": per_scale["anthropic"]["extrap"],
+            "ant_interval": ant_interval,
+            "ant_interval_kind": "within-anthropic" if same_ant else "cross-lab",
             "oai_pub": pub_oai,
             "oai_exact": is_oai_pub,
             "dual_oai": round(pub_oai if is_oai_pub else oai_dual_est, 4),
             "dual_oai_est": round(oai_dual_est, 4),
             "dual_oai_ci": oai_dual_ci,
             "dual_oai_extrap": not (dual_lo <= xd <= dual_hi),
-            "interval": [round(math.exp(ly_hat - half), 4), round(math.exp(ly_hat + half), 4)],
-            "interval_kind": "within-openai" if same_lab else "cross-lab",
+            "interval": oai_interval,
+            "interval_kind": "within-openai" if same_oai else "cross-lab",
             "floor": nm in FLOOR_MODELS,
             "cloze_oai": round(pub_oai if is_oai_pub else oai_cloze_est, 4),
             "cloze_oai_est": round(oai_cloze_est, 4),
@@ -483,10 +513,38 @@ def build_data() -> dict:
     models_out.sort(key=lambda m: m["dual_oai_est"])
     for i, mo in enumerate(models_out, 1):
         mo["rank"] = i
-    half_pct = lambda mo: (mo["interval"][1] / mo["interval"][0]) ** 0.5 * 100.0 - 100.0
+    half_pct = lambda iv: (iv[1] / iv[0]) ** 0.5 * 100.0 - 100.0
+    scales_meta = []
+    for spec in PUBLISHED_SCALES:
+        key = spec["key"]
+        h_rows = scale_holdouts[key]
+        w_within = round(float(np.median([half_pct(mo["scales"][key]["interval"]) for mo in models_out if mo["scales"][key]["interval_kind"] == f"within-{key}"])), 1)
+        w_cross = round(float(np.median([half_pct(mo["scales"][key]["interval"]) for mo in models_out if mo["scales"][key]["interval_kind"] == "cross-lab"])), 1)
+        scales_meta.append({
+            "key": key,
+            "lab": spec["lab"],
+            "label": spec["label"],
+            "source": spec["source"],
+            "digits": spec["digits"],
+            "bar_weak": spec["bar_weak"],
+            "bar_strong": spec["bar_strong"],
+            "chart_step": spec["chart_step"],
+            "chart_tick": spec["chart_tick"],
+            "fit": shared_fit["labs"][key],
+            "fit_ols": shared_fit["ols"][key],
+            "holdouts": h_rows,
+            "stress": scale_stress[key],
+            "loo_mape": round(float(np.mean([abs(r["error_pct"]) for r in h_rows])), 5),
+            "loo_mape_ols": scale_stress[key]["dual"]["loo_mean"],
+            "loo_covered": sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in h_rows),
+            "interval_within_pct": w_within,
+            "interval_cross_pct": w_cross,
+        })
     honest["interval_pct"] = {
-        "within_openai": round(float(np.median([half_pct(mo) for mo in models_out if mo["interval_kind"] == "within-openai"])), 1),
-        "cross_lab": round(float(np.median([half_pct(mo) for mo in models_out if mo["interval_kind"] == "cross-lab"])), 1),
+        "within_openai": scales_meta[0]["interval_within_pct"],
+        "cross_lab": scales_meta[0]["interval_cross_pct"],
+        "within_anthropic": scales_meta[1]["interval_within_pct"],
+        "cross_lab_anthropic": scales_meta[1]["interval_cross_pct"],
     }
 
     # Global v1 vs v2 correlation
@@ -513,9 +571,14 @@ def build_data() -> dict:
             "n_at_499_500": sum(1 for m in models_out if m["n_ok"] >= 499),
             "n_at_500": sum(1 for m in models_out if m["n_ok"] == 500),
             "global_v1_v2": global_corr,
+            "scales": scales_meta,
+            "shared_frontier_fit": shared_fit,
+            "oai_holdouts": oai_holdouts,
             "anthropic": {
-                "source": ANTHROPIC_SOURCE, "fit": ant_fit, "holdouts": ant_holdouts,
+                "source": ANTHROPIC_SOURCE, "fit": shared_fit["ant"], "fit_ols": ant_fit_ols,
+                "holdouts": ant_holdouts, "stress": ant_stress,
                 "loo_mape": round(float(np.mean([abs(r["error_pct"]) for r in ant_holdouts])), 5),
+                "loo_mape_ols": ant_stress["dual"]["loo_mean"],
             },
             "oai_order": OAI_ASC,
             "oai_fits": {"dual": fit_oai_dual, "cloze": fit_oai_cloze, "v1": fit_oai_v1},
@@ -547,9 +610,10 @@ def render_html(data: dict) -> str:
         "THEME_JS": (ROOT / "docs" / "theme.js").read_text(encoding="utf-8").rstrip(),
         "N_MODELS": str(m["n_models"]),
         "N_LABS": str(m["n_labs"]),
+        "N_SCALES": str(len(m["scales"])),
         "W_OAI": f"{h['interval_pct']['within_openai']:.1f}",
         "W_X": f"{h['interval_pct']['cross_lab']:.1f}",
-        "LOO": f"{m['stress']['dual']['loo_mean']:.2f}",
+        "LOO": f"{h['oai_loo_mape_shared']:.2f}",
         "OAI_COV": str(h["oai_loo_covered"]),
         "NESTED_LO": f"{nested[0]:.1f}",
         "NESTED_HI": f"{nested[1]:.1f}",

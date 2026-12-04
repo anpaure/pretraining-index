@@ -208,8 +208,8 @@ class ValidationTests(unittest.TestCase):
         self.assertGreater(carbon["dual_oai_est"], min(m["oai_pub"] for m in anchors))
 
     def test_anthropic_predictions_and_held_out_releases(self):
-        import math
-        from statistics import linear_regression
+        import numpy as np
+        from anpi_v2.calibration import OAI_ASC, fit_shared_slope_wls, predict_shared_log
 
         data = json.loads(build_v2_page.OUT_JSON.read_text())
         ant = data["meta"]["anthropic"]
@@ -218,35 +218,41 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(published, build_v2_page.ANTHROPIC_LOSS)
         self.assertEqual(len(ant["holdouts"]), len(published))
         self.assertEqual({r["name"] for r in ant["holdouts"]}, set(published))
+        self.assertEqual(len(data["meta"]["oai_holdouts"]), len(OAI_ASC))
 
-        def fit(names):
-            return linear_regression([models[n]["x_dual"] for n in names],
-                                     [math.log(published[n]) for n in names])
-
-        slope, intercept = fit(published)
-        lo, hi = min(models[n]["x_dual"] for n in published), max(models[n]["x_dual"] for n in published)
+        ox = np.array([models[n]["x_dual"] for n in OAI_ASC], float)
+        oy = np.array([models[n]["oai_pub"] for n in OAI_ASC], float)
+        ant_names = list(build_v2_page.ANTHROPIC_LOSS)
+        ax = np.array([models[n]["x_dual"] for n in ant_names], float)
+        ay = np.array([published[n] for n in ant_names], float)
+        sh = fit_shared_slope_wls({"openai": (ox, oy), "anthropic": (ax, ay)})
+        lo, hi = min(ax), max(ax)
+        self.assertEqual([s["key"] for s in data["meta"]["scales"]], ["openai", "anthropic"])
         for m in models.values():
+            pred, _ = predict_shared_log(sh["ant"], m["x_dual"])
             # The archived axis is rounded to four decimal places.
-            self.assertAlmostEqual(m["dual_ant_est"], math.exp(intercept + slope * m["x_dual"]), delta=0.00006)
+            self.assertAlmostEqual(m["dual_ant_est"], pred, delta=0.00006)
             self.assertEqual(m["dual_ant_extrap"], not lo <= m["x_dual"] <= hi)
-        for r in ant["holdouts"]:
+            self.assertLess(m["ant_interval"][0], m["dual_ant_est"])
+            self.assertLess(m["dual_ant_est"], m["ant_interval"][1])
+            self.assertEqual(m["scales"]["anthropic"]["interval"], m["ant_interval"])
+        for i, r in enumerate(ant["holdouts"]):
             name = r["name"]
-            slope, intercept = fit([n for n in published if n != name])
-            pred = math.exp(intercept + slope * models[name]["x_dual"])
-            train = [n for n in published if n != name]
-            xs = [models[n]["x_dual"] for n in train]
-            center = sum(xs) / len(xs)
-            sxx = sum((x - center) ** 2 for x in xs)
-            residuals = [math.log(published[n]) - intercept - slope * x for n, x in zip(train, xs)]
-            variance = sum(e ** 2 for e in residuals) / (len(train) - 2)
-            leverage = 1 / len(train) + (models[name]["x_dual"] - center) ** 2 / sxx
-            half = 2.306 * math.sqrt(variance * (1 + leverage))  # 95%, eight residual df
-            for actual, expected in zip(r["interval"], (pred * math.exp(-half), pred * math.exp(half)), strict=True):
-                self.assertAlmostEqual(actual, expected, delta=0.00006)
+            keep = np.arange(len(ant_names)) != i
+            fit = fit_shared_slope_wls({"openai": (ox, oy), "anthropic": (ax[keep], ay[keep])})["ant"]
+            pred, interval = predict_shared_log(fit, float(ax[i]))
+            for actual, expected in zip(r["interval"], interval, strict=True):
+                self.assertAlmostEqual(actual, expected, delta=0.00015)
             self.assertEqual(r["measured"], published[name])
-            self.assertAlmostEqual(r["predicted"], pred, delta=0.00001)
-            self.assertAlmostEqual(r["error_pct"], 100 * (pred / published[name] - 1), delta=0.005)
-        self.assertAlmostEqual(ant["loo_mape"], 1.37, places=2)
+            self.assertAlmostEqual(r["predicted"], pred, delta=0.00002)
+            self.assertAlmostEqual(r["error_pct"], 100 * (pred / published[name] - 1), delta=0.01)
+        self.assertAlmostEqual(ant["loo_mape"], 1.25, places=2)
+        self.assertAlmostEqual(ant["loo_mape_ols"], 1.37, places=2)
+        # Forward-looking K >= 3 lab check (e.g., adding a third published lab scale).
+        third = fit_shared_slope_wls({"lab_a": (ox, oy), "lab_b": (ax, ay), "lab_c": (ox, oy * 0.5)})
+        self.assertEqual(third["n_scales"], 3)
+        self.assertEqual(third["slope_q_df"], 2)
+        self.assertIn("lab_c", third["labs"])
 
     def test_reference_pools_blanks_before_averaging_domains(self):
         docs = [("code", 1, 1), ("code", 0, 3), ("news", 2, 2)]

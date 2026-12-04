@@ -37,7 +37,10 @@ OAI_ASC = [
     "GPT-6.2 Astra",
 ]
 
-# Released models in Anthropic Figure 1 with existing ANPI measurements.
+# Published frontier loss scales. Adding a new lab (e.g. Google/DeepMind) only requires
+# appending one entry here; the shared-slope fit, leaderboard toggle, intervals, and
+# accuracy charts pick it up automatically.
+OPENAI_SOURCE = "https://openai.com/index/perplexity-and-intelligence/"
 ANTHROPIC_SOURCE = "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier"
 ANTHROPIC_LOSS = {
     "Claude Sonnet 4.5": 0.2697,
@@ -52,6 +55,35 @@ ANTHROPIC_LOSS = {
     "Claude Opus 5.5": 0.2429,
     "Claude Fable 5.2": 0.2367,
 }
+
+PUBLISHED_SCALES = [
+    {
+        "key": "openai",
+        "lab": "OpenAI",
+        "label": "OpenAI",
+        "source": OPENAI_SOURCE,
+        "digits": 3,
+        "bar_weak": 1.08,
+        "bar_strong": 0.70,
+        "chart_step": 0.02,
+        "chart_tick": 0.04,
+        "order": OAI_ASC,
+        "losses": None,  # loaded from v1 calibrated oai_bpb
+    },
+    {
+        "key": "anthropic",
+        "lab": "Anthropic",
+        "label": "Anthropic",
+        "source": ANTHROPIC_SOURCE,
+        "digits": 4,
+        "bar_weak": 0.34,
+        "bar_strong": 0.22,
+        "chart_step": 0.01,
+        "chart_tick": 0.01,
+        "order": list(ANTHROPIC_LOSS),
+        "losses": ANTHROPIC_LOSS,
+    },
+]
 
 # Candidate mixes as weights on (Cloze, v1 AUC, v1 Top-1) z-scores. The live metric is Dual-T1;
 # the others exist only so the cross-lab error can be re-measured with the mix chosen inside each fold.
@@ -123,8 +155,95 @@ def predict_ols_log(fit: dict, x: float) -> tuple[float, list[float]]:
     ]
 
 
+def fit_shared_slope_wls(
+    scales: dict[str, tuple[np.ndarray, np.ndarray]],
+) -> dict:
+    """Two-step inverse-variance WLS sharing one frontier slope across K >= 2 published lab scales."""
+    ols = {k: fit_ols_log(xs, ys) for k, (xs, ys) in scales.items()}
+    weights = {k: 1.0 / f["s2"] for k, f in ols.items()}
+    num = 0.0
+    denom = 0.0
+    for k, (xs, ys) in scales.items():
+        ly = np.log(ys)
+        xc = xs - ols[k]["xbar"]
+        lyc = ly - float(np.mean(ly))
+        num += weights[k] * float(np.dot(xc, lyc))
+        denom += weights[k] * ols[k]["sxx"]
+    b = float(num / denom)
+    var_b = float(1.0 / denom)
+
+    per_lab = {}
+    se_by_lab = {}
+    q_stat = 0.0
+    for k, (xs, ys) in scales.items():
+        f = ols[k]
+        ly = np.log(ys)
+        a = float(np.mean(ly)) - b * f["xbar"]
+        s2 = float(np.sum((ly - (a + b * xs)) ** 2) / f["df"])
+        se_k = math.sqrt(f["s2"] / f["sxx"])
+        se_by_lab[k] = se_k
+        q_stat += ((f["b"] - b) ** 2) / (se_k**2)
+        per_lab[k] = {
+            "a": a,
+            "b": b,
+            "s2": s2,
+            "xbar": f["xbar"],
+            "n": f["n"],
+            "df": f["df"],
+            "tcrit": f["tcrit"],
+            "var_b": var_b,
+            "r": f["r"],
+            "rho": f["rho"],
+        }
+
+    out = {
+        "b": b,
+        "var_b": var_b,
+        "se_b": math.sqrt(var_b),
+        "n_scales": len(scales),
+        "slope_q": float(q_stat),
+        "slope_q_df": max(1, len(scales) - 1),
+        "se_b_by_scale": se_by_lab,
+        "labs": per_lab,
+        "ols": ols,
+    }
+    if "openai" in ols and "anthropic" in ols:
+        fo, fa = ols["openai"], ols["anthropic"]
+        se_bo, se_ba = se_by_lab["openai"], se_by_lab["anthropic"]
+        out.update(
+            {
+                "slope_ratio": fa["b"] / fo["b"],
+                "slope_welch_t": (fa["b"] - fo["b"]) / math.sqrt(se_bo**2 + se_ba**2),
+                "se_b_oai": se_bo,
+                "se_b_ant": se_ba,
+                "oai": per_lab["openai"],
+                "ant": per_lab["anthropic"],
+            }
+        )
+    return out
+
+
+def predict_shared_log(
+    lab_fit: dict, x: float, sigma_x: float | None = None
+) -> tuple[float, list[float]]:
+    """Predict on one lab's shared-slope scale, with within-lab or cross-lab 95% interval."""
+    ly_hat = lab_fit["a"] + lab_fit["b"] * x
+    fit_var = lab_fit["s2"] / lab_fit["n"] + ((x - lab_fit["xbar"]) ** 2) * lab_fit["var_b"]
+    if sigma_x is None:
+        half = lab_fit["tcrit"] * math.sqrt(lab_fit["s2"] + fit_var)
+    else:
+        half = math.sqrt(
+            (lab_fit["tcrit"] ** 2) * fit_var + (1.96 * lab_fit["b"] * sigma_x) ** 2
+        )
+    return math.exp(ly_hat), [
+        round(math.exp(ly_hat - half), 4),
+        round(math.exp(ly_hat + half), 4),
+    ]
+
+
 def stress_suite(xs: np.ndarray, ys: np.ndarray) -> dict:
     ly = np.log(ys)
+    n = len(xs)
 
     def eval_split(tr: list[int], te: list[int]) -> tuple[list[float], list[float]]:
         b, a = np.polyfit(xs[tr], ly[tr], 1)
@@ -132,24 +251,27 @@ def stress_suite(xs: np.ndarray, ys: np.ndarray) -> dict:
         sgn_e = [(math.exp(a + b * xs[i]) - ys[i]) / ys[i] * 100.0 for i in te]
         return abs_e, sgn_e
 
-    loo = [eval_split([j for j in range(10) if j != i], [i])[0][0] for i in range(10)]
+    idx = list(range(n))
+    loo = [eval_split([j for j in idx if j != i], [i])[0][0] for i in idx]
     l2o = [
         e
-        for c in itertools.combinations(range(10), 2)
-        for e in eval_split([j for j in range(10) if j not in c], list(c))[0]
+        for c in itertools.combinations(idx, 2)
+        for e in eval_split([j for j in idx if j not in c], list(c))[0]
     ]
     l3o = [
         e
-        for c in itertools.combinations(range(10), 3)
-        for e in eval_split([j for j in range(10) if j not in c], list(c))[0]
+        for c in itertools.combinations(idx, 3)
+        for e in eval_split([j for j in idx if j not in c], list(c))[0]
     ]
-    up2, up2_s = eval_split(list(range(8)), [8, 9])
-    up3, up3_s = eval_split(list(range(7)), [7, 8, 9])
-    dn2, dn2_s = eval_split(list(range(2, 10)), [0, 1])
-    dn3, dn3_s = eval_split(list(range(3, 10)), [0, 1, 2])
-    mid4, mid4_s = eval_split([0, 1, 2, 7, 8, 9], [3, 4, 5, 6])
-    mid3, mid3_s = eval_split([0, 1, 2, 3, 7, 8, 9], [4, 5, 6])
-    fwd5, fwd5_s = eval_split(list(range(5)), list(range(5, 10)))
+    up2, up2_s = eval_split(idx[:-2], idx[-2:])
+    up3, up3_s = eval_split(idx[:-3], idx[-3:])
+    dn2, dn2_s = eval_split(idx[2:], idx[:2])
+    dn3, dn3_s = eval_split(idx[3:], idx[:3])
+    mid4_te = [3, 4, 5, 6]
+    mid3_te = [4, 5, 6]
+    mid4, mid4_s = eval_split([j for j in idx if j not in mid4_te], mid4_te)
+    mid3, mid3_s = eval_split([j for j in idx if j not in mid3_te], mid3_te)
+    fwd5, fwd5_s = eval_split(idx[:-5], idx[-5:])
 
     return {
         "r": round(float(np.corrcoef(xs, ly)[0, 1]), 4),

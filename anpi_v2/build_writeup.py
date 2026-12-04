@@ -80,6 +80,10 @@ def render_markdown() -> str:
     m, h, t = cal["meta"], cal["meta"]["honest"], x["totals"]
     by = {r["name"]: r for r in cal["models"]}
     st, sv = m["stress"]["dual"], m["stress"]["v1"]
+    ant, ant_st, ant_sv = m["anthropic"], m["anthropic"]["stress"]["dual"], m["anthropic"]["stress"]["v1"]
+    sh = m["shared_frontier_fit"]
+    ad = x["anthropic_diag"]
+    ant_cov = sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in ant["holdouts"])
     bl = h["blind"]
     scored = [r for r in bl["models"] if r["kind"] in ("scored", "indexed")]
     collapse = next(r for r in bl["models"] if r["kind"] == "collapse")
@@ -103,7 +107,7 @@ def render_markdown() -> str:
     gss = [by[n] for n in ("gpt-oss-120b", "gpt-oss-20b")]
     n_special = sum(1 for r in cal["models"] if r["provider"] == "openrouter_special")
     assert all(by[r]["code_acc"] - by[v]["code_acc"] > by[r]["prose_acc"] - by[v]["prose_acc"] for r, v in forced), "Section 6 says code drops more than prose"
-    cols = [("oai_loo", "OpenAI with each value held out"), ("oai_up2", "OpenAI's two strongest"), ("elie_lolo", "Elie's set"), ("tinker_lolo", "our set"),
+    cols = [("oai_loo", "OpenAI with each value held out"), ("oai_up2", "OpenAI's two strongest"), ("ant_loo", "Anthropic with each value held out"), ("elie_lolo", "Elie's set"), ("tinker_lolo", "our set"),
             ("blind_in_range", "the held-out models in range"), ("blind_all", "all seven held-out models")]
     label = {"Dual-T1": "the v2 score", "Triad": "the three-way blend", "Dual-AUC": "blanks plus the ranking score", "Cloze": "blanks alone", "Top-1": "ranked-first alone", "v1 AUC": "the v1 ranking score"}
     wins: dict[str, list[str]] = {}
@@ -128,6 +132,19 @@ def render_markdown() -> str:
             ["Five newest predicted from the five oldest", f"{st['fwd5_mean']:.2f}%", f"{sv['fwd5_mean']:.2f}%"],
         ],
     )
+    ant_tbl = _table(
+        ["Hold-out test on Anthropic's eleven published values (post-freeze)", "v2", "v1 ranking score"],
+        [
+            ["Each value held out in turn (worst case)", f"{ant_st['loo_mean']:.2f}% ({ant_st['loo_max']:.2f}%)", f"{ant_sv['loo_mean']:.2f}% ({ant_sv['loo_max']:.2f}%)"],
+            ["Every pair held out (worst case)", f"{ant_st['l2o_mean']:.2f}% ({ant_st['l2o_max']:.2f}%)", f"{ant_sv['l2o_mean']:.2f}% ({ant_sv['l2o_max']:.2f}%)"],
+            ["Every triple held out (worst case)", f"{ant_st['l3o_mean']:.2f}% ({ant_st['l3o_max']:.2f}%)", f"{ant_sv['l3o_mean']:.2f}% ({ant_sv['l3o_max']:.2f}%)"],
+            ["Two strongest predicted from the other nine", f"{ant_st['up2_mean']:.2f}%", f"{ant_sv['up2_mean']:.2f}%"],
+            ["Three strongest predicted from the other eight", f"{ant_st['up3_mean']:.2f}%", f"{ant_sv['up3_mean']:.2f}%"],
+            ["Two weakest predicted from the other nine", f"{ant_st['dn2_mean']:.2f}%", f"{ant_sv['dn2_mean']:.2f}%"],
+            ["Middle four predicted from the outer seven", f"{ant_st['mid4_mean']:.2f}%", f"{ant_sv['mid4_mean']:.2f}%"],
+            ["Five newest predicted from the six oldest", f"{ant_st['fwd5_mean']:.2f}%", f"{ant_sv['fwd5_mean']:.2f}%"],
+        ],
+    )
     open_tbl = _table(
         ["Open-weight ground truth, one lab held out at a time", "v1 ranking score", "v2 as published", "v2 with the mix chosen inside each fold"],
         [
@@ -150,8 +167,8 @@ def render_markdown() -> str:
     mix_names = {"Dual-T1": "**Fill-in-the-blank + ranked first (v2)**", "Triad": "Fill-in-the-blank + ranking score + ranked first", "Dual-AUC": "Fill-in-the-blank + ranking score",
                  "Cloze": "Fill-in-the-blank alone", "Top-1": "Ranked first alone", "v1 AUC": "Ranking score alone (v1)"}
     mix_tbl = _table(
-        ["Score built from the two tests", "OpenAI, each held out", "OpenAI, two strongest", "Elie, lab held out", "Ours, lab held out", "Held-out, in range", "Held-out, all seven"],
-        [[mix_names[k], f"{mx[k]['oai_loo']:.2f}%", f"{mx[k]['oai_up2']:.2f}%", f"{mx[k]['elie_lolo']:.2f}%", f"{mx[k]['tinker_lolo']:.2f}%",
+        ["Score built from the two tests", "OpenAI, each held out", "OpenAI, two strongest", "Anthropic, each held out", "Anthropic, two strongest", "Elie, lab held out", "Ours, lab held out", "Held-out, in range", "Held-out, all seven"],
+        [[mix_names[k], f"{mx[k]['oai_loo']:.2f}%", f"{mx[k]['oai_up2']:.2f}%", f"{mx[k]['ant_loo']:.2f}%", f"{mx[k]['ant_up2']:.2f}%", f"{mx[k]['elie_lolo']:.2f}%", f"{mx[k]['tinker_lolo']:.2f}%",
           f"{mx[k]['blind_in_range']:.2f}%", f"{mx[k]['blind_all']:.2f}%"] for k in ("Dual-T1", "Triad", "Dual-AUC", "Cloze", "Top-1", "v1 AUC")],
     )
     ext_cols = ["ANPI v2", "ANPI v1"] + list(EXTERNAL)
@@ -201,19 +218,20 @@ def render_markdown() -> str:
 
     return f"""# Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, December 2, 2026
+**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, December 5, 2026
 
 ## Summary
 
-OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. Anthropic has also published pretraining loss on its own codebase. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto each lab's published loss scale. Lower is better within each column.
+OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. Anthropic has also published pretraining loss on its own codebase for eleven matched releases. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto both labs' published loss scales via a shared-slope log-linear fit. Lower is better within each column.
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
 - **Coverage.** {t['n_models']} models from {t['n_labs']} labs ({t['n_closed']} closed, {t['n_open']} open-weight).
-- **OpenAI models.** With each published value held out in turn, the estimate is off by {st['loo_mean']:.2f}% on average and {st['loo_max']:.2f}% at worst. Predicting the two strongest models from the other eight gives {st['up2_mean']:.2f}%.
+- **OpenAI models.** With each published value held out in turn, standalone calibration is off by {st['loo_mean']:.2f}% on average ({st['loo_max']:.2f}% at worst), and the shared-slope fit is off by {h['oai_loo_mape_shared']:.2f}%. Predicting the two strongest models from the other eight gives {st['up2_mean']:.2f}%.
+- **Anthropic models (post-freeze).** Published after v2 was frozen, eleven matched Claude releases give {ant['loo_mape_ols']:.2f}% standalone leave-one-out error and {ant['loo_mape']:.2f}% under the shared-slope fit ({ant_cov} of {ant['fit']['n']} inside their 95% intervals). Predicting the two strongest from the other nine gives {ant_st['up2_mean']:.2f}% ({ad['shared_ant_up2']:.2f}% shared-slope).
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives {h['fixed']['elie14']:.1f}% to {h['fixed']['open12']:.1f}% for the published metric, and {nest_e['lolo_mean']:.1f}% to {nest_t['lolo_mean']:.1f}% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is {bl['mean_abs_in_range']:.1f}% for the {_word(bl['n_in_range'])} inside the calibrated range and {bl['mean_abs_all']:.1f}% overall, because the two smallest were under-predicted by {abs(small[1]['err_pct']):.0f}% and {abs(small[0]['err_pct']):.0f}%.
-- **Error bars.** 95% intervals are about ±{h['interval_pct']['within_openai']:.1f}% for OpenAI models and ±{h['interval_pct']['cross_lab']:.1f}% for other labs.
+- **Error bars.** 95% intervals are about ±{h['interval_pct']['within_openai']:.1f}% for OpenAI models and ±{h['interval_pct']['cross_lab']:.1f}% for other labs on the OpenAI scale (±{h['interval_pct']['within_anthropic']:.1f}% for Anthropic models and ±{h['interval_pct']['cross_lab_anthropic']:.1f}% for other labs on the Anthropic scale).
 - **What this resolves.** Differences of about 1% within one lab are reliable. Across labs the top of the ranking is not settled: Claude Fable 5.2 is first on both tests, narrowly on ranking, but its {lead:.1f}% lead is inside the cross-lab interval, and Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within {pack:.1f}% of each other.
 - **Against other proxies.** Public exam and knowledge benchmarks miss OpenAI's published values by about 3% to 4% under the same hold-out test (Section 4).
 
@@ -248,11 +266,11 @@ We ask for direct answers and check reported reasoning tokens where available. T
 
 For each model, let c = ln(1 − blank accuracy) and r = −Φ⁻¹(share ranked first), where Φ⁻¹ is the inverse normal distribution function. Each is standardized using the mean and standard deviation of a fixed set of 29 reference models (OpenAI's ten and 19 open-weight models), and the two are averaged into one score x. The reference set is frozen so that adding a model never moves another model's score.
 
-A straight line maps the score onto the scale: ln(estimate) = a + b·x, fitted by least squares to OpenAI's ten published values, with a = {str(round(t['oai_fit']['a'], 4)).replace('-', '−')} and b = {t['oai_fit']['b']:.4f}. Every model, including the ten anchors, is ranked on this fitted estimate. A second fit maps the same score onto [Anthropic's published loss]({m['anthropic']['source']}) using {m['anthropic']['fit']['n']} matched Claude releases. Holding each Claude out of calibration in turn gives {m['anthropic']['loo_mape']:.2f}% mean absolute percentage error. The two columns use different evaluation datasets and units. The intervals below apply to the OpenAI column.
+A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's ten models (b = {m['oai_fits']['dual']['b']:.4f} ± {sh['se_b_oai']:.4f}) and [Anthropic's eleven matched Claude releases]({ant['source']}) (b = {ant['fit_ols']['b']:.4f} ± {sh['se_b_ant']:.4f}) share the same slope within sampling noise (ratio {sh['slope_ratio']:.3f}, Welch t = {sh['slope_welch_t']:+.2f}). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = {sh['b']:.4f} ± {sh['se_b']:.4f}, with a_OpenAI = {str(round(t['oai_fit']['a'], 4)).replace('-', '−')} and a_Anthropic = {str(round(t['ant_fit']['a'], 4)).replace('-', '−')}). Dropping the redundant fourth parameter improves leave-one-out error on both labs ({st['loo_mean']:.2f}% to {h['oai_loo_mape_shared']:.2f}% on OpenAI; {ant['loo_mape_ols']:.2f}% to {ant['loo_mape']:.2f}% on Anthropic) and stabilizes lower-range Anthropic estimates. Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and Anthropic's anchors cover the top of the leaderboard (#1 Claude Fable 5.2 through #32 Claude Sonnet 4.5 are in-range).
 
 ### 2.4 Error bars
 
-For OpenAI models the interval is the fit's own 95% prediction interval. For other labs that is too narrow, because the fit knows nothing about differences between labs. We add a cross-lab term: the root-mean-square miss over every lab-held-out prediction on open-weight models inside the calibrated range ({h['sigma_x_n']} of them, Section 3), expressed in units of x and carried through the OpenAI slope. The result is about ±{h['interval_pct']['within_openai']:.1f}% for OpenAI models and ±{h['interval_pct']['cross_lab']:.1f}% for other labs. This assumes closed frontier models scatter around the line as open-weight models do, which cannot be checked without published values.
+On each lab's scale, that lab's own models get the fit's 95% prediction interval. For other labs that is too narrow, because the fit knows nothing about differences between labs. We add a cross-lab term: the root-mean-square miss over every lab-held-out prediction on open-weight models inside the calibrated range ({h['sigma_x_n']} of them, Section 3), expressed in units of x and carried through the shared frontier slope. The result is about ±{h['interval_pct']['within_openai']:.1f}% for OpenAI models and ±{h['interval_pct']['cross_lab']:.1f}% for other labs on the OpenAI scale (±{h['interval_pct']['within_anthropic']:.1f}% for Anthropic models and ±{h['interval_pct']['cross_lab_anthropic']:.1f}% for other labs on the Anthropic scale). Within-lab frontier scatter and slope are now verified on both OpenAI and Anthropic; borrowing the inter-lab offset from open-weight models remains necessary because the two closed labs evaluate on different corpora and units.
 
 ## 3. Validation
 
@@ -263,6 +281,14 @@ The score correlates with the log of OpenAI's ten published values at r = {live[
 {oai_tbl}
 
 {cover} The last row is the exception to the pattern: a line fitted to the five oldest models, which sit close together, cannot be extended across the whole range, and misses the newest model by {abs(st['fwd5_signed'][-1]):.1f}%.
+
+### 3.1b Anthropic's published values (post-freeze)
+
+Anthropic published pretraining losses on its own codebase for eleven matched Claude releases after ANPI v2 was frozen, providing a closed-frontier validation set with zero metric-selection bias. The v2 score correlates with the log of Anthropic's eleven values at r = {live['ant_r']:+.3f} (Spearman {live['ant_rho']:+.3f}) and beats v1 on every hold-out split below.
+
+{ant_tbl}
+
+The table above fits Anthropic alone by least squares. Transferring OpenAI's frozen slope directly to Anthropic with only a one-parameter intercept shift gives {ad['one_param_transfer_loo']:.2f}% leave-one-out error, and the shared-slope weighted fit cuts Anthropic leave-one-out error from {ant['loo_mape_ols']:.2f}% to {ant['loo_mape']:.2f}% ({ant_cov} of {ant['fit']['n']} inside their 95% intervals), two-strongest extrapolation to {ad['shared_ant_up2']:.2f}%, and five-newest extrapolation from {ant_st['fwd5_mean']:.2f}% to {ad['shared_ant_fwd5']:.2f}%.
 
 ### 3.2 Open-weight models, with a whole lab held out
 
@@ -286,7 +312,7 @@ If the score tracks the base model, two served models built on one base should g
 
 {same_tbl}
 
-A positive gap means the second model of the pair is estimated weaker. The two pairs with identical published values agree to within {live['same_base_published']:.2f}% on average. GPT-5.3 Codex matches GPT-5.4 almost exactly. The two Codex models that had to be forced out of reasoning sit {abs(sb[('GPT-5.2', 'GPT-5.2 Codex')]['dual']):.1f}% and {abs(sb[('GPT-5.1', 'GPT-5.1 Codex')]['dual']):.1f}% above their siblings; Section 6 discusses why that cannot be attributed cleanly.
+A positive gap means the second model of the pair is estimated weaker. The three pairs with identical published values (two from OpenAI and Claude Opus 4.5 / 4.6 from Anthropic) agree to within {live['same_base_published']:.2f}% on average. GPT-5.3 Codex matches GPT-5.4 almost exactly. The two Codex models that had to be forced out of reasoning sit {abs(sb[('GPT-5.2', 'GPT-5.2 Codex')]['dual']):.1f}% and {abs(sb[('GPT-5.1', 'GPT-5.1 Codex')]['dual']):.1f}% above their siblings; Section 6 discusses why that cannot be attributed cleanly.
 
 ## 4. Comparison with other methods
 
@@ -296,7 +322,7 @@ Six scores can be built from the two tests. All were evaluated on identical data
 
 {mix_tbl}
 
-Three things follow. Every score that includes fill-in-the-blank beats both ranking-only scores on the held-out models, by at least {min(mx[k]['blind_all'] for k in ('Top-1', 'v1 AUC')) - max(mx[k]['blind_all'] for k in ('Dual-T1', 'Triad', 'Dual-AUC', 'Cloze')):.1f} points. Among the scores that include it, the differences are smaller than the noise in sets of 7 to 14 models, and no score wins throughout: {winners}. And the v2 score was selected for its lab-held-out error on Elie's set and the joint fit, so those figures flatter it, which is why Section 3.2 also reports the nested figure.
+Three things follow. Every score that includes fill-in-the-blank beats both ranking-only scores on the held-out open models, by at least {min(mx[k]['blind_all'] for k in ('Top-1', 'v1 AUC')) - max(mx[k]['blind_all'] for k in ('Dual-T1', 'Triad', 'Dual-AUC', 'Cloze')):.1f} points. On the post-freeze Anthropic set, the frozen v2 score is the strongest composite mix ({live['ant_loo']:.2f}% leave-one-out, {live['ant_up2']:.2f}% on the two strongest), beating every multi-axis alternative and v1 ({v1m['ant_loo']:.2f}% / {v1m['ant_up2']:.2f}%). Among the scores that include fill-in-the-blank, the differences are smaller than the noise in sets of 7 to 14 models, and no single score wins everywhere ({winners}), so we keep the equal-weight v2 score frozen rather than tuning weights post-hoc. And because v2 was originally selected using Elie's set and the joint open fit, Section 3.2 also reports the nested figure.
 
 ### 4.2 Public benchmarks as proxies
 
@@ -327,6 +353,7 @@ Resampling documents and ranking items, and refitting the line each time, moves 
 ### 5.2 Labs differ in ways the score cannot see
 
 - **Open-weight residuals cluster by lab.** After fitting, the average miss per lab has a standard deviation of {lb_e['lab_mean_sd_pct']:.1f}% on Elie's set and {lb_t['lab_mean_sd_pct']:.1f}% on ours.
+- **Evaluation-corpus domain mix creates within-lab scatter.** In x units, within-Anthropic residual SD ({ad['resid_sd_in_x']['ant']:.3f}) is larger than within-OpenAI ({ad['resid_sd_in_x']['oai']:.3f}). Breaking fill-in-the-blank down by domain explains why: Anthropic's published loss is measured on its own codebase, so technical domains track it closely (papers r = {ad['domain_r']['papers']['ant']:+.3f}, LOO {ad['domain_loo_ant']['papers']:.2f}%; code r = {ad['domain_r']['code']['ant']:+.3f}, LOO {ad['domain_loo_ant']['code']:.2f}%) while general prose tracks it more loosely (essays {ad['domain_r']['essays']['ant']:+.3f}, news {ad['domain_r']['news']['ant']:+.3f}, reference {ad['domain_r']['reference']['ant']:+.3f}). On Elie's general-text corpus the pattern reverses (essays {ad['domain_r']['essays']['elie']:+.3f}, reference {ad['domain_r']['reference']['elie']:+.3f}). Restricting Anthropic's eleven models to the {ad['common_docs']} shared documents shifts ASL-3-filtered releases by at most {max(abs(v) for v in ad['asl3_deltas_pp'].values()):.2f} points, so content filtering is not the cause.
 - **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate {abs(gap_lab['Google']['mean_gap_pct']):.1f}% lower than blanks alone for Google's models and {abs(gap_lab['Anthropic']['mean_gap_pct']):.1f}% lower for Anthropic's, while for OpenAI's own models the two agree to within {abs(gap_lab['OpenAI']['mean_gap_pct']):.1f}%. On blanks alone GPT-6.2 Astra ({axis['GPT-6.2 Astra']['cloze_only']:.3f}) is ahead of Gemini 4 Carbon ({axis['Gemini 4 Carbon']['cloze_only']:.3f}); on ranking alone Carbon ({axis['Gemini 4 Carbon']['top1_only']:.3f}) is ahead of Astra ({axis['GPT-6.2 Astra']['top1_only']:.3f}). The average of the two calls it a tie.
 - **Models differ in how fully they express what they know.** For {wb['n_both']} open-weight models we can score the ranking items from the model's own probabilities and compare with its black-box answers. The white-box share ranked first is higher by {wbgap_lo[1]['mean_points']:.1f} points for {wbgap_lo[0]} and {wbgap_hi[1]['mean_points']:.1f} points for {wbgap_hi[0]}. That loss cannot be measured for a closed model.
 
@@ -368,7 +395,7 @@ The last column answers a narrow question: if the only uncertainty were the samp
 
 ## 8. Limitations
 
-- **No ground truth for closed models outside OpenAI.** The cross-lab interval is borrowed from open-weight models that are weaker than the frontier.
+- **No shared-corpus ground truth across closed labs.** OpenAI and Anthropic now provide closed-frontier ground truth within each lab, verifying frontier slope invariance and within-lab scatter, but because the two labs evaluate on different corpora and units, cross-lab offsets are still borrowed from open-weight models that are weaker than the frontier.
 - **Small models are under-predicted.** The two smallest held-out models missed by {abs(small[1]['err_pct']):.0f}% and {abs(small[0]['err_pct']):.0f}%, outside their intervals.
 - **The score was chosen on the validation data.** The nested figures in Section 3.2 are the honest ones; the published-metric figures are best cases.
 - **Served model, not base model.** Post-training can lower the score, and three always-reasoning models are marked as floors.
@@ -467,7 +494,7 @@ def markdown_to_html(md: str) -> str:
 def render_html(md: str) -> str:
     body = markdown_to_html(md).replace(f'href="{SITE}/', 'href="./')  # relative links keep the theme and work offline
     title, rest = body.split("\n", 1)
-    article = '  <div class="kicker">Technical report &middot; ANPI v2 &middot; December 2, 2026</div>\n  ' + title + "\n" + rest + "\n"
+    article = '  <div class="kicker">Technical report &middot; ANPI v2 &middot; December 5, 2026</div>\n  ' + title + "\n" + rest + "\n"
     template = (Path(__file__).with_name("templates") / "writeup.html").read_text(encoding="utf-8")
     return template.replace("%%ARTICLE%%", article)
 

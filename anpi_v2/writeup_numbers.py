@@ -19,7 +19,7 @@ import numpy as np
 from build_anpaure_index_v1 import BENCH_PATH as RANK_BANK, load_traces as load_rankings
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.blind_validation import WB_DIR, load_blind_inputs
-from anpi_v2.calibration import anchor_scaling, score_axes, MIXES, OAI_ASC
+from anpi_v2.calibration import ANTHROPIC_LOSS, anchor_scaling, fit_shared_slope_wls, score_axes, MIXES, OAI_ASC
 from anpi_v2 import V1_CAL_PATH, V2_SUMMARY_PATH, V2_TRACE_DIR
 from anpi_v2 import evidence
 from anpi_v2.cloze_scoring import score_rows
@@ -36,6 +36,7 @@ O3_BASE = 0.902  # OpenAI states o3 shares the GPT-4.1 base
 SAME_BASE_PAIRS = [
     ("GPT-5", "GPT-5.1", "both published at 0.893"),
     ("GPT-4.1", "o3", "both published at 0.902; o3 run with forced no-reasoning"),
+    ("Claude Opus 4.5", "Claude Opus 4.6", "both published at 0.2639"),
     ("GPT-5.4", "GPT-5.3 Codex", "presumed same generation"),
     ("GPT-5.2", "GPT-5.2 Codex", "presumed; Codex run with forced no-reasoning"),
     ("GPT-5.1", "GPT-5.1 Codex", "presumed; Codex run with forced no-reasoning"),
@@ -97,6 +98,9 @@ def compute() -> dict:
     y_elie = {n: by[n]["elie_bpb"] for n in elie}
     y_open = {n: by[n]["anpi_bpb"] for n in open12}
     oai_ly = np.log([by[n]["oai_pub"] for n in OAI_ASC])
+    ant_names = list(ANTHROPIC_LOSS)
+    ant_y = np.array([ANTHROPIC_LOSS[n] for n in ant_names], float)
+    ant_ly = np.log(ant_y)
 
     def z_params(excl_lab: str | None = None):
         return anchor_scaling(feat, anch29, lab, excl_lab)
@@ -131,8 +135,11 @@ def compute() -> dict:
     mixes = {}
     for mix, w in MIXES.items():
         ox = np.array([xval(feat[n], w) for n in OAI_ASC])
+        ax = np.array([xval(feat[n], w) for n in ant_names])
         b_o, a_o = np.polyfit(ox, oai_ly, 1)
         b_u, a_u = np.polyfit(ox[:8], oai_ly[:8], 1)
+        b_au, a_au = np.polyfit(ax[:-2], ant_ly[:-2], 1)
+        b_af, a_af = np.polyfit(ax[:-5], ant_ly[:-5], 1)
         b_t, a_t = np.polyfit([xval(feat[n], w) for n in open12], [math.log(y_open[n]) for n in open12], 1)
         be = {b["name"]: (math.exp(a_t + b_t * xval(b["feat"], w)) / b["wb_bpb"] - 1.0) * 100.0 for b in blind}
         mixes[mix] = {
@@ -140,12 +147,17 @@ def compute() -> dict:
             "oai_r": round(float(np.corrcoef(ox, oai_ly)[0, 1]), 4),
             "oai_loo": round(_mape(_loo(ox, oai_ly), 0), 2),
             "oai_up2": round(_mape(a_u + b_u * ox[8:], oai_ly[8:]), 2),
+            "ant_r": round(float(np.corrcoef(ax, ant_ly)[0, 1]), 4),
+            "ant_rho": round(spearman(ax, ant_ly), 3),
+            "ant_loo": round(_mape(_loo(ax, ant_ly), 0), 2),
+            "ant_up2": round(_mape(a_au + b_au * ax[-2:], ant_ly[-2:]), 2),
+            "ant_fwd5": round(_mape(a_af + b_af * ax[-5:], ant_ly[-5:]), 2),
             "elie_lolo": round(lolo(elie, y_elie, w), 2),
             "tinker_lolo": round(lolo(open12, y_open, w), 2),
             "blind_all": round(float(np.mean([abs(v) for v in be.values()])), 2),
             "blind_in_range": round(float(np.mean([abs(be[b["name"]]) for b in blind if lo <= b["wb_bpb"] <= hi])), 2),
             "blind_max": round(float(max(abs(v) for v in be.values())), 1),
-            "same_base_published": round(float(np.mean([abs(oai_est(v, w, (a_o, b_o)) / oai_est(r, w, (a_o, b_o)) - 1.0) * 100.0 for r, v, _ in SAME_BASE_PAIRS[:2]])), 2),
+            "same_base_published": round(float(np.mean([abs(oai_est(v, w, (a_o, b_o)) / oai_est(r, w, (a_o, b_o)) - 1.0) * 100.0 for r, v, _ in SAME_BASE_PAIRS[:3]])), 2),
         }
 
     # ---- 2. OpenAI hold-outs with o3 as an eleventh anchor; same-base pairs ------------------
@@ -288,6 +300,56 @@ def compute() -> dict:
         "top1_gap_by_lab": {k: {"mean_points": round(float(np.mean(v)), 1), "n": len(v)} for k, v in sorted(gap.items())},
     }
 
+    # ---- 6. Anthropic diagnostics: domain breakdown, 1-param transfer, ASL-3 common docs ----
+    ox_dual = np.array([xval(feat[n], w_dual) for n in OAI_ASC])
+    ax_dual = np.array([xval(feat[n], w_dual) for n in ant_names])
+    b_oai_ols = float(cal["meta"]["oai_fits"]["dual"]["b"])
+    one_param_res = []
+    for i in range(len(ax_dual)):
+        keep = np.arange(len(ax_dual)) != i
+        a_i = float(np.mean(ant_ly[keep] - b_oai_ols * ax_dual[keep]))
+        one_param_res.append(a_i + b_oai_ols * ax_dual[i] - ant_ly[i])
+    sh_fwd = fit_shared_slope_wls({"openai": (ox_dual, np.exp(oai_ly)), "anthropic": (ax_dual[:-5], ant_y[:-5])})["ant"]
+    sh_up2 = fit_shared_slope_wls({"openai": (ox_dual, np.exp(oai_ly)), "anthropic": (ax_dual[:-2], ant_y[:-2])})["ant"]
+
+    dom_r, dom_loo_ant = {}, {}
+    for d in DOMAINS:
+        xa = np.array([math.log(1.0 - summ[n]["domains"][d]) for n in ant_names])
+        xo = np.array([math.log(1.0 - summ[n]["domains"][d]) for n in OAI_ASC])
+        xe = np.array([math.log(1.0 - summ[n]["domains"][d]) for n in elie])
+        xt = np.array([math.log(1.0 - summ[n]["domains"][d]) for n in open12])
+        dom_r[d] = {
+            "oai": round(float(np.corrcoef(xo, oai_ly)[0, 1]), 4),
+            "ant": round(float(np.corrcoef(xa, ant_ly)[0, 1]), 4),
+            "elie": round(float(np.corrcoef(xe, np.log([y_elie[n] for n in elie]))[0, 1]), 4),
+            "open12": round(float(np.corrcoef(xt, np.log([y_open[n] for n in open12]))[0, 1]), 4),
+        }
+        dom_loo_ant[d] = round(_mape(_loo(xa, ant_ly), 0), 2)
+
+    ant_maps = {n: score_rows(evidence.rows(V2_TRACE_DIR / f"{_slug(by[n]['model_id'])}.jsonl")) for n in ant_names}
+    common_ant_docs = set.intersection(*(set(m) for m in ant_maps.values()))
+    asl3_deltas = {}
+    for n in ("Claude Fable 5", "Claude Fable 5.1", "Claude Opus 5.5"):
+        full_acc = float(np.mean([sum(r.hits for r in ant_maps[n].values() if r.domain == d) / sum(r.blanks for r in ant_maps[n].values() if r.domain == d) for d in DOMAINS])) * 100.0
+        comm_acc = float(np.mean([sum(ant_maps[n][i].hits for i in common_ant_docs if ant_maps[n][i].domain == d) / sum(ant_maps[n][i].blanks for i in common_ant_docs if ant_maps[n][i].domain == d) for d in DOMAINS])) * 100.0
+        asl3_deltas[n] = round(comm_acc - full_acc, 2)
+
+    anthropic_diag = {
+        "one_param_transfer_loo": round(_mape(np.array(one_param_res), 0), 2),
+        "shared_ant_up2": round(_mape(sh_up2["a"] + sh_up2["b"] * ax_dual[-2:], ant_ly[-2:]), 2),
+        "shared_ant_fwd5": round(_mape(sh_fwd["a"] + sh_fwd["b"] * ax_dual[-5:], ant_ly[-5:]), 2),
+        "resid_sd_in_x": {
+            "oai": round(math.sqrt(cal["meta"]["oai_fits"]["dual"]["s2"]) / cal["meta"]["oai_fits"]["dual"]["b"], 4),
+            "ant": round(math.sqrt(cal["meta"]["anthropic"]["fit_ols"]["s2"]) / cal["meta"]["anthropic"]["fit_ols"]["b"], 4),
+            "elie": round(math.sqrt(cal["meta"]["elie14_fits"]["dual_t1"]["s2"]) / cal["meta"]["elie14_fits"]["dual_t1"]["b"], 4),
+            "open12": round(math.sqrt(cal["meta"]["open12_fits"]["dual_t1"]["s2"]) / cal["meta"]["open12_fits"]["dual_t1"]["b"], 4),
+        },
+        "domain_r": dom_r,
+        "domain_loo_ant": dom_loo_ant,
+        "common_docs": len(common_ant_docs),
+        "asl3_deltas_pp": asl3_deltas,
+    }
+
     for mix, w in MIXES.items():
         mixes[mix]["oai_rho"] = round(spearman(np.array([xval(feat[n], w) for n in OAI_ASC]), oai_ly), 3)
     runner_models = json.loads((ROOT / "runs/anpaure_v1_results.json").read_text())["models"]
@@ -301,13 +363,15 @@ def compute() -> dict:
         "v1_cost_usd": v1_data["meta"]["total_eval_cost"],
         "v1_runner_models": len(runner_models),
         "v1_ranking_models": sum(bool(m["n_ok"]) for m in v1_data["models"]),
-        "oai_fit": {k: cal["meta"]["oai_fits"]["dual"][k] for k in ("a", "b", "s2")},
+        "oai_fit": {k: cal["meta"]["shared_frontier_fit"]["oai"][k] for k in ("a", "b", "s2")},
+        "ant_fit": {k: cal["meta"]["shared_frontier_fit"]["ant"][k] for k in ("a", "b", "s2")},
     }
 
     return {
         "totals": totals,
         "mixes": mixes, "oai11": oai11, "same_base": pairs, "frontier_axis": axis, "axis_gap_by_lab": gap_by_lab,
         "frontier_sampling_sd_pct": sampling, "frontier_pairs": head, "lab_bias": lab_bias, "whitebox": whitebox,
+        "anthropic_diag": anthropic_diag,
     }
 
 

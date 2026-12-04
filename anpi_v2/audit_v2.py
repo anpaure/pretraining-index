@@ -275,6 +275,24 @@ def main() -> None:
     pubs = [m for m in ms if m["oai_exact"]]
     check(len(pubs) == 10 and all(m["interval"][0] <= m["oai_pub"] <= m["interval"][1] for m in pubs) and hon["oai_loo_covered"] >= 9,
           f"OpenAI published values inside the interval for {sum(m['interval'][0] <= m['oai_pub'] <= m['interval'][1] for m in pubs)}/10 anchors (leave-one-out: {hon['oai_loo_covered']}/10)")
+    ant = cal["meta"]["anthropic"]
+    sh = cal["meta"]["shared_frontier_fit"]
+    scales = cal["meta"]["scales"]
+    ant_pubs = [m for m in ms if m["ant_pub"] is not None]
+    ant_cov = sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in ant["holdouts"])
+    check(
+        len(scales) == sh["n_scales"] == 2
+        and all(all(s["key"] in m["scales"] for s in scales) for m in ms)
+        and len(ant_pubs) == 11
+        and ant["loo_mape"] <= 1.35
+        and ant["loo_mape_ols"] <= 1.45
+        and ant_cov == 11
+        and all(m["ant_interval"][0] <= m["ant_pub"] <= m["ant_interval"][1] for m in ant_pubs)
+        and all(m["ant_interval"][0] < m["dual_ant_est"] < m["ant_interval"][1] for m in ms)
+        and all(m["ant_interval_kind"] == ("within-anthropic" if m["lab"] == "Anthropic" else "cross-lab") for m in ms)
+        and abs(sh["slope_welch_t"]) < 1.96,
+        f"Published scales ({len(scales)} labs) & Anthropic-11 calibration: LOO={ant['loo_mape']:.2f}% (OLS {ant['loo_mape_ols']:.2f}%), {ant_cov}/11 covered, slope Welch t={sh['slope_welch_t']:+.2f}, Q={sh['slope_q']:.2f}",
+    )
     stale = [s for s in (f"{e14['lolo_mean']:.2f}%", f"{o12['lolo_mean']:.2f}%", f"{j19['joint_lolo']:.2f}%") if s in html_txt.split("<script>")[0]]
     check("%%" not in html_txt.split("<script>")[0] and not stale, f"docs/v2.html has no unfilled placeholders and does not headline selection-optimistic LOLO figures (stale={stale})")
 
