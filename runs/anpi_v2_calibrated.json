@@ -34,66 +34,110 @@
           "name": "Claude Sonnet 4.5",
           "measured": 0.2697,
           "predicted": 0.268226,
+          "interval": [
+            0.2581,
+            0.2787
+          ],
           "error_pct": -0.54654
         },
         {
           "name": "Claude Opus 4.1",
           "measured": 0.2693,
           "predicted": 0.263293,
+          "interval": [
+            0.2551,
+            0.2718
+          ],
           "error_pct": -2.23045
         },
         {
           "name": "Claude Opus 4.5",
           "measured": 0.2639,
           "predicted": 0.259197,
+          "interval": [
+            0.2509,
+            0.2678
+          ],
           "error_pct": -1.78218
         },
         {
           "name": "Claude Opus 4.6",
           "measured": 0.2639,
           "predicted": 0.261175,
+          "interval": [
+            0.2522,
+            0.2705
+          ],
           "error_pct": -1.03266
         },
         {
           "name": "Claude Opus 4.7",
           "measured": 0.259,
           "predicted": 0.262593,
+          "interval": [
+            0.2537,
+            0.2718
+          ],
           "error_pct": 1.38722
         },
         {
           "name": "Claude Opus 4.8",
           "measured": 0.2579,
           "predicted": 0.264448,
+          "interval": [
+            0.2566,
+            0.2726
+          ],
           "error_pct": 2.53887
         },
         {
           "name": "Claude Opus 5",
           "measured": 0.2551,
           "predicted": 0.258159,
+          "interval": [
+            0.2495,
+            0.2671
+          ],
           "error_pct": 1.19914
         },
         {
           "name": "Claude Fable 5",
           "measured": 0.2502,
           "predicted": 0.252462,
+          "interval": [
+            0.2438,
+            0.2614
+          ],
           "error_pct": 0.90391
         },
         {
           "name": "Claude Fable 5.1",
           "measured": 0.2481,
           "predicted": 0.245524,
+          "interval": [
+            0.2367,
+            0.2546
+          ],
           "error_pct": -1.03824
         },
         {
           "name": "Claude Opus 5.5",
           "measured": 0.2429,
           "predicted": 0.245969,
+          "interval": [
+            0.2372,
+            0.2551
+          ],
           "error_pct": 1.26361
         },
         {
           "name": "Claude Fable 5.2",
           "measured": 0.2367,
           "predicted": 0.234028,
+          "interval": [
+            0.2231,
+            0.2455
+          ],
           "error_pct": -1.12906
         }
       ],

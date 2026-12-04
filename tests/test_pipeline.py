@@ -233,6 +233,16 @@ class ValidationTests(unittest.TestCase):
             name = r["name"]
             slope, intercept = fit([n for n in published if n != name])
             pred = math.exp(intercept + slope * models[name]["x_dual"])
+            train = [n for n in published if n != name]
+            xs = [models[n]["x_dual"] for n in train]
+            center = sum(xs) / len(xs)
+            sxx = sum((x - center) ** 2 for x in xs)
+            residuals = [math.log(published[n]) - intercept - slope * x for n, x in zip(train, xs)]
+            variance = sum(e ** 2 for e in residuals) / (len(train) - 2)
+            leverage = 1 / len(train) + (models[name]["x_dual"] - center) ** 2 / sxx
+            half = 2.306 * math.sqrt(variance * (1 + leverage))  # 95%, eight residual df
+            for actual, expected in zip(r["interval"], (pred * math.exp(-half), pred * math.exp(half)), strict=True):
+                self.assertAlmostEqual(actual, expected, delta=0.00006)
             self.assertEqual(r["measured"], published[name])
             self.assertAlmostEqual(r["predicted"], pred, delta=0.00001)
             self.assertAlmostEqual(r["error_pct"], 100 * (pred / published[name] - 1), delta=0.005)

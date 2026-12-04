@@ -180,9 +180,9 @@ def build_data() -> dict:
     for i, (name, measured) in enumerate(ANTHROPIC_LOSS.items()):
         keep = np.arange(len(ant_x)) != i
         fit = fit_ols_log(ant_x[keep], ant_y[keep])
-        prediction, _ = predict_ols_log(fit, ant_x[i])
+        prediction, interval = predict_ols_log(fit, ant_x[i])
         ant_holdouts.append({
-            "name": name, "measured": measured, "predicted": round(prediction, 6),
+            "name": name, "measured": measured, "predicted": round(prediction, 6), "interval": interval,
             "error_pct": round(100 * (prediction / measured - 1), 5),
         })
 

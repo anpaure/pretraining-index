@@ -101,19 +101,11 @@
   .lb-val { font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 44px; }
   .scale-cell { text-align: right; display: grid; justify-items: end; gap: 4px; }
   .lb-head .scale-label { text-align: right; }
-  .loss-check { width: 100%; max-width: 640px; border-collapse: collapse; margin: 12px 0 26px; font-variant-numeric: tabular-nums; }
-  .loss-check th, .loss-check td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); }
-  .loss-check thead { color: var(--ink-2); font-size: 12px; }
-  .loss-check tbody th { font-weight: 400; }
-  .loss-check th:first-child { text-align: left; }
-  .error-plot { width: 24%; }
-  .error-track { display: block; position: relative; height: 14px; border-inline: 1px solid var(--line); background: linear-gradient(90deg, transparent calc(50% - .5px), var(--line-strong) 0 calc(50% + .5px), transparent 0); }
-  .error-mark { display: block; position: absolute; top: 4px; height: 6px; background: var(--lab-anthropic); }
-  .loss-check td { font: 12px var(--mono); }
   .lb-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 12px; color: var(--ink-2); }
 
   .cap { font-size: 12.5px; color: var(--faint); max-width: 760px; margin: 0 0 22px; }
-  .chart { max-width: 760px; margin: 18px 0 6px; }
+  .chart { overflow-x: auto; max-width: 760px; margin: 18px 0 6px; }
+  .chart svg { min-width: 610px; }
   svg { display: block; width: 100%; height: auto; }
 
   @media (max-width: 760px) {
@@ -122,7 +114,7 @@
     .hero { padding: 24px 0 20px; }
     .lb-head, .lb-row { grid-template-columns: 20px minmax(0,1fr) repeat(2, 64px); gap: 6px; }
     .lb-head > div:nth-child(3) { display: none; }
-    .lb-bar-cell, .loss-check .error-plot { display: none; }
+    .lb-bar-cell { display: none; }
     .lb-model { gap: 4px; flex-wrap: wrap; }
     .lb-name { white-space: normal; overflow-wrap: anywhere; }
     .lb-head { letter-spacing: 0; }
@@ -194,23 +186,23 @@
     <div class="prose">
       <p><b>OpenAI models.</b> The estimate is checked against the ten base-model values OpenAI has published. Holding each one out in turn, it lands within %%LOO%%% of the published value on average, and %%OAI_COV%% fall inside their interval.</p>
     </div>
-    <div class="chart"><svg id="anchorChart" viewBox="0 0 760 300"></svg></div>
+    <div class="chart"><svg id="anchorChart" role="img" aria-label="OpenAI published loss and fitted ANPI estimates with 95% prediction intervals" viewBox="0 0 760 300"></svg></div>
     <p class="cap">Filled dot: published by OpenAI. Open diamond with whisker: our estimate and its 95% interval.</p>
     <div class="prose">
-      <p><b>Anthropic models.</b> Across %%ANT_N%% Claude releases, ANPI misses <a href="%%ANT_SOURCE%%">Anthropic&rsquo;s published loss</a> by <b>%%ANT_LOO%%%</b> on average. Each prediction below uses a fit trained on the other releases. The leaderboard uses all %%ANT_N%%. Positive error means ANPI predicted higher loss.</p>
+      <p><b>Anthropic models.</b> Across %%ANT_N%% Claude releases, ANPI misses <a href="%%ANT_SOURCE%%">Anthropic&rsquo;s published loss</a> by <b>%%ANT_LOO%%%</b> on average. Each prediction below uses a fit trained on the other releases. The leaderboard uses all %%ANT_N%%.</p>
     </div>
-    <table class="loss-check" aria-label="Held-out estimates on the Anthropic scale">
-      <thead><tr><th scope="col">Claude release</th><th scope="col">Published</th><th scope="col">Held-out estimate</th><th scope="col">Error</th><th class="error-plot" scope="col">Error around zero</th></tr></thead>
-      <tbody id="antChecks"></tbody>
-    </table>
+    <div class="chart"><svg id="anthropicChart" role="img" aria-label="Anthropic published loss and held-out ANPI predictions with 95% prediction intervals" viewBox="0 0 760 300"></svg></div>
+    <p class="cap">Each filled dot shows Anthropic&rsquo;s published loss. Each open diamond and whisker show the held-out prediction and its 95% prediction interval.</p>
     <div class="prose">
-      <p><b>Open-weight models.</b> The cross-lab interval on the OpenAI scale uses open-weight models whose perplexity we can measure directly. When we hold out one lab at a time, the estimate misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
+      <p><b>Open-weight calibration models.</b> The cross-lab interval on the OpenAI scale uses open-weight models whose perplexity we can measure directly. When we hold out one lab at a time, the estimate misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
     </div>
-    <div class="chart"><svg id="openChart" viewBox="0 0 760 420"></svg></div>
-    <p class="cap">Every non-OpenAI model whose perplexity we measured directly, in bits per byte on our own 1,000-document corpus (a different scale from the leaderboard). Filled dot: measured. Open diamond with whisker: the prediction made while the model was unseen, and its 95% interval. Calibration models are predicted with their whole lab held out.</p>
+    <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
+    <p class="cap">Filled dots show measured bits per byte on the 1,000-document corpus. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
     <div class="prose">
-      <p><b>Held-out test.</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly, shown on the right of the chart. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
+      <p><b>Held-out open-weight models.</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
     </div>
+    <div class="chart"><svg id="openHeldOutChart" role="img" aria-label="Held-out open-weight models, measured and predicted bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
+    <p class="cap">Filled dots show measured bits per byte. Open diamonds and whiskers show the frozen predictions and their 95% intervals. Both open-weight charts use the same vertical scale.</p>
     <div class="prose">
       <p><b>Reading the ranking.</b> Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.</p>
     </div>
@@ -319,75 +311,47 @@ function renderLeaderboard() {
   }));
 }
 
-function renderOpen() {
-  const svg = document.getElementById("openChart");
-  const groups = [["calibration", "Calibration models"], ["held-out", "Held-out models"]].map(([g, title]) => ({ title, rows: H.open_whitebox.filter(r => r.group === g).sort((a, b) => b.measured - a.measured) }));
-  const W = 760, HT = 420, padL = 46, padR = 56, padT = 30, padB = 134, gap = 1;
-  const slots = groups[0].rows.length + gap + groups[1].rows.length;
-  const all = groups.flatMap(g => g.rows);
-  const vals = all.flatMap(r => [r.measured, r.interval[0], r.interval[1]]);
-  const yMin = Math.floor(Math.min(...vals) * 20) / 20, yMax = Math.ceil(Math.max(...vals) * 20) / 20;
-  const step = (W - padL - padR) / slots;
-  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (HT - padT - padB);
-  const p = [];
-  for (let t = yMin; t <= yMax + 1e-9; t += 0.05) {
-    p.push(`<line x1="${padL}" y1="${sy(t)}" x2="${W - padR}" y2="${sy(t)}" stroke="var(--line)"/>`);
-    p.push(`<text x="${padL - 8}" y="${sy(t) + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${t.toFixed(2)}</text>`);
+function renderLossChart(id, rows, {step, tick = step, scaleRows = rows, digits = 3, openWeight = false}) {
+  const svg = document.getElementById(id);
+  const {width, height} = svg.viewBox.baseVal;
+  const left = 46, right = 52, top = 14, bottom = openWeight ? 132 : 62;
+  const values = scaleRows.flatMap(row => [row.measured, ...row.interval]);
+  const low = Math.floor(Math.min(...values) / step) * step;
+  const high = Math.ceil(Math.max(...values) / step) * step;
+  const y = value => top + (high - value) / (high - low) * (height - top - bottom);
+  const marks = [];
+  for (let value = low; value <= high + 1e-9; value += tick) {
+    marks.push(`<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="var(--line)"/>
+      <text x="${left - 8}" y="${y(value) + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${value.toFixed(2)}</text>`);
   }
-  let slot = 0;
-  groups.forEach((g, gi) => {
-    const x0 = padL + slot * step;
-    p.push(`<text x="${x0 + 4}" y="14" font-family="var(--mono)" font-size="10.5" letter-spacing="0.08em" fill="var(--faint)">${g.title.toUpperCase()}</text>`);
-    if (gi === 1) p.push(`<line x1="${x0 - step / 2}" y1="${padT - 12}" x2="${x0 - step / 2}" y2="${HT - padB + 6}" stroke="var(--line-strong)" stroke-dasharray="3,3"/>`);
-    g.rows.forEach(r => {
-      const x = padL + (slot + 0.5) * step, dx = 4.5, ey = sy(r.predicted);
-      const err = (r.predicted / r.measured - 1) * 100;
-      const tip = `${r.name}: measured ${r.measured.toFixed(3)}, predicted ${r.predicted.toFixed(3)} (${err >= 0 ? "+" : ""}${err.toFixed(1)}%)`;
-      p.push(`<line x1="${x + dx}" y1="${sy(r.interval[0])}" x2="${x + dx}" y2="${sy(r.interval[1])}" stroke="var(--ink-2)" stroke-width="1.3"/>`);
-      p.push(`<polygon points="${x + dx},${ey - 4.5} ${x + dx + 4.5},${ey} ${x + dx},${ey + 4.5} ${x + dx - 4.5},${ey}" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.4"><title>${tip}</title></polygon>`);
-      p.push(`<circle cx="${x - dx}" cy="${sy(r.measured)}" r="4.6" fill="${labColor(r.lab)}"><title>${tip}</title></circle>`);
-      p.push(`<text x="${x - 2}" y="${HT - padB + 16}" transform="rotate(40 ${x - 2} ${HT - padB + 16})" text-anchor="start" font-family="var(--sans)" font-size="11" fill="var(--ink-2)">${r.name}</text>`);
-      slot += 1;
-    });
-    slot += gap;
+  rows.forEach((row, i) => {
+    const x = left + (i + 0.5) * (width - left - right) / rows.length;
+    const dx = x + 5, ey = y(row.predicted), labelY = height - bottom + 16;
+    const tip = `${row.name}: measured ${row.measured.toFixed(digits)}, estimate ${row.predicted.toFixed(digits)}, 95% interval ${row.interval.map(v => v.toFixed(digits)).join("–")}`;
+    marks.push(`<g><title>${tip}</title>
+      <line x1="${dx}" y1="${y(row.interval[0])}" x2="${dx}" y2="${y(row.interval[1])}" stroke="var(--ink-2)" stroke-width="1.3"/>
+      <polygon points="${dx},${ey - 4.5} ${dx + 4.5},${ey} ${dx},${ey + 4.5} ${dx - 4.5},${ey}" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.4"/>
+      <circle cx="${x - 5}" cy="${y(row.measured)}" r="4.6" fill="${labColor(row.lab)}"/>
+      <text x="${x}" y="${labelY}" transform="rotate(${openWeight ? 40 : 32} ${x} ${labelY})" font-family="var(--sans)" font-size="11.5" fill="var(--ink-2)">${row.name}</text>
+    </g>`);
   });
-  svg.innerHTML = p.join("");
+  svg.innerHTML = marks.join("");
 }
 
-function renderAnchors() {
-  const svg = document.getElementById("anchorChart");
-  const pts = DATA.meta.oai_order.map(n => DATA.models.find(m => m.name === n));
-  const W = 760, HT = 300, padL = 46, padR = 44, padT = 14, padB = 62;
-  const vals = pts.flatMap(m => [m.oai_pub, m.interval[0], m.interval[1]]);
-  const yMin = Math.floor(Math.min(...vals) * 50) / 50, yMax = Math.ceil(Math.max(...vals) * 50) / 50;
-  const sx = (i) => padL + (i + 0.5) * ((W - padL - padR) / pts.length);
-  const sy = (v) => padT + ((yMax - v) / (yMax - yMin)) * (HT - padT - padB);
-  const p = [];
-  for (let t = yMin; t <= yMax + 1e-9; t += 0.04) {
-    p.push(`<line x1="${padL}" y1="${sy(t)}" x2="${W - padR}" y2="${sy(t)}" stroke="var(--line)"/>`);
-    p.push(`<text x="${padL - 8}" y="${sy(t) + 3.5}" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">${t.toFixed(2)}</text>`);
-  }
-  pts.forEach((m, i) => {
-    const x = sx(i), dx = 5;
-    p.push(`<line x1="${x + dx}" y1="${sy(m.interval[0])}" x2="${x + dx}" y2="${sy(m.interval[1])}" stroke="var(--ink-2)" stroke-width="1.3"/>`);
-    const ey = sy(m.dual_oai_est);
-    p.push(`<polygon points="${x + dx},${ey - 4.5} ${x + dx + 4.5},${ey} ${x + dx},${ey + 4.5} ${x + dx - 4.5},${ey}" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.4"><title>${m.name}: estimate ${m.dual_oai_est.toFixed(3)}</title></polygon>`);
-    p.push(`<circle cx="${x - dx}" cy="${sy(m.oai_pub)}" r="4.6" fill="var(--lab-openai)"><title>${m.name}: published ${m.oai_pub.toFixed(3)}</title></circle>`);
-    p.push(`<text x="${x}" y="${HT - padB + 16}" transform="rotate(32 ${x} ${HT - padB + 16})" text-anchor="start" font-family="var(--sans)" font-size="11.5" fill="var(--ink-2)">${m.name}</text>`);
-  });
-  svg.innerHTML = p.join("");
-}
-
-const holdouts = DATA.meta.anthropic.holdouts;
-const maxError = Math.ceil(Math.max(...holdouts.map(r => Math.abs(r.error_pct))));
-document.getElementById("antChecks").innerHTML = holdouts.map(r =>
-  `<tr><th scope="row">${r.name.replace(/^Claude /, "")}</th><td>${r.measured.toFixed(4)}</td>
-   <td>${r.predicted.toFixed(4)}</td><td>${r.error_pct >= 0 ? "+" : "−"}${Math.abs(r.error_pct).toFixed(2)}%</td>
-   <td class="error-plot"><span class="error-track" aria-hidden="true"><span class="error-mark" style="left:${50 + 50 * Math.min(0, r.error_pct) / maxError}%;width:${50 * Math.abs(r.error_pct) / maxError}%"></span></span></td></tr>`
-).join("");
 renderLeaderboard();
-renderOpen();
-renderAnchors();
+const openAI = DATA.meta.oai_order.map(name => {
+  const m = DATA.models.find(row => row.name === name);
+  return {name, lab: m.lab, measured: m.oai_pub, predicted: m.dual_oai_est, interval: m.interval};
+});
+renderLossChart("anchorChart", openAI, {step: 0.02, tick: 0.04});
+const claude = DATA.meta.anthropic.holdouts.map(row => ({...row, name: row.name.replace(/^Claude /, ""), lab: "Anthropic"}));
+renderLossChart("anthropicChart", claude, {step: 0.01, digits: 4});
+
+const openWeights = H.open_whitebox;
+for (const [id, group] of [["openCalibrationChart", "calibration"], ["openHeldOutChart", "held-out"]]) {
+  const rows = openWeights.filter(row => row.group === group).sort((a, b) => b.measured - a.measured);
+  renderLossChart(id, rows, {step: 0.05, scaleRows: openWeights, openWeight: true});
+}
 </script>
 </body>
 </html>
