@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from anpi_v2.calibration import ANTHROPIC_LOSS, ANTHROPIC_SOURCE, PUBLISHED_SCALES, anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, fit_shared_slope_wls, predict_ols_log, predict_shared_log, stress_suite
+from anpi_v2.calibration import ANTHROPIC_LOSS, ANTHROPIC_SOURCE, OPENAI_LOSS, PUBLISHED_SCALES, anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, fit_shared_slope_wls, predict_ols_log, predict_shared_log, stress_suite
 from anpi_v2 import evidence
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
@@ -163,10 +163,11 @@ def build_data() -> dict:
     def x_dual_auc(nm: str) -> float:
         return 0.5 * ((raw_cl[nm] - mu_cl) / sd_cl + (raw_v1[nm] - mu_v1) / sd_v1)
 
-    oai_ys = np.array([v1[n]["oai_bpb"] for n in OAI_ASC], dtype=float)
-    ox_dual = np.array([x_dual(n) for n in OAI_ASC], dtype=float)
-    ox_cloze = np.array([x_cloze(n) for n in OAI_ASC], dtype=float)
-    ox_v1 = np.array([x_v1(n) for n in OAI_ASC], dtype=float)
+    oai_names = list(OPENAI_LOSS)
+    oai_ys = np.array([OPENAI_LOSS[n] for n in oai_names], dtype=float)
+    ox_dual = np.array([x_dual(n) for n in oai_names], dtype=float)
+    ox_cloze = np.array([x_cloze(n) for n in oai_names], dtype=float)
+    ox_v1 = np.array([x_v1(n) for n in oai_names], dtype=float)
 
     dual_lo, dual_hi = min(ox_dual), max(ox_dual)
     cloze_lo, cloze_hi = min(ox_cloze), max(ox_cloze)
@@ -443,8 +444,8 @@ def build_data() -> dict:
         _, oai_dual_ci = predict_ols_log(fit_oai_dual, xd)
         oai_cloze_est, oai_cloze_ci = predict_ols_log(fit_oai_cloze, xc)
         oai_v1_est, oai_v1_ci = predict_ols_log(fit_oai_v1, xv)
-        is_oai_pub = nm in OAI_ASC
-        pub_oai = float(m1["oai_bpb"]) if is_oai_pub else None
+        is_oai_pub = nm in OPENAI_LOSS
+        pub_oai = float(OPENAI_LOSS[nm]) if is_oai_pub else None
 
         anpi_exact = bool(m1.get("anpi_exact")) and r["provider"] == "tinker"
         anpi_bpb = float(m1["anpi_bpb"]) if anpi_exact else None
@@ -580,7 +581,7 @@ def build_data() -> dict:
                 "loo_mape": round(float(np.mean([abs(r["error_pct"]) for r in ant_holdouts])), 5),
                 "loo_mape_ols": ant_stress["dual"]["loo_mean"],
             },
-            "oai_order": OAI_ASC,
+            "oai_order": oai_names,
             "oai_fits": {"dual": fit_oai_dual, "cloze": fit_oai_cloze, "v1": fit_oai_v1},
             "open12_fits": {"dual_t1": fit_open12_dual_t1, "cloze": fit_open12_cloze, "v1": fit_open12_v1},
             "elie14_fits": {"dual_t1": fit_elie14_dual_t1, "cloze": fit_elie14_cloze, "v1": fit_elie14_v1},

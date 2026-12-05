@@ -16,14 +16,14 @@
     "v1_runner_models": 105,
     "v1_ranking_models": 118,
     "oai_fit": {
-      "a": -0.10740888808395391,
-      "b": 0.06532357381372574,
-      "s2": 6.549769970087466e-05
+      "a": -0.11844131885432874,
+      "b": 0.059690872560349315,
+      "s2": 0.00026214498054894533
     },
     "ant_fit": {
-      "a": -1.2625403413777503,
-      "b": 0.06532357381372574,
-      "s2": 0.00019426258812288013
+      "a": -1.2712140335549411,
+      "b": 0.059690872560349315,
+      "s2": 0.0002204130661067297
     }
   },
   "mixes": {
@@ -252,7 +252,7 @@
     {
       "name": "Claude Fable 5.2",
       "lab": "Anthropic",
-      "dual": 0.75,
+      "dual": 0.754,
       "cloze_only": 0.756,
       "top1_only": 0.751,
       "gap_pct": -0.66
@@ -260,7 +260,7 @@
     {
       "name": "Gemini 4 Carbon",
       "lab": "Google",
-      "dual": 0.761,
+      "dual": 0.764,
       "cloze_only": 0.781,
       "top1_only": 0.752,
       "gap_pct": -3.71
@@ -268,7 +268,7 @@
     {
       "name": "GPT-6.2 Astra",
       "lab": "OpenAI",
-      "dual": 0.763,
+      "dual": 0.765,
       "cloze_only": 0.764,
       "top1_only": 0.765,
       "gap_pct": 0.13
@@ -276,7 +276,7 @@
     {
       "name": "Gemini 4 Argon",
       "lab": "Google",
-      "dual": 0.764,
+      "dual": 0.766,
       "cloze_only": 0.78,
       "top1_only": 0.757,
       "gap_pct": -2.95
@@ -284,7 +284,7 @@
     {
       "name": "Gemini 4 Neon",
       "lab": "Google",
-      "dual": 0.773,
+      "dual": 0.774,
       "cloze_only": 0.791,
       "top1_only": 0.764,
       "gap_pct": -3.41
@@ -292,7 +292,7 @@
     {
       "name": "GPT-6 Astra",
       "lab": "OpenAI",
-      "dual": 0.778,
+      "dual": 0.779,
       "cloze_only": 0.785,
       "top1_only": 0.777,
       "gap_pct": -1.02
@@ -300,7 +300,7 @@
     {
       "name": "Claude Opus 5.5",
       "lab": "Anthropic",
-      "dual": 0.78,
+      "dual": 0.781,
       "cloze_only": 0.792,
       "top1_only": 0.776,
       "gap_pct": -2.02
@@ -308,7 +308,7 @@
     {
       "name": "Claude Fable 5.1",
       "lab": "Anthropic",
-      "dual": 0.782,
+      "dual": 0.783,
       "cloze_only": 0.795,
       "top1_only": 0.777,
       "gap_pct": -2.26
@@ -316,7 +316,7 @@
     {
       "name": "GPT-6.1 Sol",
       "lab": "OpenAI",
-      "dual": 0.785,
+      "dual": 0.786,
       "cloze_only": 0.79,
       "top1_only": 0.785,
       "gap_pct": -0.63
@@ -324,7 +324,7 @@
     {
       "name": "GPT-6.2 Sol",
       "lab": "OpenAI",
-      "dual": 0.793,
+      "dual": 0.792,
       "cloze_only": 0.787,
       "top1_only": 0.799,
       "gap_pct": 1.52
@@ -332,7 +332,7 @@
     {
       "name": "Claude Fable 5",
       "lab": "Anthropic",
-      "dual": 0.801,
+      "dual": 0.8,
       "cloze_only": 0.809,
       "top1_only": 0.798,
       "gap_pct": -1.36
@@ -340,7 +340,7 @@
     {
       "name": "Gemini 4 Hydrogen",
       "lab": "Google",
-      "dual": 0.803,
+      "dual": 0.802,
       "cloze_only": 0.805,
       "top1_only": 0.804,
       "gap_pct": -0.12
@@ -348,7 +348,7 @@
     {
       "name": "GPT-6.1 Terra",
       "lab": "OpenAI",
-      "dual": 0.81,
+      "dual": 0.809,
       "cloze_only": 0.815,
       "top1_only": 0.809,
       "gap_pct": -0.74
@@ -356,7 +356,7 @@
     {
       "name": "Gemini 3.1 Pro",
       "lab": "Google",
-      "dual": 0.81,
+      "dual": 0.809,
       "cloze_only": 0.825,
       "top1_only": 0.802,
       "gap_pct": -2.79
@@ -368,8 +368,8 @@
       "n": 11
     },
     "Google": {
-      "mean_gap_pct": -3.38,
-      "n": 7
+      "mean_gap_pct": -3.47,
+      "n": 10
     },
     "OpenAI": {
       "mean_gap_pct": 0.31,
@@ -397,7 +397,7 @@
       "a": "Claude Fable 5.2",
       "b": "Gemini 4 Carbon",
       "same_lab": false,
-      "gap_pct": 1.44,
+      "gap_pct": 1.33,
       "paired_sd_pct": 0.57,
       "p_a_better": 99.6
     },
@@ -405,7 +405,7 @@
       "a": "Claude Fable 5.2",
       "b": "GPT-6.2 Astra",
       "same_lab": false,
-      "gap_pct": 1.64,
+      "gap_pct": 1.5,
       "paired_sd_pct": 0.59,
       "p_a_better": 100.0
     },
@@ -413,7 +413,7 @@
       "a": "Gemini 4 Carbon",
       "b": "GPT-6.2 Astra",
       "same_lab": false,
-      "gap_pct": 0.2,
+      "gap_pct": 0.17,
       "paired_sd_pct": 0.56,
       "p_a_better": 63.3
     },
@@ -421,7 +421,7 @@
       "a": "GPT-6.2 Astra",
       "b": "Gemini 4 Argon",
       "same_lab": false,
-      "gap_pct": 0.17,
+      "gap_pct": 0.16,
       "paired_sd_pct": 0.56,
       "p_a_better": 62.9
     },
@@ -429,7 +429,7 @@
       "a": "GPT-6.2 Astra",
       "b": "GPT-6 Astra",
       "same_lab": true,
-      "gap_pct": 2.01,
+      "gap_pct": 1.83,
       "paired_sd_pct": 0.47,
       "p_a_better": 100.0
     },
@@ -437,7 +437,7 @@
       "a": "Gemini 4 Carbon",
       "b": "Gemini 4 Neon",
       "same_lab": true,
-      "gap_pct": 1.54,
+      "gap_pct": 1.4,
       "paired_sd_pct": 0.52,
       "p_a_better": 99.9
     },
@@ -445,7 +445,7 @@
       "a": "Claude Fable 5.2",
       "b": "Claude Opus 5.5",
       "same_lab": true,
-      "gap_pct": 4.0,
+      "gap_pct": 3.66,
       "paired_sd_pct": 0.55,
       "p_a_better": 100.0
     },
@@ -453,7 +453,7 @@
       "a": "GPT-6 Astra",
       "b": "GPT-6.1 Sol",
       "same_lab": true,
-      "gap_pct": 0.93,
+      "gap_pct": 0.85,
       "paired_sd_pct": 0.38,
       "p_a_better": 98.9
     }
@@ -555,11 +555,11 @@
     }
   },
   "anthropic_diag": {
-    "one_param_transfer_loo": 1.24,
+    "one_param_transfer_loo": 1.37,
     "shared_ant_up2": 0.7,
     "shared_ant_fwd5": 0.99,
     "resid_sd_in_x": {
-      "oai": 0.1246,
+      "oai": 0.2765,
       "ant": 0.2008,
       "elie": 0.2011,
       "open12": 0.235

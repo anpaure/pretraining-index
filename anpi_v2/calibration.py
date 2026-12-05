@@ -22,6 +22,24 @@ _T975 = {
     10: 2.228,
     11: 2.201,
     12: 2.179,
+    13: 2.160,
+    14: 2.145,
+    15: 2.131,
+    16: 2.120,
+    17: 2.110,
+    18: 2.101,
+    19: 2.093,
+    20: 2.086,
+    21: 2.080,
+    22: 2.074,
+    23: 2.069,
+    24: 2.064,
+    25: 2.060,
+    26: 2.056,
+    27: 2.052,
+    28: 2.048,
+    29: 2.045,
+    30: 2.042,
 }
 
 OAI_ASC = [
@@ -41,6 +59,29 @@ OAI_ASC = [
 # appending one entry here; the shared-slope fit, leaderboard toggle, intervals, and
 # accuracy charts pick it up automatically.
 OPENAI_SOURCE = "https://openai.com/index/perplexity-and-intelligence/"
+OPENAI_LOSS = {
+    "GPT-4o-mini": 0.982,
+    "gpt-oss-120b": 0.950,
+    "GPT-5.4 Nano": 0.945,
+    "GPT-5.4 Mini": 0.913,
+    "GPT-4o": 0.904,
+    "GPT-4.1": 0.902,
+    "GPT-5": 0.893,
+    "GPT-5.1": 0.893,
+    "GPT-5.6 Luna": 0.889,
+    "GPT-5.2": 0.888,
+    "GPT-6 Luna": 0.884,
+    "GPT-5.4": 0.871,
+    "GPT-5.6 Terra": 0.862,
+    "GPT-5.5": 0.848,
+    "GPT-6 Sol": 0.838,
+    "GPT-5.6 Sol": 0.828,
+    "GPT-6.1 Terra": 0.813,
+    "GPT-6.1 Sol": 0.788,
+    "GPT-6 Astra": 0.783,
+    "GPT-6.2 Sol": 0.772,
+    "GPT-6.2 Astra": 0.761,
+}
 ANTHROPIC_SOURCE = "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier"
 ANTHROPIC_LOSS = {
     "Claude Sonnet 4.5": 0.2697,
@@ -67,8 +108,8 @@ PUBLISHED_SCALES = [
         "bar_strong": 0.70,
         "chart_step": 0.02,
         "chart_tick": 0.04,
-        "order": OAI_ASC,
-        "losses": None,  # loaded from v1 calibrated oai_bpb
+        "order": list(OPENAI_LOSS),
+        "losses": OPENAI_LOSS,
     },
     {
         "key": "anthropic",
@@ -233,7 +274,8 @@ def predict_shared_log(
         half = lab_fit["tcrit"] * math.sqrt(lab_fit["s2"] + fit_var)
     else:
         half = math.sqrt(
-            (lab_fit["tcrit"] ** 2) * fit_var + (1.96 * lab_fit["b"] * sigma_x) ** 2
+            (lab_fit["tcrit"] ** 2) * (lab_fit["s2"] + fit_var)
+            + (1.96 * lab_fit["b"] * sigma_x) ** 2
         )
     return math.exp(ly_hat), [
         round(math.exp(ly_hat - half), 4),

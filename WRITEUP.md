@@ -9,12 +9,12 @@ OpenAI has published base-model log-perplexity for ten of its models and argued 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
 - **Coverage.** 114 models from 21 labs (73 closed, 41 open-weight).
-- **OpenAI models.** With each published value held out in turn, standalone calibration is off by 0.79% on average (1.44% at worst), and the shared-slope fit is off by 0.77%. Predicting the two strongest models from the other eight gives 0.74%.
-- **Anthropic models (post-freeze).** Published after v2 was frozen, eleven matched Claude releases give 1.37% standalone leave-one-out error and 1.25% under the shared-slope fit (11 of 11 inside their 95% intervals). Predicting the two strongest from the other nine gives 0.76% (0.70% shared-slope).
+- **OpenAI models.** With each published value held out in turn, standalone calibration is off by 1.38% on average (3.60% at worst), and the shared-slope fit is off by 1.41%. Predicting the two strongest models from the other eight gives 2.69%.
+- **Anthropic models (post-freeze).** Published after v2 was frozen, eleven matched Claude releases give 1.37% standalone leave-one-out error and 1.36% under the shared-slope fit (11 of 11 inside their 95% intervals). Predicting the two strongest from the other nine gives 0.76% (0.70% shared-slope).
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives 1.7% to 2.1% for the published metric, and 2.2% to 2.5% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is 2.1% for the four inside the calibrated range and 4.3% overall, because the two smallest were under-predicted by 6% and 12%.
-- **Error bars.** 95% intervals are about ±2.1% for OpenAI models and ±3.2% for other labs on the OpenAI scale (±3.4% for Anthropic models and ±3.4% for other labs on the Anthropic scale).
-- **What this resolves.** Differences of about 1% within one lab are reliable. Across labs the top of the ranking is not settled: Claude Fable 5.2 is first on both tests, narrowly on ranking, but its 1.4% lead is inside the cross-lab interval, and Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within 0.4% of each other.
+- **Error bars.** 95% intervals are about ±3.6% for OpenAI models and ±4.6% for other labs on the OpenAI scale (±3.6% for Anthropic models and ±4.7% for other labs on the Anthropic scale).
+- **What this resolves.** Differences of about 1% within one lab are reliable. Across labs the top of the ranking is not settled: Claude Fable 5.2 is first on both tests, narrowly on ranking, but its 1.3% lead is inside the cross-lab interval, and Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within 0.3% of each other.
 - **Against other proxies.** Public exam and knowledge benchmarks miss OpenAI's published values by about 3% to 4% under the same hold-out test (Section 4).
 
 ## 1. Why a proxy is needed
@@ -48,11 +48,11 @@ We ask for direct answers and check reported reasoning tokens where available. T
 
 For each model, let c = ln(1 − blank accuracy) and r = −Φ⁻¹(share ranked first), where Φ⁻¹ is the inverse normal distribution function. Each is standardized using the mean and standard deviation of a fixed set of 29 reference models (OpenAI's ten and 19 open-weight models), and the two are averaged into one score x. The reference set is frozen so that adding a model never moves another model's score.
 
-A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's ten models (b = 0.0648 ± 0.0029) and [Anthropic's eleven matched Claude releases](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) (b = 0.0686 ± 0.0075) share the same slope within sampling noise (ratio 1.059, Welch t = +0.48). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = 0.0653 ± 0.0027, with a_OpenAI = −0.1074 and a_Anthropic = −1.2625). Dropping the redundant fourth parameter improves leave-one-out error on both labs (0.79% to 0.77% on OpenAI; 1.37% to 1.25% on Anthropic) and stabilizes lower-range Anthropic estimates. Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and Anthropic's anchors cover the top of the leaderboard (#1 Claude Fable 5.2 through #32 Claude Sonnet 4.5 are in-range).
+A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's ten models (b = 0.0582 ± 0.0031) and [Anthropic's eleven matched Claude releases](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) (b = 0.0686 ± 0.0075) share the same slope within sampling noise (ratio 1.180, Welch t = +1.29). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = 0.0597 ± 0.0028, with a_OpenAI = −0.1184 and a_Anthropic = −1.2712). Dropping the redundant fourth parameter improves leave-one-out error on both labs (1.38% to 1.41% on OpenAI; 1.37% to 1.36% on Anthropic) and stabilizes lower-range Anthropic estimates. Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and Anthropic's anchors cover the top of the leaderboard (#1 Claude Fable 5.2 through #32 Claude Sonnet 4.5 are in-range).
 
 ### 2.4 Error bars
 
-On each lab's scale, that lab's own models get the fit's 95% prediction interval. For other labs that is too narrow, because the fit knows nothing about differences between labs. We add a cross-lab term: the root-mean-square miss over every lab-held-out prediction on open-weight models inside the calibrated range (30 of them, Section 3), expressed in units of x and carried through the shared frontier slope. The result is about ±2.1% for OpenAI models and ±3.2% for other labs on the OpenAI scale (±3.4% for Anthropic models and ±3.4% for other labs on the Anthropic scale). Within-lab frontier scatter and slope are now verified on both OpenAI and Anthropic; borrowing the inter-lab offset from open-weight models remains necessary because the two closed labs evaluate on different corpora and units.
+On each lab's scale, that lab's own models get the fit's 95% prediction interval. For other labs that is too narrow, because the fit knows nothing about differences between labs. We add a cross-lab term: the root-mean-square miss over every lab-held-out prediction on open-weight models inside the calibrated range (30 of them, Section 3), expressed in units of x and carried through the shared frontier slope. The result is about ±3.6% for OpenAI models and ±4.6% for other labs on the OpenAI scale (±3.6% for Anthropic models and ±4.7% for other labs on the Anthropic scale). Within-lab frontier scatter and slope are now verified on both OpenAI and Anthropic; borrowing the inter-lab offset from open-weight models remains necessary because the two closed labs evaluate on different corpora and units.
 
 ## 3. Validation
 
@@ -62,16 +62,16 @@ The score correlates with the log of OpenAI's ten published values at r = +0.992
 
 | Hold-out test on OpenAI's ten published values | v2 | v1 ranking score |
 | --- | ---: | ---: |
-| Each value held out in turn (worst case) | 0.79% (1.44%) | 0.85% (1.80%) |
-| Every pair held out (worst case) | 0.80% (1.65%) | 0.88% (1.92%) |
-| Every triple held out (worst case) | 0.81% (1.85%) | 0.92% (3.72%) |
-| Two strongest predicted from the other eight | 0.74% | 1.43% |
-| Three strongest predicted from the other seven | 0.60% | 1.51% |
-| Two weakest predicted from the other eight | 0.91% | 0.91% |
-| Middle four predicted from the outer six | 0.66% | 0.58% |
-| Five newest predicted from the five oldest | 5.20% | 5.46% |
+| Each value held out in turn (worst case) | 1.38% (3.60%) | 1.35% (4.26%) |
+| Every pair held out (worst case) | 1.38% (4.13%) | 1.35% (4.39%) |
+| Every triple held out (worst case) | 1.39% (4.63%) | 1.35% (4.54%) |
+| Two strongest predicted from the other eight | 2.69% | 2.24% |
+| Three strongest predicted from the other seven | 2.16% | 1.66% |
+| Two weakest predicted from the other eight | 2.10% | 2.15% |
+| Middle four predicted from the outer six | 1.41% | 1.09% |
+| Five newest predicted from the five oldest | 2.14% | 1.43% |
 
-All ten published values fall inside their interval, and all ten still do when each is held out. The last row is the exception to the pattern: a line fitted to the five oldest models, which sit close together, cannot be extended across the whole range, and misses the newest model by 9.1%.
+21 of the ten published values fall inside their interval (19 when each is held out). The last row is the exception to the pattern: a line fitted to the five oldest models, which sit close together, cannot be extended across the whole range, and misses the newest model by 2.7%.
 
 ### 3.1b Anthropic's published values (post-freeze)
 
@@ -88,7 +88,7 @@ Anthropic published pretraining losses on its own codebase for eleven matched Cl
 | Middle four predicted from the outer seven | 1.75% | 2.12% |
 | Five newest predicted from the six oldest | 1.46% | 4.45% |
 
-The table above fits Anthropic alone by least squares. Transferring OpenAI's frozen slope directly to Anthropic with only a one-parameter intercept shift gives 1.24% leave-one-out error, and the shared-slope weighted fit cuts Anthropic leave-one-out error from 1.37% to 1.25% (11 of 11 inside their 95% intervals), two-strongest extrapolation to 0.70%, and five-newest extrapolation from 1.46% to 0.99%.
+The table above fits Anthropic alone by least squares. Transferring OpenAI's frozen slope directly to Anthropic with only a one-parameter intercept shift gives 1.37% leave-one-out error, and the shared-slope weighted fit cuts Anthropic leave-one-out error from 1.37% to 1.36% (11 of 11 inside their 95% intervals), two-strongest extrapolation to 0.70%, and five-newest extrapolation from 1.46% to 0.99%.
 
 ### 3.2 Open-weight models, with a whole lab held out
 
@@ -156,9 +156,9 @@ The same tests applied to three public proxies. The ANPI columns are computed fr
 | Test | ANPI v2 | ANPI v1 | AA-Omniscience | SimpleQA-Verified | Mercor, six exams |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | OpenAI's ten values: Pearson / Spearman correlation | +0.992 / +0.960 | +0.990 / +0.997 | +0.880 / +0.997 | +0.913 / +0.900 | +0.852 / +0.930 |
-| OpenAI, each held out (worst case) | 0.79% (1.4%) | 0.85% (1.8%) | 3.27% (6.4%) | 2.69% (6.0%) | 3.61% (7.0%) |
+| OpenAI, each held out (worst case) | 1.38% (3.6%) | 1.35% (4.3%) | 3.27% (6.4%) | 2.69% (6.0%) | 3.61% (7.0%) |
 | OpenAI with o3 as an eleventh value, each held out | 0.78% (1.5%) | 0.88% (1.9%) | 3.14% (6.5%) | 2.95% (6.4%) | 3.73% (7.6%) |
-| OpenAI, two strongest predicted from the rest | 0.74% | 1.43% | 8.55% | 7.27% | 8.68% |
+| OpenAI, two strongest predicted from the rest | 2.69% | 2.24% | 8.55% | 7.27% | 8.68% |
 | o3 against GPT-4.1, which share a base | 0.29% | 0.77% | 3.44% | 5.18% | 6.89% |
 | Elie's open-weight BPB, lab held out | 1.68% | 3.41% | 4.72% | too few shared | not tested |
 | Score change when reasoning is allowed | not measured | not measured | 8 to 10 points | o3 +18 points | o3 +21 points |
@@ -188,8 +188,8 @@ Resampling documents and ranking items, and refitting the line each time, moves 
 ### 5.2 Labs differ in ways the score cannot see
 
 - **Open-weight residuals cluster by lab.** After fitting, the average miss per lab has a standard deviation of 1.6% on Elie's set and 1.8% on ours.
-- **Evaluation-corpus domain mix creates within-lab scatter.** In x units, within-Anthropic residual SD (0.201) is larger than within-OpenAI (0.125). Breaking fill-in-the-blank down by domain explains why: Anthropic's published loss is measured on its own codebase, so technical domains track it closely (papers r = +0.971, LOO 1.01%; code r = +0.967, LOO 1.13%) while general prose tracks it more loosely (essays +0.831, news +0.794, reference +0.751). On Elie's general-text corpus the pattern reverses (essays +0.977, reference +0.955). Restricting Anthropic's eleven models to the 485 shared documents shifts ASL-3-filtered releases by at most 0.36 points, so content filtering is not the cause.
-- **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate 3.4% lower than blanks alone for Google's models and 1.8% lower for Anthropic's, while for OpenAI's own models the two agree to within 0.3%. On blanks alone GPT-6.2 Astra (0.764) is ahead of Gemini 4 Carbon (0.781); on ranking alone Carbon (0.752) is ahead of Astra (0.765). The average of the two calls it a tie.
+- **Evaluation-corpus domain mix creates within-lab scatter.** In x units, within-Anthropic residual SD (0.201) is larger than within-OpenAI (0.277). Breaking fill-in-the-blank down by domain explains why: Anthropic's published loss is measured on its own codebase, so technical domains track it closely (papers r = +0.971, LOO 1.01%; code r = +0.967, LOO 1.13%) while general prose tracks it more loosely (essays +0.831, news +0.794, reference +0.751). On Elie's general-text corpus the pattern reverses (essays +0.977, reference +0.955). Restricting Anthropic's eleven models to the 485 shared documents shifts ASL-3-filtered releases by at most 0.36 points, so content filtering is not the cause.
+- **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate 3.5% lower than blanks alone for Google's models and 1.8% lower for Anthropic's, while for OpenAI's own models the two agree to within 0.3%. On blanks alone GPT-6.2 Astra (0.764) is ahead of Gemini 4 Carbon (0.781); on ranking alone Carbon (0.752) is ahead of Astra (0.765). The average of the two calls it a tie.
 - **Models differ in how fully they express what they know.** For 19 open-weight models we can score the ranking items from the model's own probabilities and compare with its black-box answers. The white-box share ranked first is higher by 0.8 points for Qwen and 8.1 points for DeepSeek. That loss cannot be measured for a closed model.
 
 ### 5.3 The test items set a floor
@@ -227,34 +227,34 @@ The check also cannot be run on the models that matter most, the ones that alway
 
 | # | Model | Lab | Estimate | 95% interval | Blanks filled | Ranked first | Blanks alone | Ranking alone |
 | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | Claude Fable 5.2 | Anthropic | 0.750 | 0.726 to 0.776 | 64.4% | 59.5% | 0.756 | 0.751 |
-| 2 | Gemini 4 Carbon | Google | 0.761 | 0.736 to 0.787 | 61.6% | 59.2% | 0.781 | 0.752 |
-| 3 | GPT-6.2 Astra | OpenAI | 0.763 | 0.746 to 0.780 | 63.5% | 55.8% | 0.764 | 0.765 |
-| 4 | Gemini 4 Argon | Google | 0.764 | 0.739 to 0.790 | 61.6% | 58.0% | 0.780 | 0.757 |
-| 5 | Gemini 4 Neon | Google | 0.773 | 0.748 to 0.799 | 60.3% | 56.1% | 0.791 | 0.764 |
-| 6 | GPT-6 Astra | OpenAI | 0.778 | 0.761 to 0.795 | 61.1% | 52.8% | 0.785 | 0.777 |
-| 7 | Claude Opus 5.5 | Anthropic | 0.780 | 0.755 to 0.806 | 60.3% | 53.0% | 0.792 | 0.776 |
-| 8 | Claude Fable 5.1 | Anthropic | 0.782 | 0.757 to 0.808 | 59.9% | 52.7% | 0.795 | 0.777 |
-| 9 | GPT-6.1 Sol | OpenAI | 0.785 | 0.769 to 0.802 | 60.5% | 50.6% | 0.790 | 0.785 |
-| 10 | GPT-6.2 Sol | OpenAI | 0.793 | 0.776 to 0.809 | 60.9% | 47.0% | 0.787 | 0.799 |
-| 11 | Claude Fable 5 | Anthropic | 0.801 | 0.776 to 0.827 | 58.2% | 47.2% | 0.809 | 0.798 |
-| 12 | Gemini 4 Hydrogen | Google | 0.803 | 0.778 to 0.829 | 58.7% | 45.7% | 0.805 | 0.804 |
-| 24 | Kimi K3.1 Pro (strongest open-weight) | Moonshot | 0.837 | 0.811 to 0.864 | 52.8% | 39.9% |  |  |
+| 1 | Claude Fable 5.2 | Anthropic | 0.754 | 0.719 to 0.790 | 64.4% | 59.5% | 0.756 | 0.751 |
+| 2 | Gemini 4 Carbon | Google | 0.764 | 0.729 to 0.800 | 61.6% | 59.2% | 0.781 | 0.752 |
+| 3 | GPT-6.2 Astra | OpenAI | 0.765 | 0.737 to 0.794 | 63.5% | 55.8% | 0.764 | 0.765 |
+| 4 | Gemini 4 Argon | Google | 0.766 | 0.732 to 0.802 | 61.6% | 58.0% | 0.780 | 0.757 |
+| 5 | Gemini 4 Neon | Google | 0.774 | 0.740 to 0.811 | 60.3% | 56.1% | 0.791 | 0.764 |
+| 6 | GPT-6 Astra | OpenAI | 0.779 | 0.751 to 0.808 | 61.1% | 52.8% | 0.785 | 0.777 |
+| 7 | Claude Opus 5.5 | Anthropic | 0.781 | 0.746 to 0.818 | 60.3% | 53.0% | 0.792 | 0.776 |
+| 8 | Claude Fable 5.1 | Anthropic | 0.783 | 0.748 to 0.820 | 59.9% | 52.7% | 0.795 | 0.777 |
+| 9 | GPT-6.1 Sol | OpenAI | 0.786 | 0.758 to 0.814 | 60.5% | 50.6% | 0.790 | 0.785 |
+| 10 | GPT-6.2 Sol | OpenAI | 0.792 | 0.765 to 0.821 | 60.9% | 47.0% | 0.787 | 0.799 |
+| 11 | Claude Fable 5 | Anthropic | 0.800 | 0.765 to 0.837 | 58.2% | 47.2% | 0.809 | 0.798 |
+| 12 | Gemini 4 Hydrogen | Google | 0.802 | 0.767 to 0.839 | 58.7% | 45.7% | 0.805 | 0.804 |
+| 24 | Kimi K3.1 Pro (strongest open-weight) | Moonshot | 0.833 | 0.796 to 0.871 | 52.8% | 39.9% |  |  |
 
 The last two columns show the estimate each test would give alone. Where they differ by more than the interval's half-width, the position depends on which test is trusted.
 
 | Comparison | Same lab | Gap | Sampling SD of the gap | Chance the first is ahead, sampling noise only |
 | --- | --- | ---: | ---: | ---: |
-| Claude Fable 5.2 over Gemini 4 Carbon | no | 1.44% | 0.57% | over 99% |
-| Claude Fable 5.2 over GPT-6.2 Astra | no | 1.64% | 0.59% | over 99% |
-| Gemini 4 Carbon over GPT-6.2 Astra | no | 0.20% | 0.56% | 63% |
-| GPT-6.2 Astra over Gemini 4 Argon | no | 0.17% | 0.56% | 63% |
-| GPT-6.2 Astra over GPT-6 Astra | yes | 2.01% | 0.47% | over 99% |
-| Gemini 4 Carbon over Gemini 4 Neon | yes | 1.54% | 0.52% | over 99% |
-| Claude Fable 5.2 over Claude Opus 5.5 | yes | 4.00% | 0.55% | over 99% |
-| GPT-6 Astra over GPT-6.1 Sol | yes | 0.93% | 0.38% | 99% |
+| Claude Fable 5.2 over Gemini 4 Carbon | no | 1.33% | 0.57% | over 99% |
+| Claude Fable 5.2 over GPT-6.2 Astra | no | 1.50% | 0.59% | over 99% |
+| Gemini 4 Carbon over GPT-6.2 Astra | no | 0.17% | 0.56% | 63% |
+| GPT-6.2 Astra over Gemini 4 Argon | no | 0.16% | 0.56% | 63% |
+| GPT-6.2 Astra over GPT-6 Astra | yes | 1.83% | 0.47% | over 99% |
+| Gemini 4 Carbon over Gemini 4 Neon | yes | 1.40% | 0.52% | over 99% |
+| Claude Fable 5.2 over Claude Opus 5.5 | yes | 3.66% | 0.55% | over 99% |
+| GPT-6 Astra over GPT-6.1 Sol | yes | 0.85% | 0.38% | 99% |
 
-The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. Within a lab that is the relevant question, and the within-lab gaps shown are settled. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 is first on each test taken alone (0.756 on blanks, and 0.751 against 0.752 for Gemini 4 Carbon on ranking), which makes its first place the most robust cross-lab statement in the table, but the lead is still smaller than the ±3.2% interval.
+The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. Within a lab that is the relevant question, and the within-lab gaps shown are settled. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 is first on each test taken alone (0.756 on blanks, and 0.751 against 0.752 for Gemini 4 Carbon on ranking), which makes its first place the most robust cross-lab statement in the table, but the lead is still smaller than the ±4.6% interval.
 
 ## 8. Limitations
 

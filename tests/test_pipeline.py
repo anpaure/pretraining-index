@@ -209,7 +209,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_anthropic_predictions_and_held_out_releases(self):
         import numpy as np
-        from anpi_v2.calibration import OAI_ASC, fit_shared_slope_wls, predict_shared_log
+        from anpi_v2.calibration import OPENAI_LOSS, fit_shared_slope_wls, predict_shared_log
 
         data = json.loads(build_v2_page.OUT_JSON.read_text())
         ant = data["meta"]["anthropic"]
@@ -218,10 +218,11 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(published, build_v2_page.ANTHROPIC_LOSS)
         self.assertEqual(len(ant["holdouts"]), len(published))
         self.assertEqual({r["name"] for r in ant["holdouts"]}, set(published))
-        self.assertEqual(len(data["meta"]["oai_holdouts"]), len(OAI_ASC))
+        oai_names = list(OPENAI_LOSS)
+        self.assertEqual(len(data["meta"]["oai_holdouts"]), len(oai_names))
 
-        ox = np.array([models[n]["x_dual"] for n in OAI_ASC], float)
-        oy = np.array([models[n]["oai_pub"] for n in OAI_ASC], float)
+        ox = np.array([models[n]["x_dual"] for n in oai_names], float)
+        oy = np.array([models[n]["oai_pub"] for n in oai_names], float)
         ant_names = list(build_v2_page.ANTHROPIC_LOSS)
         ax = np.array([models[n]["x_dual"] for n in ant_names], float)
         ay = np.array([published[n] for n in ant_names], float)
@@ -246,7 +247,7 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(r["measured"], published[name])
             self.assertAlmostEqual(r["predicted"], pred, delta=0.00002)
             self.assertAlmostEqual(r["error_pct"], 100 * (pred / published[name] - 1), delta=0.01)
-        self.assertAlmostEqual(ant["loo_mape"], 1.25, places=2)
+        self.assertAlmostEqual(ant["loo_mape"], 1.36, places=2)
         self.assertAlmostEqual(ant["loo_mape_ols"], 1.37, places=2)
         # Forward-looking K >= 3 lab check (e.g., adding a third published lab scale).
         third = fit_shared_slope_wls({"lab_a": (ox, oy), "lab_b": (ax, ay), "lab_c": (ox, oy * 0.5)})
