@@ -148,7 +148,7 @@
   .scale-btn { border: 0; background: transparent; color: var(--ink-2); font: 500 12px/1 var(--sans); padding: 6px 11px; border-radius: 6px; transition: background 0.15s, color 0.15s; }
   .scale-btn:hover { color: var(--ink); }
   .scale-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
-  .lb-head, .lb-row { display: grid; grid-template-columns: 28px minmax(175px, 1fr) minmax(75px, 1.1fr) repeat(var(--n-scales, 2), 86px); align-items: center; gap: 14px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  .lb-head, .lb-row { display: grid; grid-template-columns: 28px minmax(175px, 1fr) minmax(75px, 1.1fr) 74px repeat(var(--n-scales, 2), 86px); align-items: center; gap: 14px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
   .lb-head { padding: 8px 6px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line-strong); }
   .lb-head .scale-label.active { color: var(--ink); }
   .scale-cell.active .lb-val { color: var(--ink); }
@@ -173,6 +173,8 @@
   .ci-line { position: absolute; top: 6.25px; height: 1.5px; background: var(--whisker); z-index: 2; }
   .ci-cap { position: absolute; top: 3px; width: 1.5px; height: 8px; background: var(--whisker); z-index: 2; }
   .lb-val { font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 44px; }
+  .anpi-cell { text-align: right; display: grid; justify-items: end; gap: 4px; }
+  .anpi-cell .lb-val { color: var(--ink); }
   .scale-cell { text-align: right; display: grid; justify-items: end; gap: 4px; }
   .lb-head .scale-label { text-align: right; }
   .lb-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 12px; color: var(--ink-2); }
@@ -186,7 +188,7 @@
     .nav-links { display: none; }
     .stat-strip { grid-template-columns: repeat(2, 1fr); }
     .hero { padding: 24px 0 20px; }
-    .lb-head, .lb-row { grid-template-columns: 20px minmax(0,1fr) repeat(var(--n-scales, 2), 64px); gap: 6px; }
+    .lb-head, .lb-row { grid-template-columns: 20px minmax(0,1fr) 54px repeat(var(--n-scales, 2), 64px); gap: 6px; }
     .lb-head > div:nth-child(3) { display: none; }
     .lb-bar-cell { display: none; }
     .lb-model { gap: 4px; flex-wrap: wrap; }
@@ -239,7 +241,7 @@
   <section id="leaderboard">
     <h2 class="sec-title">Leaderboard</h2>
     <div class="lb-toolbar">
-      <p class="sec-sub" style="margin:0">Every column maps the same ANPI score onto a lab&rsquo;s published loss scale. Compare models within a column; switch the interval scale to view each lab&rsquo;s 95% whiskers.</p>
+      <p class="sec-sub" style="margin:0">ANPI is the direct cross-lab score on the same held-out text (higher is better, no lab conversion). OpenAI and Anthropic columns map that score onto each lab&rsquo;s published loss scale (lower is better).</p>
       <div class="scale-picker" role="group" aria-label="Interval scale">
         <span class="scale-picker-label">Interval scale</span>
         <div class="scale-seg" id="scaleSeg"></div>
@@ -355,11 +357,17 @@ function renderScaleToggle() {
   }));
 }
 
+function fmtAnpi(x) {
+  const v = -x;
+  const s = v.toFixed(2);
+  return v > 0 ? `+${s}` : s;
+}
+
 function renderLeaderboard() {
   const active = SCALES.find(s => s.key === activeScaleKey) || SCALES[0];
   updateStatStrip(active);
   const openRanks = new Set(Array.from(document.querySelectorAll(".lb-row.open")).map(r => r.dataset.rank));
-  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div>`
+  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ANPI v2 score (−x_dual) on the same held-out text; higher is better">ANPI ↑</div>`
     + SCALES.map(s => `<div class="scale-label${s.key === active.key ? " active" : ""}">${s.label} ↓</div>`).join("");
   const body = document.getElementById("lbBody");
   body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
@@ -386,9 +394,11 @@ function renderLeaderboard() {
           <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>
         </div>
       </div>
+      <div class="anpi-cell" title="Direct ANPI v2 score (−x_dual), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(m.x_dual)}</span></div>
       ${SCALES.map(s => scaleCell(m.scales[s.key], s.digits, s.key === active.key)).join("")}
     </div>
     <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.rank}">
+      <span><span class="k">ANPI score</span><b>${fmtAnpi(m.x_dual)}</b></span>
       ${intervalDetails}
       <span><span class="k">Lab</span><b>${m.lab}</b></span>
       <span><span class="k">Fill in the blank</span><b>${m.acc_ci.toFixed(1)}%</b></span>
