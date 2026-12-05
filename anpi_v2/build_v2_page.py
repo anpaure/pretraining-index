@@ -163,6 +163,9 @@ def build_data() -> dict:
     def x_dual_auc(nm: str) -> float:
         return 0.5 * ((raw_cl[nm] - mu_cl) / sd_cl + (raw_v1[nm] - mu_v1) / sd_v1)
 
+    def x_code(nm: str) -> float:
+        return math.log(1.0 - float(v2_by[nm]["domains"]["code"]))
+
     oai_names = list(OPENAI_LOSS)
     oai_ys = np.array([OPENAI_LOSS[n] for n in oai_names], dtype=float)
     ox_dual = np.array([x_dual(n) for n in oai_names], dtype=float)
@@ -190,6 +193,34 @@ def build_data() -> dict:
     fit_oai_dual = shared_fit["ols"]["openai"]
     fit_oai_cloze = fit_ols_log(ox_cloze, oai_ys)
     fit_oai_v1 = fit_ols_log(ox_v1, oai_ys)
+
+    # Frontier Code mode: shared-slope WLS on code-only cloze ln(1 - code_acc) across published labs
+    code_inputs: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    code_bounds: dict[str, tuple[float, float]] = {}
+    for spec in PUBLISHED_SCALES:
+        key = spec["key"]
+        cxs = np.array([x_code(n) for n in spec["order"]], dtype=float)
+        cys = scale_inputs[key][1]
+        code_inputs[key] = (cxs, cys)
+        code_bounds[key] = (float(min(cxs)), float(max(cxs)))
+    code_shared_fit = fit_shared_slope_wls(code_inputs)
+    code_holdouts: dict[str, list[dict]] = {}
+    for spec in PUBLISHED_SCALES:
+        key = spec["key"]
+        cxs, cys = code_inputs[key]
+        c_rows = []
+        for i, name in enumerate(spec["order"]):
+            keep = np.arange(len(cxs)) != i
+            sub_in = dict(code_inputs)
+            sub_in[key] = (cxs[keep], cys[keep])
+            cfit = fit_shared_slope_wls(sub_in)["labs"][key]
+            cpred, civ = predict_shared_log(cfit, float(cxs[i]))
+            cmeas = float(cys[i])
+            c_rows.append({
+                "name": name, "measured": cmeas, "predicted": round(cpred, 6), "interval": civ,
+                "error_pct": round(100 * (cpred / cmeas - 1), 5),
+            })
+        code_holdouts[key] = c_rows
 
     scale_holdouts: dict[str, list[dict]] = {}
     scale_stress: dict[str, dict] = {}
@@ -376,6 +407,17 @@ def build_data() -> dict:
     # check inside the calibrated range, then carried onto the OpenAI scale through the OpenAI slope.
     resid_x = [v[0] / v[1] for v in lolo_elie.values()] + [v[0] / v[1] for v in lolo_open.values()] + [r["resid_x"] for r in in_rng]
     sigma_x = float(np.sqrt(np.mean(np.square(resid_x))))
+    # Cross-lab scatter in code-cloze x units (lab-held-out across Elie-14 + Open-12)
+    code_rx = []
+    for ds_names, ds_y in ((elie14_names, elie_y), (open12_names, open_y)):
+        for hl in sorted(set(lab_of[n] for n in ds_names)):
+            tr = [n for n in ds_names if lab_of[n] != hl]
+            fold_c = fit_ols_log(np.array([x_code(n) for n in tr]), np.array([ds_y[n] for n in tr]))
+            for n in ds_names:
+                if lab_of[n] == hl:
+                    pred_c, _ = predict_ols_log(fold_c, x_code(n))
+                    code_rx.append((math.log(pred_c) - math.log(ds_y[n])) / fold_c["b"])
+    sigma_x_code = float(np.sqrt(np.mean(np.square(code_rx))))
     base_by = {r["name"]: r for r in blind_rows}
     # Every non-OpenAI model whose perplexity we measured directly, with the prediction it got while unseen:
     # calibration models are predicted with their whole lab held out, held-out models by the frozen fit.
@@ -425,6 +467,8 @@ def build_data() -> dict:
         xv = x_v1(nm)
         xdt = x_dual_t1(nm)
         per_scale = {}
+        per_code_scale = {}
+        xcd = x_code(nm)
         for spec in PUBLISHED_SCALES:
             key = spec["key"]
             same = m1["lab"] == spec["lab"]
@@ -435,6 +479,15 @@ def build_data() -> dict:
                 "pub": scale_losses[key].get(nm),
                 "extrap": not (lo_s <= xd <= hi_s),
                 "interval": iv,
+                "interval_kind": f"within-{key}" if same else "cross-lab",
+            }
+            cest, civ = predict_shared_log(code_shared_fit["labs"][key], xcd, None if same else sigma_x_code)
+            clo_s, chi_s = code_bounds[key]
+            per_code_scale[key] = {
+                "est": round(cest, spec["digits"] + 1 if spec["digits"] < 4 else 4),
+                "pub": scale_losses[key].get(nm),
+                "extrap": not (clo_s <= xcd <= chi_s),
+                "interval": civ,
                 "interval_kind": f"within-{key}" if same else "cross-lab",
             }
         oai_dual_est, oai_interval = per_scale["openai"]["est"], per_scale["openai"]["interval"]
@@ -479,7 +532,9 @@ def build_data() -> dict:
             "x_dual_t1": round(xdt, 4),
             "x_cloze": round(xc, 4),
             "x_v1": round(xv, 4),
+            "x_code": round(xcd, 4),
             "scales": per_scale,
+            "code_scales": per_code_scale,
             "ant_pub": ANTHROPIC_LOSS.get(nm),
             "dual_ant_est": round(ant_est, 4),
             "dual_ant_extrap": per_scale["anthropic"]["extrap"],
@@ -541,6 +596,30 @@ def build_data() -> dict:
             "interval_within_pct": w_within,
             "interval_cross_pct": w_cross,
         })
+    code_scales_meta = []
+    for spec in PUBLISHED_SCALES:
+        key = spec["key"]
+        ch_rows = code_holdouts[key]
+        cw_within = round(float(np.median([half_pct(mo["code_scales"][key]["interval"]) for mo in models_out if mo["code_scales"][key]["interval_kind"] == f"within-{key}"])), 1)
+        cw_cross = round(float(np.median([half_pct(mo["code_scales"][key]["interval"]) for mo in models_out if mo["code_scales"][key]["interval_kind"] == "cross-lab"])), 1)
+        code_scales_meta.append({
+            "key": key,
+            "lab": spec["lab"],
+            "label": spec["label"],
+            "source": spec["source"],
+            "digits": spec["digits"],
+            "bar_weak": spec["bar_weak"],
+            "bar_strong": spec["bar_strong"],
+            "chart_step": spec["chart_step"],
+            "chart_tick": spec["chart_tick"],
+            "fit": code_shared_fit["labs"][key],
+            "fit_ols": code_shared_fit["ols"][key],
+            "holdouts": ch_rows,
+            "loo_mape": round(float(np.mean([abs(r["error_pct"]) for r in ch_rows])), 5),
+            "loo_covered": sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in ch_rows),
+            "interval_within_pct": cw_within,
+            "interval_cross_pct": cw_cross,
+        })
     honest["interval_pct"] = {
         "within_openai": scales_meta[0]["interval_within_pct"],
         "cross_lab": scales_meta[0]["interval_cross_pct"],
@@ -573,7 +652,9 @@ def build_data() -> dict:
             "n_at_500": sum(1 for m in models_out if m["n_ok"] == 500),
             "global_v1_v2": global_corr,
             "scales": scales_meta,
+            "code_scales": code_scales_meta,
             "shared_frontier_fit": shared_fit,
+            "code_shared_fit": code_shared_fit,
             "oai_holdouts": oai_holdouts,
             "anthropic": {
                 "source": ANTHROPIC_SOURCE, "fit": shared_fit["ant"], "fit_ols": ant_fit_ols,

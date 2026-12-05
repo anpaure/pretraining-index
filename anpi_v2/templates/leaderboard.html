@@ -78,6 +78,7 @@
   .prose a { border-bottom: 1px solid var(--line-strong); }
 
   .lb-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 0 0 14px; }
+  .lb-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   .scale-picker { display: inline-flex; align-items: center; gap: 8px; }
   .scale-picker-label { font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
   .scale-seg { display: inline-flex; padding: 2px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--subtle); gap: 2px; }
@@ -182,10 +183,16 @@
   <section id="leaderboard">
     <h2 class="sec-title">Leaderboard</h2>
     <div class="lb-toolbar">
-      <p class="sec-sub" style="margin:0">ANPI is the direct cross-lab score on the same held-out text, anchored to GPT-4o&nbsp;=&nbsp;100 and Claude Opus&nbsp;4.5&nbsp;=&nbsp;125 (higher is better, no lab conversion). OpenAI and Anthropic columns map that score onto each lab&rsquo;s published loss scale (lower is better).</p>
-      <div class="scale-picker" role="group" aria-label="Interval scale">
-        <span class="scale-picker-label">Interval scale</span>
-        <div class="scale-seg" id="scaleSeg"></div>
+      <p class="sec-sub" id="lbSub" style="margin:0">ANPI is the direct cross-lab score on the same held-out text, anchored to GPT-4o&nbsp;=&nbsp;100 and Claude Opus&nbsp;4.5&nbsp;=&nbsp;125 (higher is better, no lab conversion). OpenAI and Anthropic columns map that score onto each lab&rsquo;s published loss scale (lower is better).</p>
+      <div class="lb-controls">
+        <div class="scale-picker" role="group" aria-label="Evaluation mode">
+          <span class="scale-picker-label">Mode</span>
+          <div class="scale-seg" id="modeSeg"></div>
+        </div>
+        <div class="scale-picker" role="group" aria-label="Interval scale">
+          <span class="scale-picker-label">Interval scale</span>
+          <div class="scale-seg" id="scaleSeg"></div>
+        </div>
       </div>
     </div>
     <div class="lb-head" id="lbHead"></div>
@@ -269,9 +276,16 @@ const ICONS = {
 };
 const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">${ICONS[lab] || ICONS._default}</span>`;
 
-const SCALES = DATA.meta.scales;
-let activeScaleKey = SCALES[0].key;
-document.documentElement.style.setProperty("--n-scales", String(SCALES.length));
+const MODES = [
+  {key: "general", label: "General (ANPI)", scalesMeta: DATA.meta.scales, scaleField: "scales", xField: "x_dual", colLabel: "ANPI ↑",
+   sub: "ANPI measures overall pretraining power across all 5 domains + continuation, anchored to GPT-4o\u00a0=\u00a0100 and Claude Opus\u00a04.5\u00a0=\u00a0125 (higher is better). OpenAI and Anthropic columns map onto each lab\u2019s published loss scale (lower is better)."},
+  {key: "code", label: "Frontier Code", scalesMeta: DATA.meta.code_scales, scaleField: "code_scales", xField: "x_code", colLabel: "Code ↑",
+   sub: "Frontier Code mode uses code-only fill-in-the-blank (694 code blanks) — matching OpenAI\u2019s and Anthropic\u2019s published codebase losses to <1.0% LOO (anchored to GPT-4o\u00a0=\u00a0100, Claude Opus\u00a04.5\u00a0=\u00a0125)."},
+];
+let activeModeKey = "general";
+let activeScaleKey = DATA.meta.scales[0].key;
+const getMode = () => MODES.find(m => m.key === activeModeKey) || MODES[0];
+document.documentElement.style.setProperty("--n-scales", String(DATA.meta.scales.length));
 
 const posOn = (scale, v) => Math.max(0, Math.min(100, (scale.bar_weak - v) / (scale.bar_weak - scale.bar_strong) * 100));
 
@@ -282,13 +296,27 @@ function scaleCell(entry, digits, active) {
 }
 
 function updateStatStrip(scale) {
+  const mode = getMode();
+  const tag = mode.key === "code" ? " · Code" : "";
   const within = document.getElementById("statWithin");
   const cross = document.getElementById("statCross");
-  within.innerHTML = `<div class="k">Within-lab (${scale.label})</div><div class="v">&plusmn;${scale.interval_within_pct.toFixed(1)}%</div><div class="s">95% interval for ${scale.lab} models on the ${scale.label} scale</div>`;
-  cross.innerHTML = `<div class="k">Cross-lab (${scale.label})</div><div class="v">&plusmn;${scale.interval_cross_pct.toFixed(1)}%</div><div class="s">95% interval for other labs on the ${scale.label} scale</div>`;
+  within.innerHTML = `<div class="k">Within-lab (${scale.label}${tag})</div><div class="v">&plusmn;${scale.interval_within_pct.toFixed(1)}%</div><div class="s">95% interval for ${scale.lab} models on the ${scale.label} scale</div>`;
+  cross.innerHTML = `<div class="k">Cross-lab (${scale.label}${tag})</div><div class="v">&plusmn;${scale.interval_cross_pct.toFixed(1)}%</div><div class="s">95% interval for other labs on the ${scale.label} scale</div>`;
+}
+
+function renderModeToggle() {
+  const seg = document.getElementById("modeSeg");
+  seg.innerHTML = MODES.map(m => `<button type="button" class="scale-btn${m.key === activeModeKey ? " active" : ""}" data-mode="${m.key}" aria-pressed="${m.key === activeModeKey}">${m.label}</button>`).join("");
+  seg.querySelectorAll(".scale-btn").forEach(btn => btn.addEventListener("click", () => {
+    activeModeKey = btn.dataset.mode;
+    renderModeToggle();
+    renderLeaderboard();
+    renderPublishedAccuracy();
+  }));
 }
 
 function renderScaleToggle() {
+  const SCALES = getMode().scalesMeta;
   const seg = document.getElementById("scaleSeg");
   seg.innerHTML = SCALES.map(s => `<button type="button" class="scale-btn${s.key === activeScaleKey ? " active" : ""}" data-scale="${s.key}" aria-pressed="${s.key === activeScaleKey}">${s.label}</button>`).join("");
   seg.querySelectorAll(".scale-btn").forEach(btn => btn.addEventListener("click", () => {
@@ -298,42 +326,56 @@ function renderScaleToggle() {
   }));
 }
 
-const ANPI_A0 = DATA.models.find(m => m.name === "GPT-4o").x_dual;
-const ANPI_A1 = DATA.models.find(m => m.name === "Claude Opus 4.5").x_dual;
-function fmtAnpi(x) {
-  return (100 + 25 * (x - ANPI_A0) / (ANPI_A1 - ANPI_A0)).toFixed(1);
+const ANPI_ANCHORS = {
+  general: [DATA.models.find(m => m.name === "GPT-4o").x_dual, DATA.models.find(m => m.name === "Claude Opus 4.5").x_dual],
+  code: [DATA.models.find(m => m.name === "GPT-4o").x_code, DATA.models.find(m => m.name === "Claude Opus 4.5").x_code],
+};
+function fmtAnpi(x, modeKey = activeModeKey) {
+  const [a0, a1] = ANPI_ANCHORS[modeKey];
+  return (100 + 25 * (x - a0) / (a1 - a0)).toFixed(1);
 }
 
 function renderLeaderboard() {
+  const mode = getMode();
+  const SCALES = mode.scalesMeta;
   const active = SCALES.find(s => s.key === activeScaleKey) || SCALES[0];
+  document.getElementById("lbSub").textContent = mode.sub;
   updateStatStrip(active);
-  const openRanks = new Set(Array.from(document.querySelectorAll(".lb-row.open")).map(r => r.dataset.rank));
-  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ANPI v2 score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better; no lab conversion.">ANPI ↑</div>`
+  const openIds = new Set(Array.from(document.querySelectorAll(".lb-row.open")).map(r => r.dataset.id));
+  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ${mode.label} score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better; no lab conversion.">${mode.colLabel}</div>`
     + SCALES.map(s => `<div class="scale-label${s.key === active.key ? " active" : ""}">${s.label} ↓</div>`).join("");
   const body = document.getElementById("lbBody");
-  body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
+  const sorted = DATA.models.slice().sort((a, b) => (a[mode.xField] - b[mode.xField]) || (a.rank - b.rank));
+  body.innerHTML = sorted.map((m, idx) => {
+    const dispRank = idx + 1;
     const col = labColor(m.lab);
     const tags = m.floor ? '<span class="micro floor">FLOOR</span>' : "";
-    const cur = m.scales[active.key];
+    const mScales = m[mode.scaleField];
+    const cur = mScales[active.key];
     const l = posOn(active, cur.interval[1]), r = posOn(active, cur.interval[0]);
-    const isOpen = openRanks.has(String(m.rank));
+    const isOpen = openIds.has(m.model_id);
     const notes = [
       m.floor ? "Reasoning had to be forced off on this always-reasoning model, and it scores below the sibling it most likely shares a base with. Read the estimate as a floor." : "",
       m.asl3_blocked ? `${m.n_total - m.n_ok} biology papers were blocked by the provider's content filter and are excluded.` : "",
     ].filter(Boolean).map(t => `<div class="note">${t}</div>`).join("");
-    const anpiVal = Number(fmtAnpi(m.x_dual));
+    const xVal = m[mode.xField];
+    const anpiVal = Number(fmtAnpi(xVal));
     const vs4o = anpiVal - 100;
     const vs4oStr = `${vs4o >= 0 ? "+" : ""}${vs4o.toFixed(1)} vs GPT-4o`;
     const domStr = `Code ${m.domains.code.toFixed(1)} &middot; Papers ${m.domains.papers.toFixed(1)} &middot; Ref ${m.domains.reference.toFixed(1)} &middot; News ${m.domains.news.toFixed(1)} &middot; Essays ${m.domains.essays.toFixed(1)}`;
     const scaleParts = SCALES.map(s => {
-      const sc = m.scales[s.key];
+      const sc = mScales[s.key];
       const iv = sc.interval;
       const kind = sc.interval_kind === "cross-lab" ? "cross-lab" : "within-lab";
       const pubTag = sc.pub == null ? "" : ` &middot; <span class="micro pub">PUB ${sc.pub.toFixed(s.digits)}</span>`;
       return `<span>${s.label} <span class="d-mono">${sc.est.toFixed(s.digits)}</span> <span class="d-meta">(${iv[0].toFixed(s.digits)}&ndash;${iv[1].toFixed(s.digits)}, ${kind}${pubTag})</span></span>`;
     }).join(' <span class="d-sep">&middot;</span> ');
-    return `<div class="lb-row${isOpen ? " open" : ""}" data-rank="${m.rank}">
-      <div class="lb-rank">${m.rank}</div>
+    const scoreLbl = mode.key === "code" ? "ANPI-Code" : "ANPI";
+    const step1 = mode.key === "code"
+      ? `Code fill-in-the-blank <span class="d-mono">${m.domains.code.toFixed(1)}%</span> <span class="d-doms">(${domStr})</span>`
+      : `Fill-in-the-blank <span class="d-mono">${m.acc_ci.toFixed(1)}%</span> <span class="d-doms">(${domStr})</span> <span class="d-sep">+</span> Continuation <span class="d-mono">${m.v1_top1.toFixed(1)}%</span> <span class="d-meta">top-1</span>`;
+    return `<div class="lb-row${isOpen ? " open" : ""}" data-id="${m.model_id}">
+      <div class="lb-rank">${dispRank}</div>
       <div class="lb-model">${iconFor(m.lab)}<span class="lb-name">${m.name}</span>${tags}</div>
       <div class="lb-bar-cell">
         <div class="lb-track">
@@ -342,19 +384,19 @@ function renderLeaderboard() {
           <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>
         </div>
       </div>
-      <div class="anpi-cell" title="Direct ANPI v2 score (GPT-4o = 100, Claude Opus 4.5 = 125), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(m.x_dual)}</span></div>
-      ${SCALES.map(s => scaleCell(m.scales[s.key], s.digits, s.key === active.key)).join("")}
+      <div class="anpi-cell" title="Direct ${scoreLbl} score (GPT-4o = 100, Claude Opus 4.5 = 125), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(xVal)}</span></div>
+      ${SCALES.map(s => scaleCell(mScales[s.key], s.digits, s.key === active.key)).join("")}
     </div>
-    <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.rank}">
-      <div class="d-step"><span class="d-tag">1. Tests (50/50)</span><span>Fill-in-the-blank <span class="d-mono">${m.acc_ci.toFixed(1)}%</span> <span class="d-doms">(${domStr})</span></span> <span class="d-sep">+</span> <span>Continuation <span class="d-mono">${m.v1_top1.toFixed(1)}%</span> <span class="d-meta">top-1</span></span></div>
-      <div class="d-step"><span class="d-tag">2. Direct &rarr; Labs</span><span>ANPI <span class="d-mono">${fmtAnpi(m.x_dual)}</span> <span class="d-meta">(${vs4oStr})</span></span> <span class="d-sep">&rarr;</span> ${scaleParts}</div>
+    <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.model_id}">
+      <div class="d-step"><span class="d-tag">${mode.key === "code" ? "1. Code Cloze" : "1. Tests (50/50)"}</span><span>${step1}</span></div>
+      <div class="d-step"><span class="d-tag">2. Direct &rarr; Labs</span><span>${scoreLbl} <span class="d-mono">${fmtAnpi(xVal)}</span> <span class="d-meta">(${vs4oStr})</span></span> <span class="d-sep">&rarr;</span> ${scaleParts}</div>
       <div class="d-meta">${m.lab} &middot; ${m.n_scored_blanks.toLocaleString("en-US")}/4,694 blanks &middot; ${m.n_ok}/${m.n_total} clean docs</div>
       ${notes}
     </div>`;
   }).join("");
   body.querySelectorAll(".lb-row").forEach(row => row.addEventListener("click", () => {
     row.classList.toggle("open");
-    body.querySelector(`.lb-detail[data-detail="${row.dataset.rank}"]`).classList.toggle("open");
+    body.querySelector(`.lb-detail[data-detail="${CSS.escape(row.dataset.id)}"]`).classList.toggle("open");
   }));
 }
 
@@ -385,21 +427,28 @@ function renderLossChart(id, rows, {step, tick = step, scaleRows = rows, digits 
   svg.innerHTML = marks.join("");
 }
 
+function renderPublishedAccuracy() {
+  const mode = getMode();
+  const SCALES = mode.scalesMeta;
+  const modeNote = mode.key === "code" ? " (Frontier Code mode)" : "";
+  const pubWrap = document.getElementById("publishedAccuracy");
+  pubWrap.innerHTML = SCALES.map(s => `
+    <div class="prose">
+      <p><b>${s.label} models${modeNote}.</b> We matched ${s.fit.n} models to <a href="${s.source}">${s.label}&rsquo;s published losses</a>. Holding out one model at a time gave a mean absolute percentage error of ${s.loo_mape.toFixed(2)}%. The 95% prediction intervals covered ${s.loo_covered} of ${s.fit.n} published losses.</p>
+    </div>
+    <div class="chart"><svg id="scaleChart_${s.key}" role="img" aria-label="${s.label} published loss and held-out ANPI predictions with 95% prediction intervals" viewBox="0 0 760 320"></svg></div>
+    <p class="cap">Each dot shows ${s.label}&rsquo;s published loss. Each diamond shows the held-out estimate, with a whisker for its 95% prediction interval.</p>
+  `).join("");
+  SCALES.forEach(s => {
+    const rows = s.holdouts.map(row => ({...row, name: row.name.replace(/^Claude /, ""), lab: s.lab}));
+    renderLossChart(`scaleChart_${s.key}`, rows, {step: s.chart_step, tick: s.chart_tick, digits: s.digits, openWeight: rows.length > 14});
+  });
+}
+
+renderModeToggle();
 renderScaleToggle();
 renderLeaderboard();
-
-const pubWrap = document.getElementById("publishedAccuracy");
-pubWrap.innerHTML = SCALES.map(s => `
-  <div class="prose">
-    <p><b>${s.label} models.</b> We matched ${s.fit.n} models to <a href="${s.source}">${s.label}&rsquo;s published losses</a>. Holding out one model at a time gave a mean absolute percentage error of ${s.loo_mape.toFixed(2)}%. The 95% prediction intervals covered ${s.loo_covered} of ${s.fit.n} published losses.</p>
-  </div>
-  <div class="chart"><svg id="scaleChart_${s.key}" role="img" aria-label="${s.label} published loss and held-out ANPI predictions with 95% prediction intervals" viewBox="0 0 760 300"></svg></div>
-  <p class="cap">Each dot shows ${s.label}&rsquo;s published loss. Each diamond shows the held-out estimate, with a whisker for its 95% prediction interval.</p>
-`).join("");
-SCALES.forEach(s => {
-  const rows = s.holdouts.map(row => ({...row, name: row.name.replace(/^Claude /, ""), lab: s.lab}));
-  renderLossChart(`scaleChart_${s.key}`, rows, {step: s.chart_step, tick: s.chart_tick, digits: s.digits});
-});
+renderPublishedAccuracy();
 
 const openWeights = H.open_whitebox;
 for (const [id, group] of [["openCalibrationChart", "calibration"], ["openHeldOutChart", "held-out"]]) {
