@@ -358,16 +358,14 @@ function renderScaleToggle() {
 }
 
 function fmtAnpi(x) {
-  const v = -x;
-  const s = v.toFixed(2);
-  return v > 0 ? `+${s}` : s;
+  return (50 - 10 * x).toFixed(1);
 }
 
 function renderLeaderboard() {
   const active = SCALES.find(s => s.key === activeScaleKey) || SCALES[0];
   updateStatStrip(active);
   const openRanks = new Set(Array.from(document.querySelectorAll(".lb-row.open")).map(r => r.dataset.rank));
-  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ANPI v2 score (−x_dual) on the same held-out text; higher is better">ANPI ↑</div>`
+  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ANPI v2 score (50 − 10·x_dual; 50 = 29-anchor mean, 10 = 1 SD). Higher is better; no lab conversion.">ANPI ↑</div>`
     + SCALES.map(s => `<div class="scale-label${s.key === active.key ? " active" : ""}">${s.label} ↓</div>`).join("");
   const body = document.getElementById("lbBody");
   body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
@@ -394,7 +392,7 @@ function renderLeaderboard() {
           <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>
         </div>
       </div>
-      <div class="anpi-cell" title="Direct ANPI v2 score (−x_dual), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(m.x_dual)}</span></div>
+      <div class="anpi-cell" title="Direct ANPI v2 score (50 − 10·x_dual), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(m.x_dual)}</span></div>
       ${SCALES.map(s => scaleCell(m.scales[s.key], s.digits, s.key === active.key)).join("")}
     </div>
     <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.rank}">
