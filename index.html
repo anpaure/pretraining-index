@@ -241,7 +241,7 @@
   <section id="leaderboard">
     <h2 class="sec-title">Leaderboard</h2>
     <div class="lb-toolbar">
-      <p class="sec-sub" style="margin:0">ANPI is the direct cross-lab score on the same held-out text (higher is better, no lab conversion). OpenAI and Anthropic columns map that score onto each lab&rsquo;s published loss scale (lower is better).</p>
+      <p class="sec-sub" style="margin:0">ANPI is the direct cross-lab score on the same held-out text, anchored to GPT-4o&nbsp;=&nbsp;100 and Claude Opus&nbsp;4.5&nbsp;=&nbsp;125 (higher is better, no lab conversion). OpenAI and Anthropic columns map that score onto each lab&rsquo;s published loss scale (lower is better).</p>
       <div class="scale-picker" role="group" aria-label="Interval scale">
         <span class="scale-picker-label">Interval scale</span>
         <div class="scale-seg" id="scaleSeg"></div>
@@ -357,15 +357,17 @@ function renderScaleToggle() {
   }));
 }
 
+const ANPI_A0 = DATA.models.find(m => m.name === "GPT-4o").x_dual;
+const ANPI_A1 = DATA.models.find(m => m.name === "Claude Opus 4.5").x_dual;
 function fmtAnpi(x) {
-  return (50 - 10 * x).toFixed(1);
+  return (100 + 25 * (x - ANPI_A0) / (ANPI_A1 - ANPI_A0)).toFixed(1);
 }
 
 function renderLeaderboard() {
   const active = SCALES.find(s => s.key === activeScaleKey) || SCALES[0];
   updateStatStrip(active);
   const openRanks = new Set(Array.from(document.querySelectorAll(".lb-row.open")).map(r => r.dataset.rank));
-  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ANPI v2 score (50 − 10·x_dual; 50 = 29-anchor mean, 10 = 1 SD). Higher is better; no lab conversion.">ANPI ↑</div>`
+  document.getElementById("lbHead").innerHTML = `<div>#</div><div>Model</div><div>${active.label} interval</div><div class="scale-label active" title="Direct ANPI v2 score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better; no lab conversion.">ANPI ↑</div>`
     + SCALES.map(s => `<div class="scale-label${s.key === active.key ? " active" : ""}">${s.label} ↓</div>`).join("");
   const body = document.getElementById("lbBody");
   body.innerHTML = DATA.models.slice().sort((a, b) => a.rank - b.rank).map(m => {
@@ -392,7 +394,7 @@ function renderLeaderboard() {
           <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>
         </div>
       </div>
-      <div class="anpi-cell" title="Direct ANPI v2 score (50 − 10·x_dual), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(m.x_dual)}</span></div>
+      <div class="anpi-cell" title="Direct ANPI v2 score (GPT-4o = 100, Claude Opus 4.5 = 125), zero lab-scale conversion"><span class="lb-val">${fmtAnpi(m.x_dual)}</span></div>
       ${SCALES.map(s => scaleCell(m.scales[s.key], s.digits, s.key === active.key)).join("")}
     </div>
     <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.rank}">
