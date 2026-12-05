@@ -265,9 +265,12 @@
   <!-- SECTION 2: Accuracy -->
   <section id="accuracy">
     <h2 class="sec-title">How accurate is this?</h2>
+    <div class="prose">
+      <p><b>Why two validation tracks.</b> OpenAI and Anthropic publish pretraining loss on internal <i>codebases</i>, so we validate those two series with <b>Frontier Code</b> (694 code blanks, &lt;1.0% LOO on both labs). Open-weight models below are measured on general text (news, essays, reference, papers, code), so we validate them with <b>General ANPI</b> (all 5 domains + continuation) &mdash; code-only scoring misses labs that weight code differently, while General ANPI stays tight across diverse open-weight corpora.</p>
+    </div>
     <div id="publishedAccuracy"></div>
     <div class="prose">
-      <p><b>Open-weight calibration models.</b> The cross-lab interval on the OpenAI scale uses open-weight models whose perplexity we can measure directly. When we hold out one lab at a time, the estimate misses by 2.2&ndash;2.5% on average.</p>
+      <p><b>Open-weight calibration models (General ANPI).</b> On open-weight models whose general-text perplexity we can measure directly, holding out one entire lab at a time misses by 2.2&ndash;2.5% on average.</p>
     </div>
     <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte on the 1,000-document corpus. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
@@ -374,7 +377,6 @@ function renderModeToggle() {
     activeModeKey = btn.dataset.mode;
     renderModeToggle();
     renderLeaderboard();
-    renderPublishedAccuracy();
   }));
 }
 
@@ -490,16 +492,14 @@ function renderLossChart(id, rows, {step, tick = step, scaleRows = rows, digits 
 }
 
 function renderPublishedAccuracy() {
-  const mode = getMode();
-  const SCALES = mode.scalesMeta;
-  const modeNote = mode.key === "code" ? " (Frontier Code mode)" : "";
+  const SCALES = DATA.meta.code_scales;
   const pubWrap = document.getElementById("publishedAccuracy");
   pubWrap.innerHTML = SCALES.map(s => `
     <div class="prose">
-      <p><b>${s.label} models${modeNote}.</b> We matched ${s.fit.n} models to <a href="${s.source}">${s.label}&rsquo;s published losses</a>. Holding out one model at a time gave a mean absolute percentage error of ${s.loo_mape.toFixed(2)}%. The 95% prediction intervals covered ${s.loo_covered} of ${s.fit.n} published losses.</p>
+      <p><b>${s.label} models (Frontier Code).</b> We matched ${s.fit.n} models to <a href="${s.source}">${s.label}&rsquo;s published codebase losses</a>. Holding out one model at a time gave a mean absolute percentage error of ${s.loo_mape.toFixed(2)}%. The 95% prediction intervals covered ${s.loo_covered} of ${s.fit.n} published losses.</p>
     </div>
-    <div class="chart"><svg id="scaleChart_${s.key}" role="img" aria-label="${s.label} published loss and held-out ANPI predictions with 95% prediction intervals" viewBox="0 0 760 320"></svg></div>
-    <p class="cap">Each dot shows ${s.label}&rsquo;s published loss. Each diamond shows the held-out estimate, with a whisker for its 95% prediction interval.</p>
+    <div class="chart"><svg id="scaleChart_${s.key}" role="img" aria-label="${s.label} published codebase loss and held-out Frontier Code predictions with 95% prediction intervals" viewBox="0 0 760 320"></svg></div>
+    <p class="cap">Each dot shows ${s.label}&rsquo;s published codebase loss. Each diamond shows the held-out Frontier Code estimate, with a whisker for its 95% prediction interval.</p>
   `).join("");
   SCALES.forEach(s => {
     const rows = s.holdouts.map(row => ({...row, name: row.name.replace(/^Claude /, ""), lab: s.lab}));
