@@ -32,7 +32,9 @@ OAI_ANCHORS = [
 def load_traces() -> dict[str, dict]:
     from anpi_v2.models import OPENROUTER_SPECS, SPECIAL_SPECS, TINKER_SPECS, slug_for
 
-    meta_by_slug: dict[str, tuple[str, str, str]] = {}
+    meta_by_slug: dict[str, tuple[str, str, str]] = {
+        slug_for("openai/gpt-6.3-astra"): ("openai/gpt-6.3-astra", "GPT-6.3 Astra", "openai_direct"),
+    }
     for mid, name, *_ in OPENROUTER_SPECS:
         meta_by_slug[slug_for(mid)] = (mid, name, "openrouter")
     for mid, name, *_ in SPECIAL_SPECS:

@@ -69,6 +69,7 @@ def compute_paired_h2h(models: list[dict]) -> list[dict]:
 
     by_name = {m["name"]: m for m in models}
     pairs = [
+        ("GPT-6.3 Astra", "GPT-6.2 Astra"),
         ("Claude Fable 5.2", "GPT-6.2 Astra"),
         ("Claude Fable 5.2", "Gemini 4 Carbon"),
         ("GPT-6.2 Astra", "Gemini 4 Carbon"),

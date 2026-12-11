@@ -1,20 +1,20 @@
 {
   "totals": {
-    "n_models": 114,
+    "n_models": 115,
     "n_labs": 21,
     "n_open": 41,
-    "n_closed": 73,
-    "cloze_docs_scored": 56895,
-    "cloze_blanks_scored": 534138,
-    "ranking_items_scored": 108518,
-    "cloze_cost_usd": 90.03,
+    "n_closed": 74,
+    "cloze_docs_scored": 57395,
+    "cloze_blanks_scored": 538832,
+    "ranking_items_scored": 109472,
+    "cloze_cost_usd": 93.51,
     "cloze_cost_top12_usd": [
       0.8,
       5.85
     ],
-    "v1_cost_usd": 123.73,
-    "v1_runner_models": 105,
-    "v1_ranking_models": 118,
+    "v1_cost_usd": 129.75,
+    "v1_runner_models": 106,
+    "v1_ranking_models": 119,
     "oai_fit": {
       "a": -0.11844131885432874,
       "b": 0.059690872560349315,
@@ -258,6 +258,14 @@
       "gap_pct": -0.66
     },
     {
+      "name": "GPT-6.3 Astra",
+      "lab": "OpenAI",
+      "dual": 0.759,
+      "cloze_only": 0.77,
+      "top1_only": 0.75,
+      "gap_pct": -2.6
+    },
+    {
       "name": "Gemini 4 Carbon",
       "lab": "Google",
       "dual": 0.764,
@@ -352,14 +360,6 @@
       "cloze_only": 0.815,
       "top1_only": 0.809,
       "gap_pct": -0.74
-    },
-    {
-      "name": "Gemini 3.1 Pro",
-      "lab": "Google",
-      "dual": 0.809,
-      "cloze_only": 0.825,
-      "top1_only": 0.802,
-      "gap_pct": -2.79
     }
   ],
   "axis_gap_by_lab": {
@@ -367,17 +367,18 @@
       "mean_gap_pct": -1.82,
       "n": 11
     },
+    "OpenAI": {
+      "mean_gap_pct": -0.05,
+      "n": 8
+    },
     "Google": {
       "mean_gap_pct": -3.47,
       "n": 10
-    },
-    "OpenAI": {
-      "mean_gap_pct": 0.31,
-      "n": 7
     }
   },
   "frontier_sampling_sd_pct": {
     "Claude Fable 5.2": 0.54,
+    "GPT-6.3 Astra": 0.42,
     "Gemini 4 Carbon": 0.52,
     "GPT-6.2 Astra": 0.27,
     "Gemini 4 Argon": 0.52,
@@ -389,10 +390,25 @@
     "GPT-6.2 Sol": 0.42,
     "Claude Fable 5": 0.45,
     "Gemini 4 Hydrogen": 0.47,
-    "GPT-6.1 Terra": 0.4,
-    "Gemini 3.1 Pro": 0.48
+    "GPT-6.1 Terra": 0.4
   },
   "frontier_pairs": [
+    {
+      "a": "Claude Fable 5.2",
+      "b": "GPT-6.3 Astra",
+      "same_lab": false,
+      "gap_pct": 0.66,
+      "paired_sd_pct": 0.57,
+      "p_a_better": 88.9
+    },
+    {
+      "a": "GPT-6.3 Astra",
+      "b": "GPT-6.2 Astra",
+      "same_lab": true,
+      "gap_pct": 0.83,
+      "paired_sd_pct": 0.45,
+      "p_a_better": 98.0
+    },
     {
       "a": "Claude Fable 5.2",
       "b": "Gemini 4 Carbon",

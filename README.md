@@ -4,6 +4,8 @@
 
 The official v2 leaderboard combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
 
+The December 11 release adds GPT-6.3 Astra at **146.5 General ANPI**, second among 115 models. It scored **62.77%** on cloze and ranked the authentic continuation first on **570 of 954** items. All 1,454 scored responses explicitly reported zero reasoning tokens. The [write-up](WRITEUP.md#22-reasoning-off) describes the format retries.
+
 ## Reproduce the official estimates
 
 Use Python 3.12.11 in a virtual environment. Replay and verification run offline after installing the two dependencies.

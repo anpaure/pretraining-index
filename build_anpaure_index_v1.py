@@ -169,6 +169,7 @@ MODEL_META = {
     "anthropic/claude-sonnet-4.5":       ("Claude Sonnet 4.5",     "Anthropic",         "closed", None),
     "anthropic/claude-haiku-5.5":        ("Claude Haiku 5.5",      "Anthropic",         "closed", None),
     "anthropic/claude-haiku-4.5":        ("Claude Haiku 4.5",      "Anthropic",         "closed", None),
+    "openai/gpt-6.3-astra":              ("GPT-6.3 Astra",         "OpenAI",            "closed", None),
     "openai/gpt-6.2-astra":              ("GPT-6.2 Astra",         "OpenAI",            "closed", None),
     "openai/gpt-6-astra":                ("GPT-6 Astra",           "OpenAI",            "closed", None),
     "openai/gpt-6.2-sol":                ("GPT-6.2 Sol",           "OpenAI",            "closed", None),

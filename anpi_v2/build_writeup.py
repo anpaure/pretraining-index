@@ -93,8 +93,9 @@ def render_markdown() -> str:
     nest_e, nest_t = h["nested"]["elie14"], h["nested"]["open12"]
     picks = list(nest_e["picks"].values()) + list(nest_t["picks"].values())
     top = cal["models"][:12]
-    f52, carbon, astra, argon = (by[n] for n in ("Claude Fable 5.2", "Gemini 4 Carbon", "GPT-6.2 Astra", "Gemini 4 Argon"))
-    lead = (carbon["dual_oai_est"] / f52["dual_oai_est"] - 1) * 100
+    f52, carbon, argon = (by[n] for n in ("Claude Fable 5.2", "Gemini 4 Carbon", "Gemini 4 Argon"))
+    lead = (top[1]["dual_oai_est"] / top[0]["dual_oai_est"] - 1) * 100
+    rank_leader = max(cal["models"], key=lambda r: r["v1_top1"])
     pack = (argon["dual_oai_est"] / carbon["dual_oai_est"] - 1) * 100
     axis = {a["name"]: a for a in x["frontier_axis"]}
     wb = x["whitebox"]
@@ -183,7 +184,7 @@ def render_markdown() -> str:
         "oai_r": f"{v1m['oai_r']:+.3f} / {v1m['oai_rho']:+.3f}", "loo": f"{sv['loo_mean']:.2f}% ({sv['loo_max']:.1f}%)",
         "loo11": f"{x['oai11']['v1 AUC']['loo']:.2f}% ({x['oai11']['v1 AUC']['max']:.1f}%)", "up2": f"{sv['up2_mean']:.2f}%", "o3": f"{abs(o3['v1']):.2f}%",
         "elie": f"{v1m['elie_lolo']:.2f}%", "reasoning": "not measured",
-        "top": f"{f52['v1_top1']:.1f}%", "cost": V1_RANKING_COST,
+        "top": f"{rank_leader['v1_top1']:.1f}%", "cost": V1_RANKING_COST,
     }
     ext_rows = [
         ("OpenAI's ten values: Pearson / Spearman correlation", "oai_r"), ("OpenAI, each held out (worst case)", "loo"),
@@ -218,7 +219,7 @@ def render_markdown() -> str:
 
     return f"""# Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, December 5, 2026
+**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, updated December 11, 2026
 
 ## Summary
 
@@ -232,7 +233,7 @@ This report describes version 2 of the method, how accurate it is, what limits t
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives {h['fixed']['elie14']:.1f}% to {h['fixed']['open12']:.1f}% for the published metric, and {nest_e['lolo_mean']:.1f}% to {nest_t['lolo_mean']:.1f}% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is {bl['mean_abs_in_range']:.1f}% for the {_word(bl['n_in_range'])} inside the calibrated range and {bl['mean_abs_all']:.1f}% overall, because the two smallest were under-predicted by {abs(small[1]['err_pct']):.0f}% and {abs(small[0]['err_pct']):.0f}%.
 - **Error bars.** 95% intervals are about ±{h['interval_pct']['within_openai']:.1f}% for OpenAI models and ±{h['interval_pct']['cross_lab']:.1f}% for other labs on the OpenAI scale (±{h['interval_pct']['within_anthropic']:.1f}% for Anthropic models and ±{h['interval_pct']['cross_lab_anthropic']:.1f}% for other labs on the Anthropic scale).
-- **What this resolves.** Differences of about 1% within one lab are reliable. Across labs the top of the ranking is not settled: Claude Fable 5.2 is first on both tests, narrowly on ranking, but its {lead:.1f}% lead is inside the cross-lab interval, and Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within {pack:.1f}% of each other.
+- **Frontier results.** Claude Fable 5.2 leads on fill-in-the-blank accuracy and on the combined score. {rank_leader["name"]} leads on continuation top-1 accuracy. The combined estimate places Fable {lead:.1f}% ahead of {top[1]["name"]}, within the cross-lab uncertainty. Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within {pack:.1f}% of each other.
 - **Against other proxies.** Public exam and knowledge benchmarks miss OpenAI's published values by about 3% to 4% under the same hold-out test (Section 4).
 
 ## 1. Why a proxy is needed
@@ -261,6 +262,8 @@ Both tests use text from November 2026, chosen to postdate the training data of 
 ### 2.2 Reasoning off
 
 We ask for direct answers and check reported reasoning tokens where available. The index rests on {t['cloze_docs_scored']:,} scored fill-in-the-blank responses ({t['cloze_blanks_scored']:,} blanks) and {t['ranking_items_scored']:,} scored rankings. {_word(n_special, cap=True)} models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
+
+GPT-6.3 Astra ran on OpenAI's Chat Completions API at low reasoning effort and the default temperature. All 954 scored rankings and 500 scored cloze responses explicitly reported zero reasoning tokens. For 215 rankings, the system prompt added the cloze task's direct-answer instruction. Three cloze responses had ten numbered lines with one digit-leading answer that the standard parser could not read. We reran those three documents, asking for numbers spelled out in two of them. Every document yielded ten parsed answers. We kept the first response meeting the format and telemetry criteria, independent of correctness. Usage-based cost for this run, including retries, was $9.51.
 
 ### 2.3 One score, two loss scales
 
@@ -330,7 +333,7 @@ The same tests applied to three public proxies. The ANPI columns are computed fr
 
 {ext_tbl}
 
-Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is {nest_e['lolo_mean']:.2f}% (Section 3.2). Correlation with Elie's BPB is r = {m['elie14']['dual_t1']['r']:+.3f} for v2, {m['elie14']['v1']['r']:+.3f} for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: {V1_RANKING_COST} for the ranking test, plus ${t['cloze_cost_top12_usd'][0]:.2f} to ${t['cloze_cost_top12_usd'][1]:.2f} for fill-in-the-blank in v2.
+Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is {nest_e['lolo_mean']:.2f}% (Section 3.2). Correlation with Elie's BPB is r = {m['elie14']['dual_t1']['r']:+.3f} for v2, {m['elie14']['v1']['r']:+.3f} for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. The v2 column reports Claude Fable 5.2's blank accuracy and continuation top-1 rate. The v1 column reports {rank_leader['name']}'s continuation top-1 rate. The ANPI cost ranges describe earlier frontier runs: {V1_RANKING_COST} for the ranking test, plus ${t['cloze_cost_top12_usd'][0]:.2f} to ${t['cloze_cost_top12_usd'][1]:.2f} for fill-in-the-blank in v2.
 
 Within OpenAI, v2 and v1 are close and both are roughly three to four times tighter than the exam proxies. The gain from v1 to v2 is across labs and at the top of the range.
 
@@ -391,7 +394,7 @@ The last two columns show the estimate each test would give alone. Where they di
 
 {pair_tbl}
 
-The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. Within a lab that is the relevant question, and the within-lab gaps shown are settled. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 is first on each test taken alone ({axis['Claude Fable 5.2']['cloze_only']:.3f} on blanks, and {axis['Claude Fable 5.2']['top1_only']:.3f} against {axis['Gemini 4 Carbon']['top1_only']:.3f} for Gemini 4 Carbon on ranking), which makes its first place the most robust cross-lab statement in the table, but the lead is still smaller than the ±{h['interval_pct']['cross_lab']:.1f}% interval.
+The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. For GPT-6.3 Astra and GPT-6.2 Astra, the sampling comparison favors GPT-6.3 Astra in 98% of draws. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 leads on blanks ({f52['acc_ci']:.2f}%). {rank_leader['name']} leads on ranking ({rank_leader['v1_top1']:.1f}% top-1). The combined lead is smaller than the ±{h['interval_pct']['cross_lab']:.1f}% cross-lab interval.
 
 ## 8. Limitations
 

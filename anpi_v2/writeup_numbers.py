@@ -42,6 +42,7 @@ SAME_BASE_PAIRS = [
     ("GPT-5.1", "GPT-5.1 Codex", "presumed; Codex run with forced no-reasoning"),
 ]
 FRONTIER_PAIRS = [
+    ("Claude Fable 5.2", "GPT-6.3 Astra"), ("GPT-6.3 Astra", "GPT-6.2 Astra"),
     ("Claude Fable 5.2", "Gemini 4 Carbon"), ("Claude Fable 5.2", "GPT-6.2 Astra"), ("Gemini 4 Carbon", "GPT-6.2 Astra"),
     ("GPT-6.2 Astra", "Gemini 4 Argon"), ("GPT-6.2 Astra", "GPT-6 Astra"), ("Gemini 4 Carbon", "Gemini 4 Neon"),
     ("Claude Fable 5.2", "Claude Opus 5.5"), ("GPT-6 Astra", "GPT-6.1 Sol"),

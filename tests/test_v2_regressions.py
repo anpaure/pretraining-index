@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from anpi_v2 import run_cloze_v2 as runner, run_cloze_v2_special as special
+from anpi_v2 import evidence, run_cloze_v2 as runner, run_cloze_v2_special as special
 from anpi_v2.trace_store import merge_results
 from pplx_protocol_a.nce_bpb import is_strict_ranking, score_rank_nce_cv
 from pplx_protocol_a.rank_stats import spearman
@@ -19,6 +19,25 @@ from real_bpb.tinker_bpb import exact_conditional_logprob_tinker, fit_candidate_
 
 
 class TraceTests(unittest.TestCase):
+    def test_astra63_release_uses_first_complete_zero_reasoning_answers(self):
+        filename = "openai__gpt-6.3-astra.jsonl"
+        cloze = evidence.rows(runner.TRACE_DIR / filename)
+        ranks = evidence.rows(runner.ROOT / "runs/anpaure_v1_traces" / filename)
+        self.assertEqual(len(cloze), 500)
+        self.assertEqual(len(ranks), 954)
+        for row in cloze + ranks:
+            self.assertTrue(row["ok"])
+            self.assertEqual(row["raw_r_tok"], 0)
+            self.assertFalse(row["cot_leak"])
+        for row in cloze:
+            parsed = runner.parse_cloze_output(row["raw"])
+            self.assertEqual([parsed[i] for i in range(1, 11)], row["preds"])
+            for attempt in row.get("prior_attempts", []):
+                self.assertTrue(attempt["r_tok"] > 0 or attempt["n_parsed"] < 10)
+        for row in ranks:
+            self.assertTrue(is_strict_ranking(row))
+            self.assertTrue(all(a["r_tok"] > 0 for a in row.get("prior_attempts", [])))
+
     def test_limited_cached_runs_preserve_entire_file(self):
         doc = json.loads(runner.BENCH_PATH.read_text())["docs"][0]
         good = dict(doc_id=doc["doc_id"], domain=doc["domain"], ok=True, preds=doc["answers"])

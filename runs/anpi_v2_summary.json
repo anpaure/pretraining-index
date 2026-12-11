@@ -1,5 +1,5 @@
 {
-  "n_models": 114,
+  "n_models": 115,
   "oai_fit": [
     0.15614037282374274,
     0.42229984487320077
@@ -56,6 +56,32 @@
       "v2_oai_bpb": 0.7642,
       "v1_oai_bpb": 0.761,
       "v1_auc": 0.8444
+    },
+    {
+      "model_id": "openai/gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "openai_direct",
+      "n_total": 500,
+      "n_ok": 500,
+      "n_scored_blanks": 4694,
+      "n_pos_rtok": 0,
+      "acc_ci": 0.62772,
+      "acc_cs": 0.62663,
+      "se_acc": 0.00793,
+      "ci95_acc": 0.01554,
+      "cost": 3.487,
+      "domains": {
+        "code": 0.7536,
+        "essays": 0.584,
+        "news": 0.595,
+        "papers": 0.591,
+        "reference": 0.615
+      },
+      "prose_acc": 0.59625,
+      "lab": "OpenAI",
+      "v2_oai_bpb": 0.7702,
+      "v1_oai_bpb": 0.7464,
+      "v1_auc": 0.8583
     },
     {
       "model_id": "google/gemini-4-argon",

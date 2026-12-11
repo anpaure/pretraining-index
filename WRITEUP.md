@@ -1,6 +1,6 @@
 # Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index](https://anpaure.github.io/pretraining-index/) · **Code and raw traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index) · Technical report for ANPI v2, December 5, 2026
+**Leaderboard:** [anpaure.github.io/pretraining-index](https://anpaure.github.io/pretraining-index/) · **Code and raw traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index) · Technical report for ANPI v2, updated December 11, 2026
 
 ## Summary
 
@@ -8,13 +8,13 @@ OpenAI has published base-model log-perplexity for ten of its models and argued 
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
-- **Coverage.** 114 models from 21 labs (73 closed, 41 open-weight).
+- **Coverage.** 115 models from 21 labs (74 closed, 41 open-weight).
 - **OpenAI models.** With each published value held out in turn, standalone calibration is off by 1.38% on average (3.60% at worst), and the shared-slope fit is off by 1.41%. Predicting the two strongest models from the other eight gives 2.69%.
 - **Anthropic models (post-freeze).** Published after v2 was frozen, eleven matched Claude releases give 1.37% standalone leave-one-out error and 1.36% under the shared-slope fit (11 of 11 inside their 95% intervals). Predicting the two strongest from the other nine gives 0.76% (0.70% shared-slope).
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives 1.7% to 2.1% for the published metric, and 2.2% to 2.5% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is 2.1% for the four inside the calibrated range and 4.3% overall, because the two smallest were under-predicted by 6% and 12%.
 - **Error bars.** 95% intervals are about ±3.6% for OpenAI models and ±4.6% for other labs on the OpenAI scale (±3.6% for Anthropic models and ±4.7% for other labs on the Anthropic scale).
-- **What this resolves.** Differences of about 1% within one lab are reliable. Across labs the top of the ranking is not settled: Claude Fable 5.2 is first on both tests, narrowly on ranking, but its 1.3% lead is inside the cross-lab interval, and Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within 0.3% of each other.
+- **Frontier results.** Claude Fable 5.2 leads on fill-in-the-blank accuracy and on the combined score. GPT-6.3 Astra leads on continuation top-1 accuracy. The combined estimate places Fable 0.7% ahead of GPT-6.3 Astra, within the cross-lab uncertainty. Gemini 4 Carbon, GPT-6.2 Astra and Gemini 4 Argon are within 0.3% of each other.
 - **Against other proxies.** Public exam and knowledge benchmarks miss OpenAI's published values by about 3% to 4% under the same hold-out test (Section 4).
 
 ## 1. Why a proxy is needed
@@ -42,7 +42,9 @@ Both tests use text from November 2026, chosen to postdate the training data of 
 
 ### 2.2 Reasoning off
 
-We ask for direct answers and check reported reasoning tokens where available. The index rests on 56,895 scored fill-in-the-blank responses (534,138 blanks) and 108,518 scored rankings. 14 models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
+We ask for direct answers and check reported reasoning tokens where available. The index rests on 57,395 scored fill-in-the-blank responses (538,832 blanks) and 109,472 scored rankings. 14 models on closed APIs or hosted endpoints cannot disable reasoning through a normal request and needed a special protocol: structured output, a prefilled answer, a forced tool turn, few-shot examples or a raw completion template. Section 6 covers what is known about their side effects.
+
+GPT-6.3 Astra ran on OpenAI's Chat Completions API at low reasoning effort and the default temperature. All 954 scored rankings and 500 scored cloze responses explicitly reported zero reasoning tokens. For 215 rankings, the system prompt added the cloze task's direct-answer instruction. Three cloze responses had ten numbered lines with one digit-leading answer that the standard parser could not read. We reran those three documents, asking for numbers spelled out in two of them. Every document yielded ten parsed answers. We kept the first response meeting the format and telemetry criteria, independent of correctness. Usage-based cost for this run, including retries, was $9.51.
 
 ### 2.3 One score, two loss scales
 
@@ -162,10 +164,10 @@ The same tests applied to three public proxies. The ANPI columns are computed fr
 | o3 against GPT-4.1, which share a base | 0.29% | 0.77% | 3.44% | 5.18% | 6.89% |
 | Elie's open-weight BPB, lab held out | 1.68% | 3.41% | 4.72% | too few shared | not tested |
 | Score change when reasoning is allowed | not measured | not measured | 8 to 10 points | o3 +18 points | o3 +21 points |
-| Raw score of the strongest model | 64.4% / 59.5% | 59.5% | 79.1% | 94.0% | 90.4% |
+| Raw score of the strongest model | 64.4% / 59.5% | 59.8% | 79.1% | 94.0% | 90.4% |
 | Cost per frontier model | $2 to $9 | $1 to $3 | not measured | not measured | $35 to $88 |
 
-Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is 2.21% (Section 3.2). Correlation with Elie's BPB is r = +0.972 for v2, +0.911 for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. The strongest model is Claude Fable 5.2 on every proxy; for v2 the two figures are blanks filled and share ranked first. ANPI costs are API spend for one frontier model: $1 to $3 for the ranking test, plus $0.80 to $5.85 for fill-in-the-blank in v2.
+Notes on the rows. The Elie figure for v2 is for the published score; with the choice of score nested it is 2.21% (Section 3.2). Correlation with Elie's BPB is r = +0.972 for v2, +0.911 for v1 and +0.858 for AA-Omniscience, which shares 13 models with Elie's set; SimpleQA-Verified shares only 6. The v2 column reports Claude Fable 5.2's blank accuracy and continuation top-1 rate. The v1 column reports GPT-6.3 Astra's continuation top-1 rate. The ANPI cost ranges describe earlier frontier runs: $1 to $3 for the ranking test, plus $0.80 to $5.85 for fill-in-the-blank in v2.
 
 Within OpenAI, v2 and v1 are close and both are roughly three to four times tighter than the exam proxies. The gain from v1 to v2 is across labs and at the top of the range.
 
@@ -189,7 +191,7 @@ Resampling documents and ranking items, and refitting the line each time, moves 
 
 - **Open-weight residuals cluster by lab.** After fitting, the average miss per lab has a standard deviation of 1.6% on Elie's set and 1.8% on ours.
 - **Evaluation-corpus domain mix creates within-lab scatter.** In x units, within-Anthropic residual SD (0.201) is larger than within-OpenAI (0.277). Breaking fill-in-the-blank down by domain explains why: Anthropic's published loss is measured on its own codebase, so technical domains track it closely (papers r = +0.971, LOO 1.01%; code r = +0.967, LOO 1.13%) while general prose tracks it more loosely (essays +0.831, news +0.794, reference +0.751). On Elie's general-text corpus the pattern reverses (essays +0.977, reference +0.955). Restricting Anthropic's eleven models to the 485 shared documents shifts ASL-3-filtered releases by at most 0.36 points, so content filtering is not the cause.
-- **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate 3.5% lower than blanks alone for Google's models and 1.8% lower for Anthropic's, while for OpenAI's own models the two agree to within 0.3%. On blanks alone GPT-6.2 Astra (0.764) is ahead of Gemini 4 Carbon (0.781); on ranking alone Carbon (0.752) is ahead of Astra (0.765). The average of the two calls it a tie.
+- **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate 3.5% lower than blanks alone for Google's models and 1.8% lower for Anthropic's, while for OpenAI's own models the two agree to within 0.1%. On blanks alone GPT-6.2 Astra (0.764) is ahead of Gemini 4 Carbon (0.781); on ranking alone Carbon (0.752) is ahead of Astra (0.765). The average of the two calls it a tie.
 - **Models differ in how fully they express what they know.** For 19 open-weight models we can score the ranking items from the model's own probabilities and compare with its black-box answers. The white-box share ranked first is higher by 0.8 points for Qwen and 8.1 points for DeepSeek. That loss cannot be measured for a closed model.
 
 ### 5.3 The test items set a floor
@@ -228,23 +230,25 @@ The check also cannot be run on the models that matter most, the ones that alway
 | # | Model | Lab | Estimate | 95% interval | Blanks filled | Ranked first | Blanks alone | Ranking alone |
 | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | Claude Fable 5.2 | Anthropic | 0.754 | 0.719 to 0.790 | 64.4% | 59.5% | 0.756 | 0.751 |
-| 2 | Gemini 4 Carbon | Google | 0.764 | 0.729 to 0.800 | 61.6% | 59.2% | 0.781 | 0.752 |
-| 3 | GPT-6.2 Astra | OpenAI | 0.765 | 0.737 to 0.794 | 63.5% | 55.8% | 0.764 | 0.765 |
-| 4 | Gemini 4 Argon | Google | 0.766 | 0.732 to 0.802 | 61.6% | 58.0% | 0.780 | 0.757 |
-| 5 | Gemini 4 Neon | Google | 0.774 | 0.740 to 0.811 | 60.3% | 56.1% | 0.791 | 0.764 |
-| 6 | GPT-6 Astra | OpenAI | 0.779 | 0.751 to 0.808 | 61.1% | 52.8% | 0.785 | 0.777 |
-| 7 | Claude Opus 5.5 | Anthropic | 0.781 | 0.746 to 0.818 | 60.3% | 53.0% | 0.792 | 0.776 |
-| 8 | Claude Fable 5.1 | Anthropic | 0.783 | 0.748 to 0.820 | 59.9% | 52.7% | 0.795 | 0.777 |
-| 9 | GPT-6.1 Sol | OpenAI | 0.786 | 0.758 to 0.814 | 60.5% | 50.6% | 0.790 | 0.785 |
-| 10 | GPT-6.2 Sol | OpenAI | 0.792 | 0.765 to 0.821 | 60.9% | 47.0% | 0.787 | 0.799 |
-| 11 | Claude Fable 5 | Anthropic | 0.800 | 0.765 to 0.837 | 58.2% | 47.2% | 0.809 | 0.798 |
-| 12 | Gemini 4 Hydrogen | Google | 0.802 | 0.767 to 0.839 | 58.7% | 45.7% | 0.805 | 0.804 |
-| 24 | Kimi K3.1 Pro (strongest open-weight) | Moonshot | 0.833 | 0.796 to 0.871 | 52.8% | 39.9% |  |  |
+| 2 | GPT-6.3 Astra | OpenAI | 0.759 | 0.731 to 0.787 | 62.8% | 59.8% | 0.770 | 0.750 |
+| 3 | Gemini 4 Carbon | Google | 0.764 | 0.729 to 0.800 | 61.6% | 59.2% | 0.781 | 0.752 |
+| 4 | GPT-6.2 Astra | OpenAI | 0.765 | 0.737 to 0.794 | 63.5% | 55.8% | 0.764 | 0.765 |
+| 5 | Gemini 4 Argon | Google | 0.766 | 0.732 to 0.802 | 61.6% | 58.0% | 0.780 | 0.757 |
+| 6 | Gemini 4 Neon | Google | 0.774 | 0.740 to 0.811 | 60.3% | 56.1% | 0.791 | 0.764 |
+| 7 | GPT-6 Astra | OpenAI | 0.779 | 0.751 to 0.808 | 61.1% | 52.8% | 0.785 | 0.777 |
+| 8 | Claude Opus 5.5 | Anthropic | 0.781 | 0.746 to 0.818 | 60.3% | 53.0% | 0.792 | 0.776 |
+| 9 | Claude Fable 5.1 | Anthropic | 0.783 | 0.748 to 0.820 | 59.9% | 52.7% | 0.795 | 0.777 |
+| 10 | GPT-6.1 Sol | OpenAI | 0.786 | 0.758 to 0.814 | 60.5% | 50.6% | 0.790 | 0.785 |
+| 11 | GPT-6.2 Sol | OpenAI | 0.792 | 0.765 to 0.821 | 60.9% | 47.0% | 0.787 | 0.799 |
+| 12 | Claude Fable 5 | Anthropic | 0.800 | 0.765 to 0.837 | 58.2% | 47.2% | 0.809 | 0.798 |
+| 25 | Kimi K3.1 Pro (strongest open-weight) | Moonshot | 0.833 | 0.796 to 0.871 | 52.8% | 39.9% |  |  |
 
 The last two columns show the estimate each test would give alone. Where they differ by more than the interval's half-width, the position depends on which test is trusted.
 
 | Comparison | Same lab | Gap | Sampling SD of the gap | Chance the first is ahead, sampling noise only |
 | --- | --- | ---: | ---: | ---: |
+| Claude Fable 5.2 over GPT-6.3 Astra | no | 0.66% | 0.57% | 89% |
+| GPT-6.3 Astra over GPT-6.2 Astra | yes | 0.83% | 0.45% | 98% |
 | Claude Fable 5.2 over Gemini 4 Carbon | no | 1.33% | 0.57% | over 99% |
 | Claude Fable 5.2 over GPT-6.2 Astra | no | 1.50% | 0.59% | over 99% |
 | Gemini 4 Carbon over GPT-6.2 Astra | no | 0.17% | 0.56% | 63% |
@@ -254,7 +258,7 @@ The last two columns show the estimate each test would give alone. Where they di
 | Claude Fable 5.2 over Claude Opus 5.5 | yes | 3.66% | 0.55% | over 99% |
 | GPT-6 Astra over GPT-6.1 Sol | yes | 0.85% | 0.38% | 99% |
 
-The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. Within a lab that is the relevant question, and the within-lab gaps shown are settled. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 is first on each test taken alone (0.756 on blanks, and 0.751 against 0.752 for Gemini 4 Carbon on ranking), which makes its first place the most robust cross-lab statement in the table, but the lead is still smaller than the ±4.6% interval.
+The last column answers a narrow question: if the only uncertainty were the sample of documents and items, how often would the first model stay ahead. For GPT-6.3 Astra and GPT-6.2 Astra, the sampling comparison favors GPT-6.3 Astra in 98% of draws. Across labs the larger uncertainty is the lab offset in Section 5.2, which this column ignores. Claude Fable 5.2 leads on blanks (64.41%). GPT-6.3 Astra leads on ranking (59.8% top-1). The combined lead is smaller than the ±4.6% cross-lab interval.
 
 ## 8. Limitations
 
@@ -264,7 +268,7 @@ The last column answers a narrow question: if the only uncertainty were the samp
 - **Served model, not base model.** Post-training can lower the score, and three always-reasoning models are marked as floors.
 - **Carried-over and unarchived figures.** The external benchmark columns in Section 4 and the protocol checks in Section 6 cannot be rebuilt from this repository.
 - **One month of English text.** All documents are from November 2026 in five domains.
-- **Audit coverage.** The v1 audit script's per-model sections read a runner summary covering 105 models. The answer-pattern tests cover all 118 models with scored ranking traces. GPT-4.1 Nano puts the same option last in 65% of its rankings. This affects its v1 ranking score. The ranking component of v2 uses only the first choice.
+- **Audit coverage.** The v1 audit script's per-model sections read a runner summary covering 106 models. The answer-pattern tests cover all 119 models with scored ranking traces. GPT-4.1 Nano puts the same option last in 65% of its rankings. This affects its v1 ranking score. The ranking component of v2 uses only the first choice.
 
 ## 9. Reproduce
 
