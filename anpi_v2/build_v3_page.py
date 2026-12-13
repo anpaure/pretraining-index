@@ -226,8 +226,14 @@ def main() -> None:
             })
         return rows
 
-    oai_ch = compute_code_holdouts(oai_code_m, OPENAI_LOSS, ant_code_m, ANTHROPIC_LOSS, "openai")
-    ant_ch = compute_code_holdouts(ant_code_m, ANTHROPIC_LOSS, oai_code_m, OPENAI_LOSS, "anthropic")
+    oai_ch = sorted(
+        compute_code_holdouts(oai_code_m, OPENAI_LOSS, ant_code_m, ANTHROPIC_LOSS, "openai"),
+        key=lambda r: (-r["measured"], r["name"]),
+    )
+    ant_ch = sorted(
+        compute_code_holdouts(ant_code_m, ANTHROPIC_LOSS, oai_code_m, OPENAI_LOSS, "anthropic"),
+        key=lambda r: (-r["measured"], r["name"]),
+    )
 
     for sm, ch_rows, key, lab_name in [
         (data["meta"]["code_scales"][0], oai_ch, "openai", "OpenAI"),
