@@ -19,6 +19,7 @@ from anpi_v2.calibration import (
     ANTHROPIC_LOSS,
     OAI_ASC,
     OPENAI_LOSS,
+    anchor_scaling,
     fit_ols_log,
     fit_shared_slope_wls,
     predict_ols_log,
@@ -186,11 +187,12 @@ def load_hard_accs() -> tuple[dict[str, float], dict[str, int]]:
     return accs, counts
 
 
-def leave_lab_out(x, targets, labs):
+def leave_lab_out(scores_for_lab, targets, labs):
     """Hold out whole labs and convert each log-BPB residual to score units."""
     rows, residuals, errors = [], [], []
     names = sorted(targets)
     for lab in sorted({labs[n] for n in names}):
+        x = scores_for_lab(lab)
         train = [n for n in names if labs[n] != lab]
         fold = fit_ols_log(np.array([x[n] for n in train]), np.array([targets[n] for n in train]))
         for n in (n for n in names if labs[n] == lab):
@@ -209,8 +211,17 @@ def leave_lab_out(x, targets, labs):
     return {"n": len(rows), "mape": round(float(np.mean(errors)), 2), "rows": rows}, residuals
 
 
-def validate_open_weights(by_name):
-    labs = {n: m["lab"] for n, m in by_name.items()}
+def validate_open_weights(by_name, labs, anchors, features, v2_features):
+    # A test lab can itself supply standardization anchors. Drop its whole
+    # contribution before combining cloze and continuation in each fold.
+    def general_scores(axes, lab):
+        mu, sd = anchor_scaling(axes, anchors, labs, lab)
+        scores = {}
+        for n in by_name:
+            z = (axes[n] - mu) / sd
+            scores[n] = float(0.5 * (z[0] + z[2]))
+        return scores
+
     elie = {n: m["elie_bpb"] for n, m in by_name.items() if m["elie_bpb"] is not None}
     tinker = {n: by_name[n]["anpi_bpb"] for n in WB_NAME.values() if n in by_name}
     parsed = json.loads((ROOT / "runs/elie_pretraining_index_parsed.json").read_text())
@@ -222,13 +233,15 @@ def validate_open_weights(by_name):
         for slug, n in WB_NAME.items()
         if n in tinker
     }
-    general_x = {n: m["x_dual"] for n, m in by_name.items()}
     code_x = {n: x_code(m) for n, m in by_name.items()}
     general, code = {}, {}
     gen_r, code_r = [], []
     for key, bpbs, code_bpbs in [("elie", elie, elie_code), ("tinker", tinker, tinker_code)]:
-        general[key], rg = leave_lab_out(general_x, bpbs, labs)
-        code[key], rc = leave_lab_out(code_x, code_bpbs, labs)
+        general[key], rg = leave_lab_out(lambda lab: general_scores(features, lab), bpbs, labs)
+        # Compare the two versions on identical targets and folds, not the larger v2 panel.
+        baseline, _ = leave_lab_out(lambda lab: general_scores(v2_features, lab), bpbs, labs)
+        general[key]["matched_v2_mape"] = baseline["mape"]
+        code[key], rc = leave_lab_out(lambda lab: code_x, code_bpbs, labs)
         gen_r.extend(rg)
         code_r.extend(rc)
     return {
@@ -253,6 +266,10 @@ def build_data() -> dict:
 
     # Keep published bank weights fixed when a model has missing documents.
     all_by_nm = {m["name"]: m for m in data["models"]}
+    labs = {n: m["lab"] for n, m in all_by_nm.items()}
+    v2_features = {
+        n: score_axes(m["acc_ci"] / 100, m["v1_auc"], m["v1_top1"] / 100) for n, m in all_by_nm.items()
+    }
     models_v3: list[dict] = []
     for m in data["models"]:
         hkey = m["name"] if m["name"] in hard_accs else ALIAS_TO_HARD.get(m["name"])
@@ -283,8 +300,16 @@ def build_data() -> dict:
     # Standardize cloze and first choice separately on the same 29 references as v2.
     anch29 = sorted(
         set(OAI_ASC)
-        | {nm for nm in all_by_nm if nm in v1 and v1[nm].get("is_anchor") and not v1[nm].get("template_bypass")}
-        | {nm for nm in all_by_nm if nm in v1 and v1[nm].get("anpi_exact") and not v1[nm].get("template_bypass")}
+        | {
+            nm
+            for nm in all_by_nm
+            if nm in v1 and v1[nm].get("is_anchor") and not v1[nm].get("template_bypass")
+        }
+        | {
+            nm
+            for nm in all_by_nm
+            if nm in v1 and v1[nm].get("anpi_exact") and not v1[nm].get("template_bypass")
+        }
     )
     v3_by_nm = {m["name"]: m for m in models_v3}
     # Use upgraded acc_ci where available in v3, else v2 acc_ci for the 2 non-v3 anchors (Inkling / Ripple 65B Base)
@@ -304,17 +329,25 @@ def build_data() -> dict:
         m["x_dual"] = round(float(xd), 4)
         m["x_dual_t1"] = round(float(xd), 4)
 
-    validation = validate_open_weights(v3_by_nm)
+    validation = validate_open_weights(v3_by_nm, labs, anch29, feat_all, v2_features)
     sigma_x_code = validation["sigma_x_code"]
 
     # Refit both published loss scales with a shared slope.
     oai_code_m = [m for m in models_v3 if m["name"] in OPENAI_LOSS]
     ant_code_m = [m for m in models_v3 if m["name"] in ANTHROPIC_LOSS]
 
-    code_shared_fit = fit_shared_slope_wls({
-        "openai": (np.array([x_code(m) for m in oai_code_m]), np.array([OPENAI_LOSS[m["name"]] for m in oai_code_m])),
-        "anthropic": (np.array([x_code(m) for m in ant_code_m]), np.array([ANTHROPIC_LOSS[m["name"]] for m in ant_code_m])),
-    })
+    code_shared_fit = fit_shared_slope_wls(
+        {
+            "openai": (
+                np.array([x_code(m) for m in oai_code_m]),
+                np.array([OPENAI_LOSS[m["name"]] for m in oai_code_m]),
+            ),
+            "anthropic": (
+                np.array([x_code(m) for m in ant_code_m]),
+                np.array([ANTHROPIC_LOSS[m["name"]] for m in ant_code_m]),
+            ),
+        }
+    )
     code_shared_fit["sigma_x"] = round(sigma_x_code, 4)
 
     oai_lo = min(x_code(m) for m in oai_code_m)
@@ -343,7 +376,13 @@ def build_data() -> dict:
             }
 
     # Recompute exact LOO holdouts for both OpenAI & Anthropic on upgraded 1,514-blank code_acc
-    def compute_code_holdouts(lab_models: list[dict], loss_map: dict[str, float], other_models: list[dict], other_loss: dict[str, float], lab_key: str) -> list[dict]:
+    def compute_code_holdouts(
+        lab_models: list[dict],
+        loss_map: dict[str, float],
+        other_models: list[dict],
+        other_loss: dict[str, float],
+        lab_key: str,
+    ) -> list[dict]:
         other_x = np.array([x_code(m) for m in other_models])
         other_y = np.array([other_loss[m["name"]] for m in other_models])
         rows = []
@@ -356,13 +395,15 @@ def build_data() -> dict:
                 sf = fit_shared_slope_wls({"openai": (other_x, other_y), "anthropic": (sub_x, sub_y)})
             est, (ilo, ihi) = predict_shared_log(sf["labs"][lab_key], x_code(m), None)
             meas = loss_map[m["name"]]
-            rows.append({
-                "name": m["name"],
-                "measured": meas,
-                "predicted": round(est, 4),
-                "interval": [round(ilo, 4), round(ihi, 4)],
-                "error_pct": round(100.0 * (est - meas) / meas, 2),
-            })
+            rows.append(
+                {
+                    "name": m["name"],
+                    "measured": meas,
+                    "predicted": round(est, 4),
+                    "interval": [round(ilo, 4), round(ihi, 4)],
+                    "error_pct": round(100.0 * (est - meas) / meas, 2),
+                }
+            )
         return rows
 
     oai_ch = sorted(
@@ -384,8 +425,20 @@ def build_data() -> dict:
         sm["loo_mape"] = round(float(np.mean([abs(r["error_pct"]) for r in ch_rows])), 2)
         sm["loo_covered"] = sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in ch_rows)
         sm["holdouts"] = ch_rows
-        within_w = [100.0 * (m["code_scales"][key]["interval"][1] - m["code_scales"][key]["interval"][0]) / (2.0 * m["code_scales"][key]["est"]) for m in models_v3 if m["lab"] == lab_name]
-        cross_w = [100.0 * (m["code_scales"][key]["interval"][1] - m["code_scales"][key]["interval"][0]) / (2.0 * m["code_scales"][key]["est"]) for m in models_v3 if m["lab"] != lab_name]
+        within_w = [
+            100.0
+            * (m["code_scales"][key]["interval"][1] - m["code_scales"][key]["interval"][0])
+            / (2.0 * m["code_scales"][key]["est"])
+            for m in models_v3
+            if m["lab"] == lab_name
+        ]
+        cross_w = [
+            100.0
+            * (m["code_scales"][key]["interval"][1] - m["code_scales"][key]["interval"][0])
+            / (2.0 * m["code_scales"][key]["est"])
+            for m in models_v3
+            if m["lab"] != lab_name
+        ]
         sm["interval_within_pct"] = round(float(np.median(within_w)), 1)
         sm["interval_cross_pct"] = round(float(np.median(cross_w)), 1)
 
@@ -399,16 +452,44 @@ def build_data() -> dict:
         live_mix="Dual-T1",
         open_whitebox=current + history,
         historical_v2=old["blind"],
+        independent_v3_holdout=None,
         base_pair=old["base_pair"],
     )
     # Publish only current quantities. In particular, v2 loss estimates and ranks
     # refer to a different code bank and a larger population.
-    fields = (
-        "name model_id lab access provider n_ok n_scored_blanks n_total asl3_blocked "
-        "acc_ci code_acc prose_acc domains v1_auc v1_top1 x_dual x_dual_t1 x_cloze x_v1 "
-        "x_code code_scales floor anpi_exact anpi_bpb is_elie elie_bpb template_bypass "
-        "code_acc_v2 code_acc_hard n_hard_ok n_missing_v2"
-    ).split()
+    fields = [
+        "name",
+        "model_id",
+        "lab",
+        "access",
+        "provider",
+        "n_ok",
+        "n_scored_blanks",
+        "n_total",
+        "asl3_blocked",
+        "acc_ci",
+        "code_acc",
+        "prose_acc",
+        "domains",
+        "v1_auc",
+        "v1_top1",
+        "x_dual",
+        "x_dual_t1",
+        "x_cloze",
+        "x_v1",
+        "x_code",
+        "code_scales",
+        "floor",
+        "anpi_exact",
+        "anpi_bpb",
+        "is_elie",
+        "elie_bpb",
+        "template_bypass",
+        "code_acc_v2",
+        "code_acc_hard",
+        "n_hard_ok",
+        "n_missing_v2",
+    ]
     models = [{k: m[k] for k in fields} for m in sorted(models_v3, key=lambda m: m["x_dual"])]
     for i, m in enumerate(models, 1):
         m["rank"] = i
@@ -455,14 +536,20 @@ def render_html(data):
             "N_SCALES": str(len(m["code_scales"])),
             "W_OAI": str(oai["interval_within_pct"]),
             "W_X": str(oai["interval_cross_pct"]),
-            "TRIAL": "Historical v2 test",
+            "TRIAL": "Code-Hard completion",
+            "TRIAL_VALUE": f"{m['n_hard_complete']} / {m['n_models']}",
+            "TRIAL_DETAIL": "models with all 82 excerpts scored",
             "BLIND_ALL": f"{blind['mean_abs_all']:.2f}",
             "BLIND_N": str(blind["n"]),
             "BLIND_IN": f"{blind['mean_abs_in_range']:.1f}",
             "BLIND_NIN": str(blind["n_in_range"]),
             "BLIND_MAX": f"{blind['max_abs']:.0f}",
             "BLIND_EIGHT": f"{np.mean([abs(r['err_pct']) for r in blind['models'] if 'predicted' in r]):.2f}",
-            "BLIND_LABEL": "Historical v2 holdout. These predictions predate Code-Hard.",
+            "BLIND_LABEL": "Historical v2 holdout.",
+            "BLIND_SCOPE": (
+                "There is no independent seven-model error estimate for v3. Only Nemotron 3.5 Super VL "
+                "has matching Code-Hard responses for all 82 excerpts. The results below use the original v2 predictions. "
+            ),
             "BLIND_ARIA": "Historical v2 held-out open-weight models",
             "CODE_COUNT": "1,514",
             "MAX_BLANKS": "5,514",
@@ -471,7 +558,10 @@ def render_html(data):
             "LOLO_COHORTS": f"Elie-{elie['n']} &amp; Tinker-{tinker['n']}",
             "CALIBRATION": (
                 f"Holding out each lab in turn gives mean absolute percentage errors of {elie['mape']:.2f}% "
-                f"on {elie['n']} Elie models and {tinker['mape']:.2f}% on the {tinker['n']} Tinker models plotted below."
+                f"on {elie['n']} Elie models and {tinker['mape']:.2f}% on the {tinker['n']} Tinker models plotted below. "
+                f"On these same models, v2 gave {elie['matched_v2_mape']:.2f}% and {tinker['matched_v2_mape']:.2f}%, respectively. "
+                "We exclude the test lab from both score standardization and the BPB fit. "
+                "These are cross-validation results on known models."
             ),
             "DOCS": "582 documents from November and December 2026. Score up to 5,514 of the 5,820 blank predictions.",
             "BANK": (

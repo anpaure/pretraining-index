@@ -56,15 +56,22 @@ class V3Validation(unittest.TestCase):
         )
         self.assertAlmostEqual(
             statistics.mean(abs(100 * (r["predicted"] / r["measured"] - 1)) for r in current),
-            1.91,
+            1.93,
             delta=0.01,
         )
         self.assertEqual(v3.OUT_V3.read_bytes(), v3.OUT_IDX.read_bytes())
         page = v3.OUT_V3.read_text()
         self.assertNotIn("%%", page)
+        self.assertIsNone(h["independent_v3_holdout"])
+        self.assertNotIn("4.35%", page.partition('id="accuracy"')[0])
+        self.assertIn("4.35%", page.partition('id="accuracy"')[2])
+        self.assertIn("no independent seven-model error estimate for v3", page)
+        self.assertIn("Code-Hard completion", page)
+        self.assertEqual(h["general"]["elie"]["matched_v2_mape"], 1.84)
+        self.assertEqual(h["general"]["tinker"]["matched_v2_mape"], 2.00)
         for phrase in [
-            "1.75% on 13 Elie",
-            "1.91% on the 10 Tinker",
+            "1.80% on 13 Elie",
+            "1.93% on the 10 Tinker",
             "Historical v2 holdout",
             "23 lab-held-out comparisons across 17 distinct",
             "86 of 103",
@@ -85,12 +92,20 @@ class V3Validation(unittest.TestCase):
         parsed = json.loads((v3.ROOT / "runs/elie_pretraining_index_parsed.json").read_text())
         h = self.meta["honest"]
         self.assertEqual((h["sigma_x_n"], h["n_distinct"]), (23, 17))
+        archive = json.loads((v3.ROOT / "runs/anpi_v2_calibrated.json").read_text())
+        self.assertEqual(h["historical_v2"], archive["meta"]["honest"]["blind"])
+        refs = {m["name"]: m for m in archive["models"]} | self.by
+        cloze = {n: math.log1p(-m["acc_ci"] / 100) for n, m in refs.items()}
+        first = {n: -statistics.NormalDist().inv_cdf(m["v1_top1"] / 100) for n, m in refs.items()}
+
+        def standardize(axis, lab, names):
+            values = [axis[k] for k in h["standardization_anchors"] if refs[k]["lab"] != lab]
+            center, spread = statistics.mean(values), statistics.stdev(values)
+            return {k: (axis[k] - center) / spread for k in names}
+
         for domain, sigma_key in [("code", "sigma_x_code"), ("general", "sigma_x")]:
             residuals = []
-            x = {
-                n: math.log1p(-m["code_acc"] / 100) if domain == "code" else m["x_dual"]
-                for n, m in self.by.items()
-            }
+            x = {n: math.log1p(-m["code_acc"] / 100) for n, m in self.by.items()}
             for source, field, size in [("tinker", "anpi_bpb", 10), ("elie", "elie_bpb", 13)]:
                 y = {n: m[field] for n, m in self.by.items() if m[field] is not None and "gpt-oss" not in n}
                 if domain == "code" and source == "tinker":
@@ -109,6 +124,10 @@ class V3Validation(unittest.TestCase):
                     n = r["name"]
                     self.assertEqual(r["measured"], y[n])
                     train = [k for k in y if self.by[k]["lab"] != self.by[n]["lab"]]
+                    if domain == "general":
+                        c = standardize(cloze, self.by[n]["lab"], y)
+                        t = standardize(first, self.by[n]["lab"], y)
+                        x = {k: (c[k] + t[k]) / 2 for k in y}
                     slope, intercept = statistics.linear_regression(
                         [x[k] for k in train], [math.log(y[k]) for k in train]
                     )
@@ -121,4 +140,4 @@ class V3Validation(unittest.TestCase):
             self.assertAlmostEqual(h[sigma_key], rms, places=12)
         self.assertEqual(self.meta["code_shared_fit"]["sigma_x"], round(h["sigma_x_code"], 4))
         self.assertAlmostEqual(h["sigma_x_code"], 0.082867003923835, places=12)
-        self.assertAlmostEqual(h["sigma_x"], 0.22681325727369, places=12)
+        self.assertAlmostEqual(h["sigma_x"], 0.23271233435176888, places=12)

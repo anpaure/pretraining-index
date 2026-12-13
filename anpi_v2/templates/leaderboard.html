@@ -191,7 +191,7 @@
     <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs &middot; %%N_SCALES%% published lab scales</div></div>
     <div class="stat" id="statWithin"><div class="k">Within-lab (OpenAI)</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval for OpenAI models on the OpenAI scale</div></div>
     <div class="stat" id="statCross"><div class="k">Cross-lab (OpenAI)</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">95% interval for other labs on the OpenAI scale</div></div>
-    <div class="stat"><div class="k">%%TRIAL%%</div><div class="v">%%BLIND_ALL%%%</div><div class="s">mean absolute percentage error on %%BLIND_N%% held-out open models</div></div>
+    <div class="stat"><div class="k">%%TRIAL%%</div><div class="v">%%TRIAL_VALUE%%</div><div class="s">%%TRIAL_DETAIL%%</div></div>
   </div>
 
   <!-- SECTION 1: Leaderboard -->
@@ -224,7 +224,7 @@
     <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte on the 1,000-document corpus. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
     <div class="prose">
-      <p><b>%%BLIND_LABEL%%</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
+      <p><b>%%BLIND_LABEL%%</b> %%BLIND_SCOPE%%After the method was frozen we measured %%BLIND_N%% more open-weight models directly. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
     </div>
     <div class="chart"><svg id="openHeldOutChart" role="img" aria-label="%%BLIND_ARIA%%, measured and predicted bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte. Open diamonds and whiskers show the frozen predictions and their 95% intervals. Both open-weight charts use the same vertical scale.</p>

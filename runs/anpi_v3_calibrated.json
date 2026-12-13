@@ -515,7 +515,7 @@
       "general": {
         "elie": {
           "n": 13,
-          "mape": 1.75,
+          "mape": 1.8,
           "rows": [
             {
               "name": "DeepSeek V4 Flash Base",
@@ -524,7 +524,7 @@
               "predicted": 0.5546,
               "interval": [
                 0.5324,
-                0.5777
+                0.5778
               ]
             },
             {
@@ -533,7 +533,7 @@
               "measured": 0.5133,
               "predicted": 0.5292,
               "interval": [
-                0.5076,
+                0.5077,
                 0.5517
               ]
             },
@@ -553,78 +553,78 @@
               "measured": 0.5904,
               "predicted": 0.5926,
               "interval": [
-                0.5619,
-                0.6249
+                0.562,
+                0.6248
               ]
             },
             {
               "name": "Gemma 4 31B",
               "lab": "Google",
               "measured": 0.5673,
-              "predicted": 0.5554,
+              "predicted": 0.5555,
               "interval": [
-                0.5278,
-                0.5845
+                0.528,
+                0.5844
               ]
             },
             {
               "name": "Kimi K3",
               "lab": "Moonshot",
               "measured": 0.4873,
-              "predicted": 0.488,
+              "predicted": 0.4877,
               "interval": [
-                0.4576,
-                0.5205
+                0.4571,
+                0.5204
               ]
             },
             {
               "name": "Kimi K3.1 Pro",
               "lab": "Moonshot",
               "measured": 0.484,
-              "predicted": 0.4778,
+              "predicted": 0.4775,
               "interval": [
-                0.4466,
-                0.5113
+                0.446,
+                0.5111
               ]
             },
             {
               "name": "Nemotron 3 Nano Base",
               "lab": "NVIDIA",
               "measured": 0.6421,
-              "predicted": 0.6441,
+              "predicted": 0.6461,
               "interval": [
-                0.5982,
-                0.6936
+                0.6015,
+                0.694
               ]
             },
             {
               "name": "Nemotron 3 Super Base",
               "lab": "NVIDIA",
               "measured": 0.5672,
-              "predicted": 0.5823,
+              "predicted": 0.5833,
               "interval": [
-                0.5475,
-                0.6192
+                0.5498,
+                0.6189
               ]
             },
             {
               "name": "Nemotron 3 Ultra Base",
               "lab": "NVIDIA",
               "measured": 0.5346,
-              "predicted": 0.5333,
+              "predicted": 0.5331,
               "interval": [
-                0.5031,
-                0.5654
+                0.504,
+                0.5639
               ]
             },
             {
               "name": "Nemotron 3.5 Super VL Base",
               "lab": "NVIDIA",
               "measured": 0.5621,
-              "predicted": 0.5719,
+              "predicted": 0.5727,
               "interval": [
-                0.5384,
-                0.6074
+                0.5405,
+                0.6068
               ]
             },
             {
@@ -647,11 +647,12 @@
                 0.5585
               ]
             }
-          ]
+          ],
+          "matched_v2_mape": 1.84
         },
         "tinker": {
           "n": 10,
-          "mape": 1.91,
+          "mape": 1.93,
           "rows": [
             {
               "name": "DeepSeek V4.1 Flash (1017)",
@@ -667,50 +668,50 @@
               "name": "Kimi K2.6",
               "lab": "Moonshot",
               "measured": 0.589,
-              "predicted": 0.593,
+              "predicted": 0.5931,
               "interval": [
-                0.5648,
-                0.6226
+                0.5649,
+                0.6227
               ]
             },
             {
               "name": "Kimi K3.1 Pro",
               "lab": "Moonshot",
               "measured": 0.5332,
-              "predicted": 0.5494,
+              "predicted": 0.5491,
               "interval": [
-                0.5172,
-                0.5837
+                0.5168,
+                0.5835
               ]
             },
             {
               "name": "Nemotron 3 Super Base",
               "lab": "NVIDIA",
               "measured": 0.6387,
-              "predicted": 0.6625,
+              "predicted": 0.6636,
               "interval": [
-                0.6339,
-                0.6924
+                0.6348,
+                0.6937
               ]
             },
             {
               "name": "Nemotron 3 Ultra Base",
               "lab": "NVIDIA",
               "measured": 0.5974,
-              "predicted": 0.6025,
+              "predicted": 0.6023,
               "interval": [
-                0.5788,
-                0.6272
+                0.5785,
+                0.6271
               ]
             },
             {
               "name": "Nemotron 3.5 Lightning",
               "lab": "NVIDIA",
               "measured": 0.6988,
-              "predicted": 0.7239,
+              "predicted": 0.7249,
               "interval": [
-                0.6855,
-                0.7644
+                0.6862,
+                0.7657
               ]
             },
             {
@@ -753,7 +754,8 @@
                 0.6326
               ]
             }
-          ]
+          ],
+          "matched_v2_mape": 2.0
         }
       },
       "code": {
@@ -1000,7 +1002,7 @@
           ]
         }
       },
-      "sigma_x": 0.22681325727369148,
+      "sigma_x": 0.23271233435176888,
       "sigma_x_code": 0.08286700392383525,
       "sigma_x_n": 23,
       "n_distinct": 17,
@@ -1057,10 +1059,10 @@
           "name": "Kimi K2.6",
           "lab": "Moonshot",
           "measured": 0.589,
-          "predicted": 0.593,
+          "predicted": 0.5931,
           "interval": [
-            0.5648,
-            0.6226
+            0.5649,
+            0.6227
           ],
           "version": "v3",
           "group": "calibration"
@@ -1069,10 +1071,10 @@
           "name": "Kimi K3.1 Pro",
           "lab": "Moonshot",
           "measured": 0.5332,
-          "predicted": 0.5494,
+          "predicted": 0.5491,
           "interval": [
-            0.5172,
-            0.5837
+            0.5168,
+            0.5835
           ],
           "version": "v3",
           "group": "calibration"
@@ -1081,10 +1083,10 @@
           "name": "Nemotron 3 Super Base",
           "lab": "NVIDIA",
           "measured": 0.6387,
-          "predicted": 0.6625,
+          "predicted": 0.6636,
           "interval": [
-            0.6339,
-            0.6924
+            0.6348,
+            0.6937
           ],
           "version": "v3",
           "group": "calibration"
@@ -1093,10 +1095,10 @@
           "name": "Nemotron 3 Ultra Base",
           "lab": "NVIDIA",
           "measured": 0.5974,
-          "predicted": 0.6025,
+          "predicted": 0.6023,
           "interval": [
-            0.5788,
-            0.6272
+            0.5785,
+            0.6271
           ],
           "version": "v3",
           "group": "calibration"
@@ -1105,10 +1107,10 @@
           "name": "Nemotron 3.5 Lightning",
           "lab": "NVIDIA",
           "measured": 0.6988,
-          "predicted": 0.7239,
+          "predicted": 0.7249,
           "interval": [
-            0.6855,
-            0.7644
+            0.6862,
+            0.7657
           ],
           "version": "v3",
           "group": "calibration"
@@ -1390,6 +1392,7 @@
         "max_abs": 11.8,
         "n_outside_interval": 2
       },
+      "independent_v3_holdout": null,
       "base_pair": {
         "base": "Qwen3.5-9B Base",
         "served": "Qwen3.5-9B",
