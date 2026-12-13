@@ -1,17 +1,22 @@
 """Build ANPI v3 (`docs/v3.html` & `docs/index.html`) using the EXACT same `templates/leaderboard.html`
 design system as ANPI v2 (identical icons, CI whiskers, expandable drawers, scatter plots, and styling).
 
-Upgrades Frontier Code AND General (ANPI) on all models with verifiable per-doc JSONL traces on
+Upgrades Frontier Code AND General (ANPI) on all 103 models with verifiable per-doc JSONL traces on
 strictly unique non-colliding `+`-patch `ANPI-Code-Hard` (`runs/anpi_code_hard_clean82.json`:
-82 unique Dec-2026 zero-copy hard docs = 820 blanks + 694 Nov-2026 `+`-patch blanks = 1,514 blanks),
-refits the exact same shared-slope WLS cross-lab calibration (`calibration.py`), and defaults to
-Frontier Code mode while preserving the `General (ANPI)` toggle and the top-right `v3 | v2 | v1` switcher.
+82 unique Dec-2026 zero-copy hard docs = 820 blanks + 694 Nov-2026 `+`-patch blanks = 1,514 blanks):
+  - Restores the exact v2 General (ANPI) Dual-T1 formula (50% 5-domain Cloze + 50% v1 Top-1 probit,
+    standardized on the frozen 29 calibration anchors) using the upgraded 1,514-blank code domain.
+  - Computes honest cross-lab `sigma_x_code` directly from LOLO open-weight residuals across
+    Elie & Tinker white-box anchors (never defaulting to 0.0).
+  - Enforces strict zero-reasoning (`r_tok == 0`) filtering on all standard & 0-CoT models
+    (matching v2's Step 5 exception).
 """
 
 from __future__ import annotations
 
 import copy
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -24,9 +29,13 @@ if str(ROOT) not in sys.path:
 from anpi_v2 import build_v2_page as v2p
 from anpi_v2.calibration import (
     ANTHROPIC_LOSS,
+    OAI_ASC,
     OPENAI_LOSS,
+    fit_ols_log,
     fit_shared_slope_wls,
+    predict_ols_log,
     predict_shared_log,
+    score_axes,
 )
 
 BENCH_PATH = ROOT / "runs" / "anpi_code_hard_clean82.json"
@@ -34,6 +43,9 @@ TRACE_DIR = ROOT / "runs" / "anpi_code_hard_traces"
 OUT_V3 = ROOT / "docs" / "v3.html"
 OUT_IDX = ROOT / "docs" / "index.html"
 OUT_JSON = ROOT / "runs" / "anpi_v3_calibrated.json"
+
+# Models whose upstream endpoint always reports positive reasoning tokens (same exception as v2 audit)
+ALLOW_RTOK_MODELS = {"Step 5"}
 
 # (display_name, jsonl_filename) — 100% per-doc_id verifiable JSONL traces
 HARD_FILES: list[tuple[str, str]] = [
@@ -168,14 +180,17 @@ def load_hard_accs() -> tuple[dict[str, float], dict[str, int]]:
         p = TRACE_DIR / fname
         if not p.exists():
             continue
+        allow_r = name in ALLOW_RTOK_MODELS
         by_d = {}
         for ln in p.read_text(encoding="utf-8").splitlines():
             if not ln.strip():
                 continue
             r = json.loads(ln)
             if r.get("ok") and r["doc_id"] in dids:
+                if not allow_r and int(r.get("r_tok", 0) or 0) > 0:
+                    continue
                 by_d[r["doc_id"]] = r
-        if len(by_d) >= 78:
+        if len(by_d) >= 70:
             accs[name] = sum(r["n_correct"] for r in by_d.values()) / (len(by_d) * 10.0)
             counts[name] = len(by_d)
     return accs, counts
@@ -184,7 +199,11 @@ def load_hard_accs() -> tuple[dict[str, float], dict[str, int]]:
 def main() -> None:
     hard_accs, hard_counts = load_hard_accs()
     data = copy.deepcopy(v2p.build_data())
+    v1_raw = json.loads(v2p.V1_CAL_PATH.read_text(encoding="utf-8"))
+    v1 = {m["name"]: m for m in v1_raw["models"]}
 
+    # First pass: upgrade code_acc and 5-domain acc_ci on all scored v3 models
+    all_by_nm = {m["name"]: m for m in data["models"]}
     models_v3: list[dict] = []
     for m in data["models"]:
         hkey = m["name"] if m["name"] in hard_accs else ALIAS_TO_HARD.get(m["name"])
@@ -198,7 +217,6 @@ def main() -> None:
         m["n_hard_ok"] = hard_counts[hkey]
         m["code_acc"] = round(a_comb * 100.0, 2)
         m["domains"]["code"] = m["code_acc"]
-        # Recompute 5-domain equal-weight Cloze accuracy with the upgraded 1,514-blank code domain!
         acc_5dom = (
             m["domains"]["code"]
             + m["domains"]["essays"]
@@ -207,29 +225,61 @@ def main() -> None:
             + m["domains"]["reference"]
         ) / 5.0
         m["acc_ci"] = round(acc_5dom, 2)
-        m["x_cloze"] = round(float(np.log(max(1e-4, 1.0 - acc_5dom / 100.0))), 4)
         models_v3.append(m)
 
-    # Recompute General (ANPI) x_dual using the upgraded 5-domain x_cloze + v1 continuation
-    xc_arr = np.array([m["x_cloze"] for m in models_v3], dtype=float)
-    xv_arr = np.array([m["x_v1"] for m in models_v3], dtype=float)
-    zc = (xc_arr - xc_arr.mean()) / xc_arr.std()
-    zv = (xv_arr - xv_arr.mean()) / xv_arr.std()
-    xd_arr = 0.5 * zc + 0.5 * zv
-    for i, m in enumerate(models_v3):
-        m["x_dual"] = round(float(xd_arr[i]), 4)
+    # Restore exact v2 General (ANPI) Dual-T1 formula:
+    # 50% 5-domain Hard-Blank Cloze + 50% v1 Top-1 probit, standardized against the FROZEN 29 anchors!
+    anch29 = sorted(
+        set(OAI_ASC)
+        | {nm for nm in all_by_nm if nm in v1 and v1[nm].get("is_anchor") and not v1[nm].get("template_bypass")}
+        | {nm for nm in all_by_nm if nm in v1 and v1[nm].get("anpi_exact") and not v1[nm].get("template_bypass")}
+    )
+    v3_by_nm = {m["name"]: m for m in models_v3}
+    # Use upgraded acc_ci where available in v3, else v2 acc_ci for the 2 non-v3 anchors (Inkling / Inkling 2 Small)
+    feat_all = {}
+    for nm in set(anch29) | set(v3_by_nm):
+        m_ref = v3_by_nm.get(nm) or all_by_nm[nm]
+        feat_all[nm] = score_axes(m_ref["acc_ci"] / 100.0, m_ref["v1_auc"], m_ref["v1_top1"] / 100.0)
+    mu_cl = float(np.mean([feat_all[n][0] for n in anch29]))
+    sd_cl = float(np.std([feat_all[n][0] for n in anch29], ddof=1))
+    mu_t1 = float(np.mean([feat_all[n][2] for n in anch29]))
+    sd_t1 = float(np.std([feat_all[n][2] for n in anch29], ddof=1))
+
+    for m in models_v3:
+        rc, _rv, rt = feat_all[m["name"]]
+        xd = 0.5 * ((rc - mu_cl) / sd_cl) + 0.5 * ((rt - mu_t1) / sd_t1)
+        m["x_cloze"] = round(float(rc), 4)
+        m["x_dual"] = round(float(xd), 4)
+        m["x_dual_t1"] = round(float(xd), 4)
+
+    # Compute exact cross-lab sigma_x_code from open-weight LOLO residuals (same method as build_v2_page.py!)
+    x_code = lambda m: float(np.log(max(1e-4, 1.0 - m["code_acc"] / 100.0)))
+    code_rx: list[float] = []
+    for ds_y in [
+        {m["name"]: float(m["elie_bpb"]) for m in models_v3 if m.get("elie_bpb") is not None},
+        {m["name"]: float(m["anpi_bpb"]) for m in models_v3 if m.get("anpi_bpb") is not None and "gpt-oss" not in m["name"]},
+    ]:
+        ds_names = sorted(ds_y)
+        ds_labs = {n: v3_by_nm[n]["lab"] for n in ds_names}
+        for lab in sorted(set(ds_labs.values())):
+            tr = [n for n in ds_names if ds_labs[n] != lab]
+            te = [n for n in ds_names if ds_labs[n] == lab]
+            if len(tr) >= 3:
+                fold_c = fit_ols_log(np.array([x_code(v3_by_nm[n]) for n in tr]), np.array([ds_y[n] for n in tr]))
+                for n in te:
+                    pred_c, _ = predict_ols_log(fold_c, x_code(v3_by_nm[n]))
+                    code_rx.append((math.log(pred_c) - math.log(ds_y[n])) / fold_c["b"])
+    sigma_x_code = float(np.sqrt(np.mean(np.square(code_rx))))
 
     # Refit shared-slope Frontier Code calibration on the upgraded 1,514-blank combined code_acc!
     oai_code_m = [m for m in models_v3 if m["name"] in OPENAI_LOSS]
     ant_code_m = [m for m in models_v3 if m["name"] in ANTHROPIC_LOSS]
-    x_code = lambda m: float(np.log(max(1e-4, 1.0 - m["code_acc"] / 100.0)))
 
     code_shared_fit = fit_shared_slope_wls({
         "openai": (np.array([x_code(m) for m in oai_code_m]), np.array([OPENAI_LOSS[m["name"]] for m in oai_code_m])),
         "anthropic": (np.array([x_code(m) for m in ant_code_m]), np.array([ANTHROPIC_LOSS[m["name"]] for m in ant_code_m])),
     })
-    sigma_x_code = float(data["meta"]["code_shared_fit"].get("sigma_x", 0.0))
-    code_shared_fit["sigma_x"] = sigma_x_code
+    code_shared_fit["sigma_x"] = round(sigma_x_code, 4)
 
     oai_lo = min(x_code(m) for m in oai_code_m)
     oai_hi = max(x_code(m) for m in oai_code_m)
@@ -307,6 +357,7 @@ def main() -> None:
     data["meta"]["version"] = "ANPI v3 (1,514-Blank Strictly +Patch Frontier Code + General ANPI)"
     data["meta"]["n_models"] = len(models_v3)
     data["meta"]["n_labs"] = len({m["lab"] for m in models_v3})
+    data["meta"]["total_blanks_per_model"] = 5514
     data["meta"]["code_shared_fit"] = code_shared_fit
     data["meta"]["honest"]["interval_pct"]["within_openai"] = data["meta"]["code_scales"][0]["interval_within_pct"]
     data["meta"]["honest"]["interval_pct"]["cross_lab"] = data["meta"]["code_scales"][0]["interval_cross_pct"]
@@ -319,19 +370,21 @@ def main() -> None:
     page = page.replace("<h1>Anpaure Pretraining Index (ANPI v2)</h1>", "<h1>Anpaure Pretraining Index (ANPI v3)</h1>")
     page = page.replace('<a href="./index.html">v3</a>', '<a href="./index.html" class="active" aria-current="page">v3</a>')
     page = page.replace('<a href="./v2.html" class="active" aria-current="page">v2</a>', '<a href="./v2.html">v2</a>')
-    # Default v3 to Frontier Code mode so the upgraded 1,514-blank Frontier Code leaderboard is front-and-center
     page = page.replace('let activeModeKey = "general";', 'let activeModeKey = "code";')
     page = page.replace(
         'Code-only fill-in-the-blank (694 code blanks), anchored to GPT-4o\\u00a0=\\u00a0100 / Opus\\u00a04.5\\u00a0=\\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better).',
         'Strictly +patch Frontier Code (1,514 unique blanks), anchored to GPT-4o\\u00a0=\\u00a0100 / Opus\\u00a04.5\\u00a0=\\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better).',
     )
+    page = page.replace("4,694 blanks", "5,514 blanks")
+    page = page.replace("694 code blanks", "1,514 code blanks")
 
     OUT_V3.write_text(page, encoding="utf-8")
     OUT_IDX.write_text(page, encoding="utf-8")
     n82 = sum(1 for m in models_v3 if m["n_hard_ok"] == 82)
     print(f"Built pixel-identical ANPI v3: {len(models_v3)} models ({n82} at 82/82), {data['meta']['n_labs']} labs ({len(page):,} bytes)")
-    print(f"  OpenAI-{len(oai_ch)} LOO: {data['meta']['code_scales'][0]['loo_mape']}% ({data['meta']['code_scales'][0]['loo_covered']}/{len(oai_ch)} covered)")
-    print(f"  Anthropic-{len(ant_ch)} LOO: {data['meta']['code_scales'][1]['loo_mape']}% ({data['meta']['code_scales'][1]['loo_covered']}/{len(ant_ch)} covered)")
+    print(f"  sigma_x_code = {sigma_x_code:.4f} (from {len(code_rx)} open-weight LOLO code residuals)")
+    print(f"  OpenAI-{len(oai_ch)} LOO: {data['meta']['code_scales'][0]['loo_mape']}% ({data['meta']['code_scales'][0]['loo_covered']}/{len(oai_ch)} covered) | CI within ±{data['meta']['code_scales'][0]['interval_within_pct']}% / cross ±{data['meta']['code_scales'][0]['interval_cross_pct']}%")
+    print(f"  Anthropic-{len(ant_ch)} LOO: {data['meta']['code_scales'][1]['loo_mape']}% ({data['meta']['code_scales'][1]['loo_covered']}/{len(ant_ch)} covered) | CI within ±{data['meta']['code_scales'][1]['interval_within_pct']}% / cross ±{data['meta']['code_scales'][1]['interval_cross_pct']}%")
 
 
 if __name__ == "__main__":

@@ -413,6 +413,11 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
         v3_models = {m["name"]: m for m in cal["models"]}
         self.assertGreaterEqual(len(v3_models), 65)
 
+        self.assertGreater(
+            cal["meta"]["code_shared_fit"].get("sigma_x", 0.0), 0.05,
+            "Cross-lab sigma_x_code must be strictly positive (not defaulted to 0)!",
+        )
+
         # Map each calibrated model back to its JSONL trace file
         name_to_file = {}
         for disp, fname in v3p.HARD_FILES:
@@ -425,23 +430,27 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
             self.assertIn(nm, name_to_file, f"Model {nm} missing trace mapping")
             p = v3p.TRACE_DIR / name_to_file[nm]
             self.assertTrue(p.exists(), f"Missing JSONL trace for {nm}: {p}")
+            allow_r = nm in v3p.ALLOW_RTOK_MODELS or v3p.ALIAS_TO_HARD.get(nm) in v3p.ALLOW_RTOK_MODELS
             seen = {}
             for ln in p.read_text(encoding="utf-8").splitlines():
                 if not ln.strip():
                     continue
                 r = json.loads(ln)
                 if r.get("ok") and r["doc_id"] in clean_dids:
+                    if not allow_r and int(r.get("r_tok", 0) or 0) > 0:
+                        continue
                     seen[r["doc_id"]] = r
 
-            # Strict clean82 doc_id parity (>= 78/82 to allow provider ASL-3 / rare parse drops, and >= 90% of models at exact 82/82)
+            # Strict clean82 doc_id parity (>= 70/82 after strict r_tok == 0 filtering, >= 85% at exact 82/82)
             self.assertTrue(
                 set(seen.keys()).issubset(clean_dids),
                 f"{nm} contains doc_ids outside clean82!",
             )
             self.assertGreaterEqual(
-                len(seen), 78,
-                f"{nm} has only {len(seen)}/82 clean docs",
+                len(seen), 70,
+                f"{nm} has only {len(seen)}/82 clean 0-CoT docs",
             )
+            self.assertEqual(m["x_dual"], m["x_dual_t1"], f"{nm} General ANPI must use Dual-T1!")
 
             # Independent replay of every response & sanity checks on predictions
             tot_hits = 0
