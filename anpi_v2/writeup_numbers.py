@@ -2,7 +2,7 @@
 
 Recomputed from saved traces and white-box files under the official 4,694-blank scoring rule:
 mix comparison on each validation set, OpenAI hold-outs including o3, same-base pairs, frontier
-sampling noise and axis disagreement, and the white-box floor analysis.
+sampling noise and axis disagreement.
 
     python3 -m anpi_v2.writeup_numbers   ->  runs/anpi_v2_writeup_numbers.json
 """
@@ -18,7 +18,7 @@ import numpy as np
 
 from build_anpaure_index_v1 import BENCH_PATH as RANK_BANK, load_traces as load_rankings
 from pplx_protocol_a.rank_stats import spearman
-from anpi_v2.blind_validation import WB_DIR, load_blind_inputs
+from anpi_v2.blind_validation import load_blind_inputs
 from anpi_v2.calibration import ANTHROPIC_LOSS, anchor_scaling, fit_shared_slope_wls, score_axes, MIXES, OAI_ASC
 from anpi_v2 import V1_CAL_PATH, V2_SUMMARY_PATH, V2_TRACE_DIR
 from anpi_v2 import evidence
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CAL_PATH = ROOT / "runs" / "anpi_v2_calibrated.json"
 OUT_PATH = ROOT / "runs" / "anpi_v2_writeup_numbers.json"
 WB_ANCHOR_DIR = ROOT / "runs" / "bpb_tinker"
-N, S2, LN2 = NormalDist(), math.sqrt(2.0), math.log(2.0)
+N = NormalDist()
 DOMAINS = ("code", "essays", "news", "papers", "reference")
 O3_BASE = 0.902  # OpenAI states o3 shares the GPT-4.1 base
 
@@ -54,12 +54,6 @@ WB_NAME = {  # white-box calibration files -> index names
     "nvidia__NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16": "Nemotron 3.5 Lightning", "thinkingmachines__Inkling-2-Mini_peft_65536_free": "Inkling 2 Mini",
     "thinkingmachines__Inkling-2-Small": "Inkling 2 Small", "thinkingmachines__Inkling": "Inkling",
     "zai-org__GLM-5.3-Flash_peft_262144": "GLM-5.3 Flash", "zai-org__GLM-5.3_peft_262144": "GLM-5.3",
-}
-BLIND_SLUG = {
-    "DeepSeek V4.1 Flash": "deepseek-ai__DeepSeek-V4.1-Flash_peft_262144", "Qwen3.5-397B": "Qwen__Qwen3.5-397B-A17B",
-    "Qwen3.6-35B": "Qwen__Qwen3.6-35B-A3B", "Qwen3.5-9B": "Qwen__Qwen3.5-9B", "Qwen3.5-4B": "Qwen__Qwen3.5-4B", "Qwen3-8B": "Qwen__Qwen3-8B",
-    "Nemotron 3.5 Super VL": "nvidia__NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16",
-    "Qwen3.5-9B Base": "Qwen__Qwen3.5-9B-Base", "Qwen3.5-35B Base": "Qwen__Qwen3.5-35B-A3B-Base",
 }
 
 
@@ -235,73 +229,9 @@ def compute() -> dict:
                          "within_lab_sd_pct": round(math.sqrt(float(np.sum(np.square(within))) / max(1, len(group) - len(means))), 2),
                          "lab_means_pct": {l: round(v, 1) for l, v in means.items()}}
 
-    # ---- 5. White-box floor: what the test items could tell a perfect reader -----------------
-    wb = []
-    for slug, name in WB_NAME.items():
-        j = json.loads(evidence.text((WB_ANCHOR_DIR / f"{slug}__tinker.json")))
-        wb.append({"name": name, "lab": lab[name], "j": j, "bb_top1": v1[name]["top1_pct"], "acc": summ[name]["acc_ci"]})
-    for b in load_blind_inputs():
-        if b["kind"] == "collapse":
-            continue
-        j = json.loads(evidence.text((WB_DIR / f"{BLIND_SLUG[b['name']]}__tinker.json")))
-        rec = {"name": b["name"], "lab": b["lab"], "j": j, "bb_top1": None, "acc": None}
-        if b["kind"] == "scored":
-            rec.update({"bb_top1": b["top1"] * 100.0, "acc": b["acc"]})
-        elif b["kind"] == "indexed":
-            n = idx_by_id["nvidia/nemotron-3.5-super-vl"]
-            rec.update({"bb_top1": v1[n]["top1_pct"], "acc": summ[n]["acc_ci"]})
-        wb.append(rec)
-    ids = [it["item_id"] for it in wb[0]["j"]["per_item"]]
-    nll, gbytes, wtop = [], [], []
-    for r in wb:
-        d = {it["item_id"]: it for it in r["j"]["per_item"]}
-        nll.append([-d[i]["cand_logprobs"][d[i]["gold_idx"]] for i in ids])
-        gbytes.append([d[i]["gold_bytes"] for i in ids])
-        wtop.append([float(int(np.argmax(d[i]["cand_logprobs"])) == d[i]["gold_idx"]) for i in ids])
-    nll, gbytes, wtop = np.array(nll), np.array(gbytes, float), np.array(wtop)
-    ly = np.log([r["j"]["summary"]["bpb"] for r in wb])
-    rng = np.random.default_rng(3)
-    curve = []
-    for k in (60, 119, 238, 477, len(ids)):
-        eg, et = [], []
-        for _ in range(1 if k == len(ids) else 300):
-            ix = np.arange(len(ids)) if k == len(ids) else rng.choice(len(ids), k, replace=False)
-            eg.append(_mape(_loo(np.log(nll[:, ix].sum(1) / (LN2 * gbytes[:, ix].sum(1))), ly), 0))
-            et.append(_mape(_loo(wtop[:, ix].mean(1), ly), 0))
-        curve.append({"items": k, "graded_pct": round(float(np.mean(eg)), 2), "top1_pct": round(float(np.mean(et)), 2)})
-    floors = {}
-    for key in ("graded_pct", "top1_pct"):
-        c, s2 = np.polyfit(1.0 / np.array([r["items"] for r in curve], float), np.array([r[key] for r in curve]) ** 2, 1)
-        floors[key] = round(math.sqrt(max(s2, 0.0)), 2)
-    both = [i for i, r in enumerate(wb) if r["bb_top1"] is not None]
-    lyb = ly[both]
-    cl = np.array([math.log(1.0 - wb[i]["acc"]) for i in both])
-    bb = np.array([-N.inv_cdf(wb[i]["bb_top1"] / 100.0) for i in both])
-    wt = np.array([-N.inv_cdf(float(wtop[i].mean())) for i in both])
-
-    def loo2(cols: list[np.ndarray]) -> float:
-        res = []
-        for i in range(len(lyb)):
-            keep = np.arange(len(lyb)) != i
-            A = np.column_stack([np.ones(keep.sum())] + [c[keep] for c in cols])
-            co = np.linalg.lstsq(A, lyb[keep], rcond=None)[0]
-            res.append(co[0] + sum(k * c[i] for k, c in zip(co[1:], cols)) - lyb[i])
-        return round(_mape(np.array(res), 0), 2)
-
-    gap = {}
-    for i in both:
-        gap.setdefault(wb[i]["lab"], []).append(float(wtop[i].mean()) * 100.0 - wb[i]["bb_top1"])
-    z = lambda v: (v - v.mean()) / v.std()
-    whitebox = {
-        "n_models": len(wb), "n_items": len(ids), "gold_bytes": int(gbytes[0].sum()), "curve": curve, "floor": floors,
-        "n_both": len(both),
-        "loo_blackbox_top1_plus_cloze": loo2([bb, cl]), "loo_whitebox_top1_plus_cloze": loo2([wt, cl]),
-        "loo_whitebox_top1": loo2([wt]), "loo_blackbox_top1": loo2([bb]), "loo_cloze": loo2([cl]),
-        "corr_gap_vs_axis_disagreement": round(float(np.corrcoef(wt - bb, z(bb) - z(cl))[0, 1]), 2),
-        "top1_gap_by_lab": {k: {"mean_points": round(float(np.mean(v)), 1), "n": len(v)} for k, v in sorted(gap.items())},
-    }
-
-    # ---- 6. Anthropic diagnostics: domain breakdown, 1-param transfer, ASL-3 common docs ----
+    # The unversioned Tinker candidate totals omit the prose separator.
+    # Full-document BPB and the separately prompted chat rankings remain valid.
+    # ---- 5. Anthropic diagnostics: domain breakdown, 1-param transfer, ASL-3 common docs ----
     ox_dual = np.array([xval(feat[n], w_dual) for n in OAI_ASC])
     ax_dual = np.array([xval(feat[n], w_dual) for n in ant_names])
     b_oai_ols = float(cal["meta"]["oai_fits"]["dual"]["b"])
@@ -371,7 +301,7 @@ def compute() -> dict:
     return {
         "totals": totals,
         "mixes": mixes, "oai11": oai11, "same_base": pairs, "frontier_axis": axis, "axis_gap_by_lab": gap_by_lab,
-        "frontier_sampling_sd_pct": sampling, "frontier_pairs": head, "lab_bias": lab_bias, "whitebox": whitebox,
+        "frontier_sampling_sd_pct": sampling, "frontier_pairs": head, "lab_bias": lab_bias,
         "anthropic_diag": anthropic_diag,
     }
 

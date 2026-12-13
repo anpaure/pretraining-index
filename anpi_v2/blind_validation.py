@@ -53,8 +53,6 @@ def load_blind_inputs() -> list[dict]:
             "kind": kind,
             "wb_bpb": float(wb["summary"]["bpb"]),
             "wb_n_docs": int(wb["summary"]["n_docs"]),
-            "wb_top1": float(wb["anpi_eval_summary"]["whitebox_top1_pct"]),
-            "wb_auc": float(wb["anpi_eval_summary"]["whitebox_auc"]),
         }
         if kind in ("scored", "collapse"):
             v1 = [r for r in evidence.rows(BB_V1_DIR / f"{slug}__bb.jsonl") if r.get("ok")]

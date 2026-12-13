@@ -12,7 +12,7 @@ from unittest.mock import patch
 from anpi_v2 import build_v3_page as v3
 from anpi_v2 import evidence
 from anpi_v2.writeup_numbers import WB_ANCHOR_DIR, WB_NAME
-from build_anpaure_index_v1 import MODEL_META
+from build_anpaure_index_v1 import MODEL_META, load_traces
 
 
 class V3Validation(unittest.TestCase):
@@ -21,6 +21,24 @@ class V3Validation(unittest.TestCase):
         data = json.loads(v3.OUT_JSON.read_text())
         cls.meta = data["meta"]
         cls.by = {m["name"]: m for m in data["models"]}
+
+    def test_general_uses_chat_rankings_and_full_document_bpb(self):
+        items = json.loads((v3.ROOT / "runs/anpaure_v1_n1000.json").read_text())["items"]
+        ids = {i["item_id"] for i in items}
+        accepted = 0
+        for name, m in self.by.items():
+            ranks, _ = load_traces(m["model_id"], ids)
+            accepted += len(ranks)
+            first = sum(r["gold_rank"] == 1 for r in ranks)
+            self.assertAlmostEqual(100 * first / len(ranks), m["v1_top1"], delta=0.055, msg=name)
+        self.assertEqual(accepted, 98134)
+        for slug, name in WB_NAME.items():
+            if name in self.by:
+                raw = json.loads(evidence.text(WB_ANCHOR_DIR / f"{slug}__tinker.json"))
+                self.assertEqual(len(raw["per_doc"]), 1000)
+                bits = math.fsum(r["nll"] for r in raw["per_doc"]) / math.log(2)
+                nbytes = sum(r["bytes"] for r in raw["per_doc"])
+                self.assertAlmostEqual(bits / nbytes, self.by[name]["anpi_bpb"], delta=0.00006)
 
     def test_telemetry_and_minimum_sample(self):
         docs = json.loads(v3.BENCH_PATH.read_text())["docs"]
@@ -48,7 +66,7 @@ class V3Validation(unittest.TestCase):
         self.assertTrue(all(r["version"] == "v3" for r in current))
         self.assertEqual(
             Counter((r["version"], r["group"]) for r in rows),
-            {("v3", "calibration"): 10, ("v2", "held-out"): 7},
+            {("v3", "calibration"): 10},
         )
         self.assertEqual(
             [{k: v for k, v in r.items() if k not in {"version", "group"}} for r in current],
@@ -62,17 +80,26 @@ class V3Validation(unittest.TestCase):
         self.assertEqual(v3.OUT_V3.read_bytes(), v3.OUT_IDX.read_bytes())
         page = v3.OUT_V3.read_text()
         self.assertNotIn("%%", page)
-        self.assertIsNone(h["independent_v3_holdout"])
-        self.assertNotIn("4.35%", page.partition('id="accuracy"')[0])
-        self.assertIn("4.35%", page.partition('id="accuracy"')[2])
-        self.assertIn("no independent seven-model error estimate for v3", page)
+        for obsolete in (
+            "4.35%",
+            "openHeldOutChart",
+            "Historical v2 holdout",
+            "v1 archive",
+            "The previous version of the index",
+            "for the earlier results",
+            "historical_v2",
+            "mean_abs_all",
+            "Qwen3.5-397B",
+            "base_pair",
+        ):
+            self.assertNotIn(obsolete, page)
+            self.assertNotIn(obsolete, v3.OUT_JSON.read_text())
         self.assertIn("Code-Hard completion", page)
         self.assertEqual(h["general"]["elie"]["matched_v2_mape"], 1.84)
         self.assertEqual(h["general"]["tinker"]["matched_v2_mape"], 2.00)
         for phrase in [
             "1.80% on 13 Elie",
             "1.93% on the 10 Tinker",
-            "Historical v2 holdout",
             "23 lab-held-out comparisons across 17 distinct",
             "86 of 103",
             "5,820",
@@ -93,7 +120,8 @@ class V3Validation(unittest.TestCase):
         h = self.meta["honest"]
         self.assertEqual((h["sigma_x_n"], h["n_distinct"]), (23, 17))
         archive = json.loads((v3.ROOT / "runs/anpi_v2_calibrated.json").read_text())
-        self.assertEqual(h["historical_v2"], archive["meta"]["honest"]["blind"])
+        self.assertNotIn("historical_v2", h)
+        self.assertNotIn("blind", h)
         refs = {m["name"]: m for m in archive["models"]} | self.by
         cloze = {n: math.log1p(-m["acc_ci"] / 100) for n, m in refs.items()}
         first = {n: -statistics.NormalDist().inv_cdf(m["v1_top1"] / 100) for n, m in refs.items()}

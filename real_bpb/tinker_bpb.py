@@ -85,6 +85,17 @@ def sum_tinker_logprobs(logprobs: Sequence[float | None], score_from: int) -> fl
     return nll
 
 
+# Legacy per_item records omitted the prose separator. Do not reuse their
+# likelihoods or overwrite frozen archives when collecting corrected runs.
+ANPI_JOIN_VERSION = "prose-space-code-verbatim-v1"
+
+
+def candidate_text(item: dict[str, Any], candidate: str) -> str:
+    """Reverse the cut made in generate_decoys_v1 without changing code whitespace."""
+    separator = "" if item["domain"] == "code" else " "
+    return item["prefix_text"] + separator + candidate
+
+
 def fit_candidate_context(prefix_ids: list[int], candidates: list[list[int]], max_len: int) -> tuple[list[list[int]], int]:
     """Trim the same history from every candidate, keeping a common conditioning token."""
     shared = common_prefix_len_all([prefix_ids, *candidates])
@@ -208,7 +219,7 @@ async def evaluate_model_on_tinker(
 
             cand_id_lists: list[list[int]] = []
             for cand in it["candidates"]:
-                f_raw = [int(x) for x in tok.encode(pref_text + cand, add_special_tokens=False)]
+                f_raw = [int(x) for x in tok.encode(candidate_text(it, cand), add_special_tokens=False)]
                 f_ids = ([int(bos_id)] + f_raw) if has_bos else f_raw
                 cand_id_lists.append(f_ids)
 
@@ -257,6 +268,7 @@ async def evaluate_model_on_tinker(
 
         anpi_sec = time.time() - anpi_t0
         result["anpi_eval_sec"] = round(anpi_sec, 2)
+        result["anpi_join_version"] = ANPI_JOIN_VERSION
         result["anpi_eval_summary"] = aggregate_anpi_eval_records(per_item)
         result["per_item"] = per_item
 
@@ -381,6 +393,8 @@ def main() -> None:
             suffix += "_anpi"
         elif args.corpus_only:
             suffix += "_corpus"
+        if not args.corpus_only:
+            suffix += "_joined"
         out_path = OUT_LOCAL_DIR / f"{_slug(mid)}__tinker{suffix}.json"
         if args.skip_existing and evidence.exists(out_path):
             print(f"[skip] Already exists: {out_path}", flush=True)

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+import re
 import unittest
 from pathlib import Path
 
@@ -22,6 +24,7 @@ from real_bpb.scoring import (
 
 from real_bpb.tinker_bpb import (
     TINKER_PRESETS,
+    candidate_text,
     exact_conditional_logprob_tinker,
     sum_tinker_logprobs,
 )
@@ -164,6 +167,34 @@ class TestRealBpbScoring(unittest.TestCase):
         self.assertIn("glm-5.3", TINKER_PRESETS)
         self.assertIn("deepseek-v4.1-flash", TINKER_PRESETS)
         self.assertIn("inkling-2-small", TINKER_PRESETS)
+
+    def test_continuations_reconstruct_the_source_boundary(self):
+        corpus = {d["doc_id"]: d["text"] for d in load_corpus_docs(ROOT / "data/anpaure_v1_corpus_1000.jsonl")}
+        items = load_anpi_bench_items(ROOT / "runs/anpaure_v1_n1000.json")
+        prose = code = 0
+        for item in items:
+            source = corpus[item["doc_id"]]
+            prefix = item["prefix_text"]
+            if item["domain"] == "code":
+                code += 1
+            else:
+                prose += 1
+                source = re.sub(r"\s+", " ", source)
+                self.assertNotIn(prefix + item["true_chunk"], source)
+                prefix += " "
+            for choice in item["candidates"]:
+                self.assertEqual(candidate_text(item, choice), prefix + choice)
+            self.assertIn(candidate_text(item, item["candidates"][item["gold_idx"]]), source)
+        self.assertEqual((prose, code), (792, 162))
+
+    def test_unversioned_candidate_likelihoods_are_excluded_from_publication(self):
+        numbers = json.loads((ROOT / "runs/anpi_v2_writeup_numbers.json").read_text())
+        self.assertNotIn("whitebox", numbers)
+        self.assertNotIn("wb_top1", (ROOT / "runs/anpi_v2_calibrated.json").read_text())
+        for path in ["WRITEUP.md", "docs/writeup.html"]:
+            report = (ROOT / path).read_text()
+            self.assertIn("We withdrew the estimated error floor", report)
+            self.assertNotIn("The test items set a floor", report)
 
     def test_archived_corpus_and_bench_ids_load_cleanly(self) -> None:
         docs = load_corpus_docs(ROOT / "data/anpaure_v1_corpus_1000.jsonl")

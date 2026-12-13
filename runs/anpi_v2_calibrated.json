@@ -2526,7 +2526,6 @@
             "lab": "DeepSeek",
             "kind": "scored",
             "measured": 0.6068,
-            "wb_top1": 34.1,
             "predicted": 0.6118,
             "err_pct": 0.82,
             "interval": [
@@ -2541,7 +2540,6 @@
             "lab": "Qwen",
             "kind": "scored",
             "measured": 0.5992,
-            "wb_top1": 28.4,
             "predicted": 0.6111,
             "err_pct": 1.99,
             "interval": [
@@ -2556,7 +2554,6 @@
             "lab": "NVIDIA",
             "kind": "indexed",
             "measured": 0.6228,
-            "wb_top1": 29.2,
             "predicted": 0.6408,
             "err_pct": 2.89,
             "interval": [
@@ -2571,7 +2568,6 @@
             "lab": "Qwen",
             "kind": "scored",
             "measured": 0.6699,
-            "wb_top1": 22.4,
             "predicted": 0.6508,
             "err_pct": -2.86,
             "interval": [
@@ -2586,7 +2582,6 @@
             "lab": "Qwen",
             "kind": "scored",
             "measured": 0.7023,
-            "wb_top1": 19.2,
             "predicted": 0.6775,
             "err_pct": -3.53,
             "interval": [
@@ -2601,7 +2596,6 @@
             "lab": "Qwen",
             "kind": "scored",
             "measured": 0.7502,
-            "wb_top1": 16.9,
             "predicted": 0.7015,
             "err_pct": -6.49,
             "interval": [
@@ -2616,7 +2610,6 @@
             "lab": "Qwen",
             "kind": "scored",
             "measured": 0.7798,
-            "wb_top1": 18.3,
             "predicted": 0.6875,
             "err_pct": -11.84,
             "interval": [
@@ -2631,7 +2624,6 @@
             "lab": "Thinking Machines",
             "kind": "collapse",
             "measured": 1.0186,
-            "wb_top1": 25.3,
             "predicted": 0.6262,
             "err_pct": -38.52,
             "interval": [
@@ -2645,15 +2637,13 @@
             "name": "Qwen3.5-9B Base",
             "lab": "Qwen",
             "kind": "base",
-            "measured": 0.684,
-            "wb_top1": 19.6
+            "measured": 0.684
           },
           {
             "name": "Qwen3.5-35B Base",
             "lab": "Qwen",
             "kind": "base",
-            "measured": 0.649,
-            "wb_top1": 22.0
+            "measured": 0.649
           }
         ],
         "n": 7,
@@ -2666,9 +2656,7 @@
       "base_pair": {
         "base": "Qwen3.5-9B Base",
         "served": "Qwen3.5-9B",
-        "bpb_tax_pct": 2.68,
-        "wb_top1_base": 19.6,
-        "wb_top1_served": 19.2
+        "bpb_tax_pct": 2.68
       },
       "oai_loo_covered": 19,
       "oai_loo_mape_shared": 1.40799,

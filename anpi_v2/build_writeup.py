@@ -4,7 +4,7 @@ Every ANPI figure in the report is read from `runs/anpi_v2_calibrated.json` and
 `runs/anpi_v2_writeup_numbers.json`, so the text cannot drift from the data:
 
     python3 -m anpi_v2.build_v2_page       # calibration, intervals, held-out test
-    python3 -m anpi_v2.writeup_numbers     # mix comparison, frontier noise, white-box floor
+    python3 -m anpi_v2.writeup_numbers     # mix comparison and frontier noise
     python3 -m anpi_v2.build_writeup       # this file
 
 Two kinds of figures are constants rather than computed, and the report says so where they appear:
@@ -98,7 +98,6 @@ def render_markdown() -> str:
     rank_leader = max(cal["models"], key=lambda r: r["v1_top1"])
     pack = (argon["dual_oai_est"] / carbon["dual_oai_est"] - 1) * 100
     axis = {a["name"]: a for a in x["frontier_axis"]}
-    wb = x["whitebox"]
     sb = {(p["reference"], p["variant"]): p for p in x["same_base"]}
     o3 = sb[("GPT-4.1", "o3")]
     forced = [("GPT-4.1", "o3"), ("GPT-5.1", "GPT-5.1 Codex"), ("GPT-5.2", "GPT-5.2 Codex")]
@@ -212,14 +211,11 @@ def render_markdown() -> str:
         right={2, 3, 4},
     )
     gap_lab = x["axis_gap_by_lab"]
-    wbgap = wb["top1_gap_by_lab"]
-    wbgap_lo, wbgap_hi = min(wbgap.items(), key=lambda kv: kv[1]["mean_points"]), max(wbgap.items(), key=lambda kv: kv[1]["mean_points"])
     lb_e, lb_t = x["lab_bias"]["elie14"], x["lab_bias"]["tinker12"]
-    curve = {c["items"]: c for c in wb["curve"]}
 
     return f"""# Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, updated December 11, 2026
+**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, corrected December 13, 2026
 
 ## Summary
 
@@ -356,23 +352,18 @@ Resampling documents and ranking items, and refitting the line each time, moves 
 ### 5.2 Labs differ in ways the score cannot see
 
 - **Open-weight residuals cluster by lab.** After fitting, the average miss per lab has a standard deviation of {lb_e['lab_mean_sd_pct']:.1f}% on Elie's set and {lb_t['lab_mean_sd_pct']:.1f}% on ours.
-- **Evaluation-corpus domain mix creates within-lab scatter.** In x units, within-Anthropic residual SD ({ad['resid_sd_in_x']['ant']:.3f}) is larger than within-OpenAI ({ad['resid_sd_in_x']['oai']:.3f}). Breaking fill-in-the-blank down by domain explains why: Anthropic's published loss is measured on its own codebase, so technical domains track it closely (papers r = {ad['domain_r']['papers']['ant']:+.3f}, LOO {ad['domain_loo_ant']['papers']:.2f}%; code r = {ad['domain_r']['code']['ant']:+.3f}, LOO {ad['domain_loo_ant']['code']:.2f}%) while general prose tracks it more loosely (essays {ad['domain_r']['essays']['ant']:+.3f}, news {ad['domain_r']['news']['ant']:+.3f}, reference {ad['domain_r']['reference']['ant']:+.3f}). On Elie's general-text corpus the pattern reverses (essays {ad['domain_r']['essays']['elie']:+.3f}, reference {ad['domain_r']['reference']['elie']:+.3f}). Restricting Anthropic's eleven models to the {ad['common_docs']} shared documents shifts ASL-3-filtered releases by at most {max(abs(v) for v in ad['asl3_deltas_pp'].values()):.2f} points, so content filtering is not the cause.
+- **Prediction errors vary by domain.** In score units, the within-lab residual standard deviation is {ad['resid_sd_in_x']['ant']:.3f} for Anthropic and {ad['resid_sd_in_x']['oai']:.3f} for OpenAI. The technical domains track Anthropic's codebase loss closely (papers r = {ad['domain_r']['papers']['ant']:+.3f}, LOO {ad['domain_loo_ant']['papers']:.2f}%; code r = {ad['domain_r']['code']['ant']:+.3f}, LOO {ad['domain_loo_ant']['code']:.2f}%) while general prose tracks it more loosely (essays {ad['domain_r']['essays']['ant']:+.3f}, news {ad['domain_r']['news']['ant']:+.3f}, reference {ad['domain_r']['reference']['ant']:+.3f}). On Elie's general-text corpus the pattern reverses (essays {ad['domain_r']['essays']['elie']:+.3f}, reference {ad['domain_r']['reference']['elie']:+.3f}). Restricting Anthropic's eleven models to the {ad['common_docs']} shared documents shifts ASL-3-filtered releases by at most {max(abs(v) for v in ad['asl3_deltas_pp'].values()):.2f} points, so content filtering is not the cause.
 - **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate {abs(gap_lab['Google']['mean_gap_pct']):.1f}% lower than blanks alone for Google's models and {abs(gap_lab['Anthropic']['mean_gap_pct']):.1f}% lower for Anthropic's, while for OpenAI's own models the two agree to within {abs(gap_lab['OpenAI']['mean_gap_pct']):.1f}%. On blanks alone GPT-6.2 Astra ({axis['GPT-6.2 Astra']['cloze_only']:.3f}) is ahead of Gemini 4 Carbon ({axis['Gemini 4 Carbon']['cloze_only']:.3f}); on ranking alone Carbon ({axis['Gemini 4 Carbon']['top1_only']:.3f}) is ahead of Astra ({axis['GPT-6.2 Astra']['top1_only']:.3f}). The average of the two calls it a tie.
-- **Models differ in how fully they express what they know.** For {wb['n_both']} open-weight models we can score the ranking items from the model's own probabilities and compare with its black-box answers. The white-box share ranked first is higher by {wbgap_lo[1]['mean_points']:.1f} points for {wbgap_lo[0]} and {wbgap_hi[1]['mean_points']:.1f} points for {wbgap_hi[0]}. That loss cannot be measured for a closed model.
 
-### 5.3 The test items set a floor
+### 5.3 Correction to the white-box continuation analysis
 
-Using {wb['n_models']} open-weight models, we asked how well corpus BPB can be predicted from a perfect reading of the 954 ranking items, with each model held out in turn.
+The original scorer omitted a space between the prefix and every prose continuation. It joined two words on all 792 prose items. Restoring one space reproduces the normalized source passages. All 162 code items already preserve the source boundary.
 
-- From the exact probability each model gives the real continuation: {curve[wb['n_items']]['graded_pct']:.2f}%. Repeating this on random subsets of 60 to 954 items and extrapolating, the error levels off at {wb['floor']['graded_pct']:.2f}%.
-- From whether the real continuation is ranked first, read from the model's probabilities: {curve[wb['n_items']]['top1_pct']:.2f}%, levelling off at {wb['floor']['top1_pct']:.2f}%.
-- From the black-box share ranked first plus fill-in-the-blank: {wb['loo_blackbox_top1_plus_cloze']:.2f}%. Replacing the black-box share with the white-box one gives {wb['loo_whitebox_top1_plus_cloze']:.2f}%.
+We withdrew the estimated error floor and comparisons that used these continuation probabilities. The archive stores aggregate log probabilities for each candidate, so recovering the corrected values requires new model calls. We have not rerun that experiment. The chat ranking task presents each choice separately, and the full-document BPB scorer reads the original text. Both are independent of the faulty join.
 
-So more items would not help, and perfect access to the ranking signal would recover about {wb['loo_blackbox_top1_plus_cloze'] - wb['loo_whitebox_top1_plus_cloze']:.1f} points. The remaining two percent or so is a mismatch between what the tests probe and what BPB is: the tests use hard spans totalling {wb['gold_bytes'] / 1000:.0f} kilobytes, while corpus BPB is dominated by ordinary tokens across 2.6 megabytes. These are leave-one-out figures on a small pooled set, so the exact values are approximate.
+### 5.4 What post-training can change
 
-### 5.4 The tests see the served model, not the base
-
-- **One direct measurement.** Tinker hosts both {h['base_pair']['base']} and its post-trained version. Post-training made raw-text BPB {h['base_pair']['bpb_tax_pct']:.1f}% worse while the white-box share ranked first barely moved ({h['base_pair']['wb_top1_base']:.1f}% to {h['base_pair']['wb_top1_served']:.1f}%). One pair is not a rule, but it supports ranking as the more stable signal.
+- **One direct measurement.** On the full documents, {h['base_pair']['served']} had {h['base_pair']['bpb_tax_pct']:.1f}% higher BPB than {h['base_pair']['base']}. A single pair cannot establish a general post-training effect.
 - **Some served weights break on raw text.** gpt-oss-120b and gpt-oss-20b measure {gss[0]['anpi_bpb']:.2f} and {gss[1]['anpi_bpb']:.2f} BPB, and {collapse['name']} {collapse['measured']:.2f}, while their black-box scores look ordinary. For these models it is the white-box number that is unusable.
 - **Two open-weight rulers are not the same thing as OpenAI's.** OpenAI's ten values are for base models. The open-weight BPB we measure is mostly on post-trained weights.
 
@@ -415,7 +406,7 @@ git clone https://github.com/anpaure/pretraining-index.git
 cd pretraining-index
 python3 -m anpi_v2.analyze_v2          # score saved responses under the official rule
 python3 -m anpi_v2.build_v2_page       # calibration, intervals, held-out test, leaderboard page
-python3 -m anpi_v2.writeup_numbers     # mix comparison, frontier noise, white-box floor
+python3 -m anpi_v2.writeup_numbers     # mix comparison and frontier noise
 python3 -m anpi_v2.build_writeup       # this report
 python3 -m anpi_v2.audit_v2            # trace replay, scoring mask, calibration, secret scan
 python3 -m unittest discover -s tests

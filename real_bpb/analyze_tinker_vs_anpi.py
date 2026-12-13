@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2 import evidence
-from real_bpb.tinker_bpb import _slug
+from real_bpb.tinker_bpb import ANPI_JOIN_VERSION, _slug
 
 from pplx_protocol_a.rank_stats import spearman
 
@@ -66,11 +66,18 @@ def main() -> None:
     rows = []
     for tid, anpi_name in TINKER_TO_ANPI.items():
         wb_path = TINKER_DIR / f"{_slug(tid)}__tinker.json"
+        joined = TINKER_DIR / f"{_slug(tid)}__tinker_joined.json"
+        if evidence.exists(joined):
+            wb_path = joined
         if not evidence.exists(wb_path):
             continue
         d = json.loads(evidence.text(wb_path))
         m = by_name.get(anpi_name)
-        ae = d.get("anpi_eval_summary", {})
+        # Full-document BPB is independent of the candidate join. Ignore
+        # unversioned span results even when they accompany usable BPB.
+        spans = TINKER_DIR / f"{_slug(tid)}__tinker_anpi_joined.json"
+        item_run = json.loads(evidence.text(spans)) if evidence.exists(spans) else d
+        ae = item_run.get("anpi_eval_summary", {}) if item_run.get("anpi_join_version") == ANPI_JOIN_VERSION else {}
         s = d.get("summary", {})
         s9 = s.get("anpi_954_subset", s)
 
@@ -136,20 +143,24 @@ def main() -> None:
     metrics: dict[str, dict[str, float]] = {}
     if len(matched) >= 3:
         r_ot, rho_ot = _corr([r["or_bb_auc"] for r in matched], [r["tk_bb_auc"] for r in matched])
-        r_tw, rho_tw = _corr([r["tk_bb_auc"] for r in matched], [r["wb_auc"] for r in matched])
-        r_ts, rho_ts = _corr([-_dprime(r["tk_bb_auc"]) for r in matched], [math.log(r["span_bpb"]) for r in matched])
-        r_wd, rho_wd = _corr([-_dprime(r["wb_auc"]) for r in matched], [math.log(r["doc_bpb"]) for r in matched])
         r_tn, rho_tn = _corr([-_dprime(r["tk_bb_auc"]) for r in no_oss], [math.log(r["doc_bpb"]) for r in no_oss])
         r_on, rho_on = _corr([-_dprime(r["or_bb_auc"]) for r in native], [math.log(r["doc_bpb"]) for r in native])
         mad = float(np.mean([abs(r["tk_bb_auc"] - r["or_bb_auc"]) for r in matched]))
         metrics = {
             "or_bb_vs_tinker_bb_all14": {"r": round(r_ot, 4), "rho": round(rho_ot, 4), "mean_abs_diff": round(mad, 4)},
-            "tinker_bb_vs_whitebox_oracle_all14": {"r": round(r_tw, 4), "rho": round(rho_tw, 4)},
-            "tinker_bb_dprime_vs_ln_span_bpb_all14": {"r": round(r_ts, 4), "rho": round(rho_ts, 4)},
-            "whitebox_dprime_vs_ln_doc_bpb_all14": {"r": round(r_wd, 4), "rho": round(rho_wd, 4)},
             "tinker_bb_dprime_vs_ln_doc_bpb_no_oss12": {"r": round(r_tn, 4), "rho": round(rho_tn, 4)},
             "or_bb_dprime_vs_ln_doc_bpb_native11": {"r": round(r_on, 4), "rho": round(rho_on, 4)},
         }
+        corrected = [r for r in matched if r["wb_auc"] is not None and r["span_bpb"] is not None]
+        if len(corrected) >= 3:
+            r_tw, rho_tw = _corr([r["tk_bb_auc"] for r in corrected], [r["wb_auc"] for r in corrected])
+            r_ts, rho_ts = _corr([-_dprime(r["tk_bb_auc"]) for r in corrected], [math.log(r["span_bpb"]) for r in corrected])
+            r_wd, rho_wd = _corr([-_dprime(r["wb_auc"]) for r in corrected], [math.log(r["doc_bpb"]) for r in corrected])
+            metrics.update({
+                "tinker_bb_vs_whitebox_oracle": {"r": round(r_tw, 4), "rho": round(rho_tw, 4)},
+                "tinker_bb_dprime_vs_ln_span_bpb": {"r": round(r_ts, 4), "rho": round(rho_ts, 4)},
+                "whitebox_dprime_vs_ln_doc_bpb": {"r": round(r_wd, 4), "rho": round(rho_wd, 4)},
+            })
         print("\n=== SUMMARY CORRELATIONS ===")
         for k, v in metrics.items():
             print(f"  {k:42s}: {v}")

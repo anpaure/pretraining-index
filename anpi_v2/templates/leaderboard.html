@@ -223,12 +223,7 @@
     </div>
     <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte on the 1,000-document corpus. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
-    <div class="prose">
-      <p><b>%%BLIND_LABEL%%</b> %%BLIND_SCOPE%%After the method was frozen we measured %%BLIND_N%% more open-weight models directly. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
-    </div>
-    <div class="chart"><svg id="openHeldOutChart" role="img" aria-label="%%BLIND_ARIA%%, measured and predicted bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
-    <p class="cap">Filled dots show measured bits per byte. Open diamonds and whiskers show the frozen predictions and their 95% intervals. Both open-weight charts use the same vertical scale.</p>
-    <div class="prose">
+%%V2_HOLDOUT%%    <div class="prose">
       <p><b>Reading the ranking.</b> %%READING%%</p>
     </div>
   </section>
@@ -246,11 +241,10 @@
       </ol>
       <p><b>What the estimate can miss.</b></p>
       <ul>
-        <li>The tests see the served model, not the base model. On the one pair where we could measure both, post-training made raw-text perplexity %%TAX%%% worse and left ranking accuracy unchanged.</li>
+        <li>%%SERVED_LIMIT%%</li>
         <li><span class="micro floor">FLOOR</span> &nbsp;o3, GPT-5.1 Codex and GPT-5.2 Codex always reason, so reasoning had to be forced off. Each scores below the sibling it most likely shares a base with, so read their estimates as a floor.</li>
         <li>Within-lab frontier scatter and slope are verified on both OpenAI and Anthropic, but cross-lab intervals still borrow the inter-lab offset from open-weight models because the two labs evaluate on different corpora and units.</li>
       </ul>
-      <p>%%ARCHIVE%%</p>
     </div>
   </section>
 </main>
@@ -467,7 +461,7 @@ renderLeaderboard();
 renderPublishedAccuracy();
 
 const openWeights = H.open_whitebox;
-for (const [id, group] of [["openCalibrationChart", "calibration"], ["openHeldOutChart", "held-out"]]) {
+for (const [id, group] of [["openCalibrationChart", "calibration"]%%V2_CHART%%]) {
   const rows = openWeights.filter(row => row.group === group).sort((a, b) => b.measured - a.measured);
   renderLossChart(id, rows, {step: 0.05, scaleRows: openWeights, openWeight: true});
 }

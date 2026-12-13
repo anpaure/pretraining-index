@@ -442,18 +442,13 @@ def build_data() -> dict:
         sm["interval_within_pct"] = round(float(np.median(within_w)), 1)
         sm["interval_cross_pct"] = round(float(np.median(cross_w)), 1)
 
-    # Build the current series from the v3 folds. Keep the frozen v2 trial separate.
-    old = data["meta"]["honest"]
-    history = [dict(r, version="v2") for r in old["open_whitebox"] if r["group"] == "held-out"]
+    # Only lab-held-out v3 predictions belong in the current release.
     current = [dict(r, version="v3", group="calibration") for r in validation["general"]["tinker"]["rows"]]
     validation.update(
         standardization_anchors=anch29,
         v2_only_anchors=sorted(set(anch29) - v3_by_nm.keys()),
         live_mix="Dual-T1",
-        open_whitebox=current + history,
-        historical_v2=old["blind"],
-        independent_v3_holdout=None,
-        base_pair=old["base_pair"],
+        open_whitebox=current,
     )
     # Publish only current quantities. In particular, v2 loss estimates and ranks
     # refer to a different code bank and a larger population.
@@ -519,7 +514,6 @@ def render_html(data):
     h = m["honest"]
     oai, ant = m["code_scales"]
     elie, tinker = h["general"]["elie"], h["general"]["tinker"]
-    blind = h["historical_v2"]
     return v2p.render_template(
         {
             "ICON": '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23232627%22/%3E%3Cpath d=%22M6 25L15 6H17L26 25H22L20 20H12L10 25ZM13.3 17H18.7L16 10Z%22 fill=%22%23fff%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E"/>\n',
@@ -539,18 +533,8 @@ def render_html(data):
             "TRIAL": "Code-Hard completion",
             "TRIAL_VALUE": f"{m['n_hard_complete']} / {m['n_models']}",
             "TRIAL_DETAIL": "models with all 82 excerpts scored",
-            "BLIND_ALL": f"{blind['mean_abs_all']:.2f}",
-            "BLIND_N": str(blind["n"]),
-            "BLIND_IN": f"{blind['mean_abs_in_range']:.1f}",
-            "BLIND_NIN": str(blind["n_in_range"]),
-            "BLIND_MAX": f"{blind['max_abs']:.0f}",
-            "BLIND_EIGHT": f"{np.mean([abs(r['err_pct']) for r in blind['models'] if 'predicted' in r]):.2f}",
-            "BLIND_LABEL": "Historical v2 holdout.",
-            "BLIND_SCOPE": (
-                "There is no independent seven-model error estimate for v3. Only Nemotron 3.5 Super VL "
-                "has matching Code-Hard responses for all 82 excerpts. The results below use the original v2 predictions. "
-            ),
-            "BLIND_ARIA": "Historical v2 held-out open-weight models",
+            "V2_HOLDOUT": "",
+            "V2_CHART": "",
             "CODE_COUNT": "1,514",
             "MAX_BLANKS": "5,514",
             "CODE_METRIC": f"{oai['loo_mape']:.2f}% OpenAI and {ant['loo_mape']:.2f}% Anthropic leave-one-model-out error",
@@ -584,9 +568,8 @@ def render_html(data):
                 'm.n_hard_ok < 82 ? `Code-Hard excludes ${82 - m.n_hard_ok} of 82 excerpts.` : "",\n      '
             ),
             "READING": "Small score gaps are uncertain, especially when comparing different labs.",
-            "ARCHIVE": 'See the <a href="./v2.html">v2 leaderboard</a> for the earlier results.',
-            "TAX": f"{h['base_pair']['bpb_tax_pct']:.1f}",
             "THEME_JS": (ROOT / "docs/theme.js").read_text().rstrip(),
+            "SERVED_LIMIT": "The tests measure the served model. Post-training can affect both cloze and continuation answers.",
             "DATA": json.dumps(data, ensure_ascii=False),
         }
     )

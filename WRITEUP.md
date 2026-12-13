@@ -1,6 +1,6 @@
 # Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index](https://anpaure.github.io/pretraining-index/) · **Code and raw traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index) · Technical report for ANPI v2, updated December 11, 2026
+**Leaderboard:** [anpaure.github.io/pretraining-index](https://anpaure.github.io/pretraining-index/) · **Code and raw traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index) · Technical report for ANPI v2, corrected December 13, 2026
 
 ## Summary
 
@@ -190,23 +190,18 @@ Resampling documents and ranking items, and refitting the line each time, moves 
 ### 5.2 Labs differ in ways the score cannot see
 
 - **Open-weight residuals cluster by lab.** After fitting, the average miss per lab has a standard deviation of 1.6% on Elie's set and 1.8% on ours.
-- **Evaluation-corpus domain mix creates within-lab scatter.** In x units, within-Anthropic residual SD (0.201) is larger than within-OpenAI (0.277). Breaking fill-in-the-blank down by domain explains why: Anthropic's published loss is measured on its own codebase, so technical domains track it closely (papers r = +0.971, LOO 1.01%; code r = +0.967, LOO 1.13%) while general prose tracks it more loosely (essays +0.831, news +0.794, reference +0.751). On Elie's general-text corpus the pattern reverses (essays +0.977, reference +0.955). Restricting Anthropic's eleven models to the 485 shared documents shifts ASL-3-filtered releases by at most 0.36 points, so content filtering is not the cause.
+- **Prediction errors vary by domain.** In score units, the within-lab residual standard deviation is 0.201 for Anthropic and 0.277 for OpenAI. The technical domains track Anthropic's codebase loss closely (papers r = +0.971, LOO 1.01%; code r = +0.967, LOO 1.13%) while general prose tracks it more loosely (essays +0.831, news +0.794, reference +0.751). On Elie's general-text corpus the pattern reverses (essays +0.977, reference +0.955). Restricting Anthropic's eleven models to the 485 shared documents shifts ASL-3-filtered releases by at most 0.36 points, so content filtering is not the cause.
 - **The two tests disagree by lab at the top.** Each test alone can be mapped onto OpenAI's scale. For models with an estimate below 0.84, the ranking test alone gives an estimate 3.5% lower than blanks alone for Google's models and 1.8% lower for Anthropic's, while for OpenAI's own models the two agree to within 0.1%. On blanks alone GPT-6.2 Astra (0.764) is ahead of Gemini 4 Carbon (0.781); on ranking alone Carbon (0.752) is ahead of Astra (0.765). The average of the two calls it a tie.
-- **Models differ in how fully they express what they know.** For 19 open-weight models we can score the ranking items from the model's own probabilities and compare with its black-box answers. The white-box share ranked first is higher by 0.8 points for Qwen and 8.1 points for DeepSeek. That loss cannot be measured for a closed model.
 
-### 5.3 The test items set a floor
+### 5.3 Correction to the white-box continuation analysis
 
-Using 21 open-weight models, we asked how well corpus BPB can be predicted from a perfect reading of the 954 ranking items, with each model held out in turn.
+The original scorer omitted a space between the prefix and every prose continuation. It joined two words on all 792 prose items. Restoring one space reproduces the normalized source passages. All 162 code items already preserve the source boundary.
 
-- From the exact probability each model gives the real continuation: 2.19%. Repeating this on random subsets of 60 to 954 items and extrapolating, the error levels off at 2.15%.
-- From whether the real continuation is ranked first, read from the model's probabilities: 2.79%, levelling off at 2.68%.
-- From the black-box share ranked first plus fill-in-the-blank: 2.95%. Replacing the black-box share with the white-box one gives 2.57%.
+We withdrew the estimated error floor and comparisons that used these continuation probabilities. The archive stores aggregate log probabilities for each candidate, so recovering the corrected values requires new model calls. We have not rerun that experiment. The chat ranking task presents each choice separately, and the full-document BPB scorer reads the original text. Both are independent of the faulty join.
 
-So more items would not help, and perfect access to the ranking signal would recover about 0.4 points. The remaining two percent or so is a mismatch between what the tests probe and what BPB is: the tests use hard spans totalling 38 kilobytes, while corpus BPB is dominated by ordinary tokens across 2.6 megabytes. These are leave-one-out figures on a small pooled set, so the exact values are approximate.
+### 5.4 What post-training can change
 
-### 5.4 The tests see the served model, not the base
-
-- **One direct measurement.** Tinker hosts both Qwen3.5-9B Base and its post-trained version. Post-training made raw-text BPB 2.7% worse while the white-box share ranked first barely moved (19.6% to 19.2%). One pair is not a rule, but it supports ranking as the more stable signal.
+- **One direct measurement.** On the full documents, Qwen3.5-9B had 2.7% higher BPB than Qwen3.5-9B Base. A single pair cannot establish a general post-training effect.
 - **Some served weights break on raw text.** gpt-oss-120b and gpt-oss-20b measure 1.36 and 1.40 BPB, and Inkling Small 1.02, while their black-box scores look ordinary. For these models it is the white-box number that is unusable.
 - **Two open-weight rulers are not the same thing as OpenAI's.** OpenAI's ten values are for base models. The open-weight BPB we measure is mostly on post-trained weights.
 
@@ -279,7 +274,7 @@ git clone https://github.com/anpaure/pretraining-index.git
 cd pretraining-index
 python3 -m anpi_v2.analyze_v2          # score saved responses under the official rule
 python3 -m anpi_v2.build_v2_page       # calibration, intervals, held-out test, leaderboard page
-python3 -m anpi_v2.writeup_numbers     # mix comparison, frontier noise, white-box floor
+python3 -m anpi_v2.writeup_numbers     # mix comparison and frontier noise
 python3 -m anpi_v2.build_writeup       # this report
 python3 -m anpi_v2.audit_v2            # trace replay, scoring mask, calibration, secret scan
 python3 -m unittest discover -s tests

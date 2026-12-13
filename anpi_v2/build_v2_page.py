@@ -388,7 +388,7 @@ def build_data() -> dict:
     open_lo, open_hi = float(np.min(open12_ys)), float(np.max(open12_ys))
     blind_rows = []
     for b_in in load_blind_inputs():
-        row = {"name": b_in["name"], "lab": b_in["lab"], "kind": b_in["kind"], "measured": round(b_in["wb_bpb"], 4), "wb_top1": round(b_in["wb_top1"], 1)}
+        row = {"name": b_in["name"], "lab": b_in["lab"], "kind": b_in["kind"], "measured": round(b_in["wb_bpb"], 4)}
         if b_in["kind"] != "base":
             xb = x_dual_t1(index_by_id[INDEXED_MODEL_ID[b_in["name"]]]) if b_in["kind"] == "indexed" else x_from_scores(b_in["acc"], b_in["top1"])
             pred, pi = predict_ols_log(fit_open12_dual_t1, xb)
@@ -449,7 +449,6 @@ def build_data() -> dict:
         "base_pair": {
             "base": BASE_PAIR[0], "served": BASE_PAIR[1],
             "bpb_tax_pct": round((base_by[BASE_PAIR[1]]["measured"] / base_by[BASE_PAIR[0]]["measured"] - 1.0) * 100.0, 2),
-            "wb_top1_base": base_by[BASE_PAIR[0]]["wb_top1"], "wb_top1_served": base_by[BASE_PAIR[1]]["wb_top1"],
         },
     }
 
@@ -696,9 +695,8 @@ def render_html(data: dict) -> str:
         "TRIAL": "Held-out test",
         "TRIAL_VALUE": "%%BLIND_ALL%%%",
         "TRIAL_DETAIL": "mean absolute percentage error on %%BLIND_N%% held-out open models",
-        "BLIND_SCOPE": "",
-        "BLIND_LABEL": 'Held-out open-weight models.',
-        "BLIND_ARIA": 'Held-out open-weight models',
+        "V2_HOLDOUT": (Path(__file__).with_name("templates") / "v2_holdout.html").read_text(encoding="utf-8"),
+        "V2_CHART": ', ["openHeldOutChart", "held-out"]',
         "CODE_COUNT": '694',
         "CODE_METRIC": '&lt;1.0% LOO on both labs',
         "LOLO_STAT": '1.6&ndash;2.1%',
@@ -710,7 +708,6 @@ def render_html(data: dict) -> str:
         "BLOCKED": 'm.n_total - m.n_ok',
         "HARD_NOTE": '',
         "READING": 'Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.',
-        "ARCHIVE": 'The previous version of the index, with its full ledger, is kept in the <a href="./v1.html">v1 archive</a>.',
         "MAX_BLANKS": '4,694',
         "OAI_N": str(m["oai_fits"]["dual"]["n"]),
         "ANT_COV": str(sum(r["interval"][0] <= r["measured"] <= r["interval"][1]
@@ -735,7 +732,10 @@ def render_html(data: dict) -> str:
         "BLIND_IN": f"{h['blind']['mean_abs_in_range']:.1f}",
         "BLIND_MAX": f"{h['blind']['max_abs']:.0f}",
         "SIGMA_N": str(h["sigma_x_n"]),
-        "TAX": f"{h['base_pair']['bpb_tax_pct']:.1f}",
+        "SERVED_LIMIT": (
+            "These tests measure the served model. On full documents, the served Qwen3.5-9B had "
+            f"{h['base_pair']['bpb_tax_pct']:.1f}% higher BPB than its base model."
+        ),
         "DATA": json.dumps(data, ensure_ascii=False),
     }
     return render_template(fills)
