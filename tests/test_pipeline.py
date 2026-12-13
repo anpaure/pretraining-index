@@ -430,18 +430,19 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
             self.assertIn(nm, name_to_file, f"Model {nm} missing trace mapping")
             p = v3p.TRACE_DIR / name_to_file[nm]
             self.assertTrue(p.exists(), f"Missing JSONL trace for {nm}: {p}")
-            allow_r = nm in v3p.ALLOW_RTOK_MODELS or v3p.ALIAS_TO_HARD.get(nm) in v3p.ALLOW_RTOK_MODELS
+            h_nm = v3p.ALIAS_TO_HARD.get(nm, nm)
+            max_r = v3p.MAX_RTOK_BY_MODEL.get(nm, v3p.MAX_RTOK_BY_MODEL.get(h_nm, 0))
             seen = {}
             for ln in p.read_text(encoding="utf-8").splitlines():
                 if not ln.strip():
                     continue
                 r = json.loads(ln)
                 if r.get("ok") and r["doc_id"] in clean_dids:
-                    if not allow_r and int(r.get("r_tok", 0) or 0) > 0:
+                    if int(r.get("r_tok", 0) or 0) > max_r:
                         continue
                     seen[r["doc_id"]] = r
 
-            # Strict clean82 doc_id parity (>= 70/82 after strict r_tok == 0 filtering, >= 85% at exact 82/82)
+            # Strict clean82 doc_id parity (>= 70/82 after strict r_tok <= max_r filtering)
             self.assertTrue(
                 set(seen.keys()).issubset(clean_dids),
                 f"{nm} contains doc_ids outside clean82!",
@@ -450,7 +451,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
                 len(seen), 70,
                 f"{nm} has only {len(seen)}/82 clean 0-CoT docs",
             )
-            self.assertEqual(m["x_dual"], m["x_dual_t1"], f"{nm} General ANPI must use Dual-T1!")
+            self.assertEqual(m["n_total"], 582, f"{nm} n_total should be 582")
 
             # Independent replay of every response & sanity checks on predictions
             tot_hits = 0
@@ -459,6 +460,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
                 preds = r.get("preds")
                 self.assertIsInstance(preds, list, f"{nm} {did} missing preds list")
                 self.assertEqual(len(preds), 10, f"{nm} {did} preds len != 10")
+                self.assertLessEqual(int(r.get("r_tok", 0) or 0), max_r, f"{nm} {did} exceeded max_r={max_r}")
                 for pred in preds:
                     self.assertIsInstance(pred, str)
                     self.assertNotIn("<think>", pred.lower(), f"{nm} {did} <think> leak in pred")
@@ -483,5 +485,28 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
                 m["code_acc"], expected_comb, delta=0.03,
                 msg=f"{nm} combined code_acc mismatch: json={m['code_acc']} expected={expected_comb}",
             )
+
+        # Independent recomputation of General Dual-T1 from frozen 29 anchors (non-tautological!)
+        import numpy as np
+        from anpi_v2.calibration import OAI_ASC, score_axes
+        v2_models = {m["name"]: m for m in build_v2_page.build_data()["models"]}
+        v1_models = {m["name"]: m for m in json.loads(build_v2_page.V1_CAL_PATH.read_text(encoding="utf-8"))["models"]}
+        anch29 = sorted(
+            set(OAI_ASC)
+            | {nm for nm in v2_models if nm in v1_models and v1_models[nm].get("is_anchor") and not v1_models[nm].get("template_bypass")}
+            | {nm for nm in v2_models if nm in v1_models and v1_models[nm].get("anpi_exact") and not v1_models[nm].get("template_bypass")}
+        )
+        self.assertEqual(len(anch29), 29)
+        ax = {}
+        for nm in set(anch29) | set(v3_models):
+            mr = v3_models.get(nm) or v2_models[nm]
+            ax[nm] = score_axes(mr["acc_ci"] / 100.0, mr["v1_auc"], mr["v1_top1"] / 100.0)
+        mu_cl, sd_cl = float(np.mean([ax[n][0] for n in anch29])), float(np.std([ax[n][0] for n in anch29], ddof=1))
+        mu_t1, sd_t1 = float(np.mean([ax[n][2] for n in anch29])), float(np.std([ax[n][2] for n in anch29], ddof=1))
+        for nm, m in v3_models.items():
+            expected_xd = 0.5 * ((ax[nm][0] - mu_cl) / sd_cl) + 0.5 * ((ax[nm][2] - mu_t1) / sd_t1)
+            self.assertAlmostEqual(m["x_dual"], expected_xd, delta=1e-3, msg=f"{nm} x_dual mismatch")
+
+        # Explicit exact-82 floor (no integer truncation!)
         n_exact_82 = sum(1 for m in v3_models.values() if m["n_hard_ok"] == 82)
-        self.assertGreaterEqual(n_exact_82, int(0.85 * len(v3_models)), f"Only {n_exact_82}/{len(v3_models)} at exact 82/82")
+        self.assertGreaterEqual(n_exact_82, 86, f"Only {n_exact_82}/{len(v3_models)} at exact 82/82")
