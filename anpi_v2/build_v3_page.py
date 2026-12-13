@@ -269,8 +269,8 @@ def main() -> None:
     # Default v3 to Frontier Code mode so the upgraded 1,694-blank Frontier Code leaderboard is front-and-center
     page = page.replace('let activeModeKey = "general";', 'let activeModeKey = "code";')
     page = page.replace(
-        'Code-only fill-in-the-blank (694 code blanks), mapped onto OpenAI\\u2019s and Anthropic\\u2019s published codebase loss scales via one shared slope (<1.0% LOO on both labs). Lower is better on lab columns.',
-        'Strictly +patch Frontier Code fill-in-the-blank (1,694 uncontaminated code blanks: 1,000 Dec-2026 zero-copy hard blanks + 694 Nov-2026 blanks), mapped onto OpenAI\\u2019s and Anthropic\\u2019s published codebase loss scales via one shared slope. Lower is better on lab columns.',
+        'Code-only fill-in-the-blank (694 code blanks), anchored to GPT-4o\\u00a0=\\u00a0100 / Opus\\u00a04.5\\u00a0=\\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better).',
+        'Strictly +patch Frontier Code (1,694 code blanks), anchored to GPT-4o\\u00a0=\\u00a0100 / Opus\\u00a04.5\\u00a0=\\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better).',
     )
 
     OUT_V3.write_text(page, encoding="utf-8")
