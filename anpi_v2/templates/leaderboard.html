@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Anpaure Pretraining Index (ANPI v2)</title>
+%%ICON%%<title>Anpaure Pretraining Index (ANPI %%VERSION%%)</title>
 <script id="anpi-theme">
 %%THEME_JS%%
 </script>
@@ -157,13 +157,13 @@
       <a href="#leaderboard">Leaderboard</a>
       <a href="#accuracy">Accuracy</a>
       <a href="#method">Method</a>
-      <a href="./writeup.html">Writeup</a>
+      <a href="./writeup.html">%%WRITEUP_LABEL%%</a>
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
     <div class="nav-right">
       <div class="ver-switch" role="navigation" aria-label="ANPI version">
-        <a href="./index.html">v3</a>
-        <a href="./v2.html" class="active" aria-current="page">v2</a>
+        <a href="./index.html"%%V3_ACTIVE%%>v3</a>
+        <a href="./v2.html"%%V2_ACTIVE%%>v2</a>
         <a href="./v1.html">v1</a>
       </div>
       <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
@@ -175,14 +175,14 @@
 
 <main class="wrap">
   <header class="hero">
-    <h1>Anpaure Pretraining Index (ANPI v2)</h1>
+    <h1>Anpaure Pretraining Index (ANPI %%VERSION%%)</h1>
     <p class="lead">
       Two direct-answer text-prediction tests measure overall pretraining power across %%N_MODELS%% models (<b>ANPI</b>, higher is better), with a dedicated <b>Frontier Code</b> mode calibrated directly to OpenAI&rsquo;s and Anthropic&rsquo;s published codebase losses.
     </p>
     <div class="hero-links">
       <a href="#accuracy">How accurate is this? &rarr;</a>
       <a href="#method">How is this calculated? &rarr;</a>
-      <a href="./writeup.html">Technical writeup &rarr;</a>
+      <a href="./writeup.html">%%TECHNICAL%% &rarr;</a>
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub repository &amp; raw traces &rarr;</a>
     </div>
   </header>
@@ -191,7 +191,7 @@
     <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs &middot; %%N_SCALES%% published lab scales</div></div>
     <div class="stat" id="statWithin"><div class="k">Within-lab (OpenAI)</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval for OpenAI models on the OpenAI scale</div></div>
     <div class="stat" id="statCross"><div class="k">Cross-lab (OpenAI)</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">95% interval for other labs on the OpenAI scale</div></div>
-    <div class="stat"><div class="k">Held-out test</div><div class="v">%%BLIND_ALL%%%</div><div class="s">mean absolute percentage error on %%BLIND_N%% held-out open models</div></div>
+    <div class="stat"><div class="k">%%TRIAL%%</div><div class="v">%%BLIND_ALL%%%</div><div class="s">mean absolute percentage error on %%BLIND_N%% held-out open models</div></div>
   </div>
 
   <!-- SECTION 1: Leaderboard -->
@@ -215,21 +215,21 @@
   <section id="accuracy">
     <h2 class="sec-title">How accurate is this?</h2>
     <div class="prose">
-      <p><b>Why two validation tracks.</b> OpenAI and Anthropic publish pretraining loss on internal <i>codebases</i>, so we validate those two series with <b>Frontier Code</b> (694 code blanks, &lt;1.0% LOO on both labs). Open-weight models below are measured on general text (news, essays, reference, papers, code), so we validate them with <b>General ANPI</b> (all 5 domains + continuation) &mdash; code-only scoring misses labs that weight code differently, while General ANPI stays tight across diverse open-weight corpora.</p>
+      <p><b>Why two validation tracks.</b> OpenAI and Anthropic publish pretraining loss on internal <i>codebases</i>, so we validate those two series with <b>Frontier Code</b> (%%CODE_COUNT%% code blanks, %%CODE_METRIC%%). Open-weight models below are measured on general text (news, essays, reference, papers, code), so we validate them with <b>General ANPI</b> (all 5 domains + continuation) &mdash; code-only scoring misses labs that weight code differently, while General ANPI stays tight across diverse open-weight corpora.</p>
     </div>
     <div id="publishedAccuracy"></div>
     <div class="prose">
-      <p><b>Open-weight calibration models (General ANPI).</b> On open-weight models whose general-text perplexity we can measure directly, holding out one entire lab at a time misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.</p>
+      <p><b>Open-weight calibration models (General ANPI).</b> %%CALIBRATION%%</p>
     </div>
     <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte on the 1,000-document corpus. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
     <div class="prose">
-      <p><b>Held-out open-weight models.</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
+      <p><b>%%BLIND_LABEL%%</b> After the method was frozen we measured %%BLIND_N%% more open-weight models directly. The estimate was off by %%BLIND_ALL%%% on average, and by %%BLIND_IN%%% for the %%BLIND_NIN%% inside the calibrated range. It was too optimistic about the smallest models, by up to %%BLIND_MAX%%%, so treat estimates for small models with more caution. Including Inkling Small, whose served weights give unusually high raw-text BPB, brings the eight-model mean error to %%BLIND_EIGHT%%%.</p>
     </div>
-    <div class="chart"><svg id="openHeldOutChart" role="img" aria-label="Held-out open-weight models, measured and predicted bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
+    <div class="chart"><svg id="openHeldOutChart" role="img" aria-label="%%BLIND_ARIA%%, measured and predicted bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte. Open diamonds and whiskers show the frozen predictions and their 95% intervals. Both open-weight charts use the same vertical scale.</p>
     <div class="prose">
-      <p><b>Reading the ranking.</b> Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.</p>
+      <p><b>Reading the ranking.</b> %%READING%%</p>
     </div>
   </section>
 
@@ -238,11 +238,11 @@
     <h2 class="sec-title">How is this calculated?</h2>
     <div class="prose">
       <ol>
-        <li><b>Two direct-answer tests.</b> Fill in ten blanks in each of 500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions. Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check reasoning telemetry where available.</li>
-        <li><b>Scored blanks.</b> In code, exclude a blank if its answer appears elsewhere in the masked text as a whole word, ignoring case. Pool correct answers over retained blanks within each domain and average the five domain accuracies. Code contributes 20% using 694 blanks.</li>
+        <li><b>Two direct-answer tests.</b> Fill in ten blanks in each of %%DOCS%% Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check reasoning telemetry where available.</li>
+        <li><b>Scored blanks.</b> In code, exclude a blank if its answer appears elsewhere in the masked text as a whole word, ignoring case. %%BANK%%</li>
         <li><b>One score.</b> Each test is put on a common scale using a fixed set of 29 reference models, and the two are averaged.</li>
         <li><b>Published loss scales, one frontier slope.</b> Across %%N_SCALES%% published labs, the log-loss slopes agree within sampling noise, so we fit a shared-slope inverse-variance weighted line with one intercept per lab.</li>
-        <li><b>Error bars.</b> Each lab&rsquo;s own models get the fit&rsquo;s 95% prediction interval on that lab&rsquo;s scale. Other labs add the cross-lab error measured on %%SIGMA_N%% lab-held-out checks of open-weight models.</li>
+        <li><b>Error bars.</b> Each lab&rsquo;s own models get the fit&rsquo;s 95% prediction interval on that lab&rsquo;s scale. %%UNCERTAINTY%%</li>
       </ol>
       <p><b>What the estimate can miss.</b></p>
       <ul>
@@ -250,7 +250,7 @@
         <li><span class="micro floor">FLOOR</span> &nbsp;o3, GPT-5.1 Codex and GPT-5.2 Codex always reason, so reasoning had to be forced off. Each scores below the sibling it most likely shares a base with, so read their estimates as a floor.</li>
         <li>Within-lab frontier scatter and slope are verified on both OpenAI and Anthropic, but cross-lab intervals still borrow the inter-lab offset from open-weight models because the two labs evaluate on different corpora and units.</li>
       </ul>
-      <p>The previous version of the index, with its full ledger, is kept in the <a href="./v1.html">v1 archive</a>.</p>
+      <p>%%ARCHIVE%%</p>
     </div>
   </section>
 </main>
@@ -287,14 +287,14 @@ const ICONS = {
 const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">${ICONS[lab] || ICONS._default}</span>`;
 
 const MODES = [
-  {key: "general", label: "General (ANPI)", scalesMeta: DATA.meta.scales, scaleField: "scales", xField: "x_dual", colLabel: "ANPI ↑",
+  {key: "general", label: "General (ANPI)", scalesMeta: DATA.meta.%%SCALES%%, scaleField: "scales", xField: "x_dual", colLabel: "ANPI ↑",
    sub: "Overall pretraining power across all 5 domains + continuation, anchored to GPT-4o\u00a0=\u00a0100 and Claude Opus\u00a04.5\u00a0=\u00a0125 (higher is better, 95% cross-lab CI)."},
   {key: "code", label: "Frontier Code", scalesMeta: DATA.meta.code_scales, scaleField: "code_scales", xField: "x_code", colLabel: "Code ↑",
-   sub: "Code-only fill-in-the-blank (694 code blanks), anchored to GPT-4o\u00a0=\u00a0100 / Opus\u00a04.5\u00a0=\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better)."},
+   sub: "Code-only fill-in-the-blank (%%CODE_COUNT%% code blanks), anchored to GPT-4o\u00a0=\u00a0100 / Opus\u00a04.5\u00a0=\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better)."},
 ];
-let activeModeKey = "general";
+let activeModeKey = "%%DEFAULT_MODE%%";
 const getMode = () => MODES.find(m => m.key === activeModeKey) || MODES[0];
-document.documentElement.style.setProperty("--n-scales", String(DATA.meta.scales.length));
+document.documentElement.style.setProperty("--n-scales", String(DATA.meta.%%SCALES%%.length));
 
 const posOn = (scale, v) => Math.max(0, Math.min(100, (scale.bar_weak - v) / (scale.bar_weak - scale.bar_strong) * 100));
 const posAnpi = (v) => Math.max(0, Math.min(100, (v - 65) / (155 - 65) * 100));
@@ -310,7 +310,7 @@ function updateStatStrip() {
   const within = document.getElementById("statWithin");
   const cross = document.getElementById("statCross");
   if (mode.key === "general") {
-    within.innerHTML = `<div class="k">Open-weight LOLO</div><div class="v">1.6&ndash;2.1%</div><div class="s">whole-lab held-out BPB error across Elie-14 &amp; Tinker-12</div>`;
+    within.innerHTML = `<div class="k">Open-weight LOLO</div><div class="v">%%LOLO_STAT%%</div><div class="s">whole-lab held-out BPB error across %%LOLO_COHORTS%%</div>`;
     cross.innerHTML = `<div class="k">Direct ANPI scale</div><div class="v">100 / 125</div><div class="s">anchored to GPT-4o (100) and Claude Opus 4.5 (125)</div>`;
   } else {
     const oai = mode.scalesMeta[0], ant = mode.scalesMeta[1];
@@ -362,7 +362,7 @@ function renderLeaderboard() {
     const isOpen = openIds.has(m.model_id);
     const notes = [
       m.floor ? "Reasoning had to be forced off on this always-reasoning model, and it scores below the sibling it most likely shares a base with. Read the estimate as a floor." : "",
-      m.asl3_blocked ? `${m.n_total - m.n_ok} biology papers were blocked by the provider's content filter and are excluded.` : "",
+      %%HARD_NOTE%%m.asl3_blocked ? `${%%BLOCKED%%} biology papers were blocked by the provider's content filter and are excluded.` : "",
     ].filter(Boolean).map(t => `<div class="note">${t}</div>`).join("");
     const xVal = m[mode.xField];
     const anpiVal = Number(fmtAnpi(xVal));
@@ -388,7 +388,7 @@ function renderLeaderboard() {
       step2 = `<span>ANPI-Code <span class="d-mono">${fmtAnpi(xVal)}</span> <span class="d-meta">(${vs4oStr})</span></span> <span class="d-sep">&rarr;</span> ${scaleParts}`;
     } else {
       const [ga0, ga1] = ANPI_ANCHORS.general;
-      const anpiHalf = Math.abs(1.96 * (H.sigma_x || 0.2408) * 25 / (ga1 - ga0));
+      const anpiHalf = Math.abs(1.96 * %%SIGMA%% * 25 / (ga1 - ga0));
       const aLo = anpiVal - anpiHalf, aHi = anpiVal + anpiHalf;
       const l = posAnpi(aLo), r = posAnpi(aHi);
       barHtml = `<div class="lb-fill" style="width:${posAnpi(anpiVal).toFixed(2)}%;background:${col}"></div>
@@ -409,7 +409,7 @@ function renderLeaderboard() {
     <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.model_id}">
       <div class="d-step"><span class="d-tag">${isCode ? "1. Code Cloze" : "1. Tests (50/50)"}</span><span>${step1}</span></div>
       <div class="d-step"><span class="d-tag">${isCode ? "2. Code &rarr; Labs" : "2. Direct Score"}</span>${step2}</div>
-      <div class="d-meta">${m.lab} &middot; ${m.n_scored_blanks.toLocaleString("en-US")}/4,694 blanks &middot; ${m.n_ok}/${m.n_total} clean docs</div>
+      <div class="d-meta">${m.lab} &middot; ${m.n_scored_blanks.toLocaleString("en-US")}/%%MAX_BLANKS%% blanks &middot; ${m.n_ok}/${m.n_total} clean docs</div>
       ${notes}
     </div>`;
   }).join("");

@@ -2,9 +2,15 @@
 
 **Live Interactive Leaderboard:** https://anpaure.github.io/pretraining-index/ · **Technical Writeup:** https://anpaure.github.io/pretraining-index/writeup.html (`WRITEUP.md`)
 
-The official v2 leaderboard combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
+The [v3 leaderboard](docs/v3.html) covers 103 models. General ANPI averages two standardized scores, five-domain cloze and first-choice continuation accuracy. The reference set stays fixed at 29 models. Two references without Code-Hard responses retain their v2 values for standardization only. Frontier Code combines the 694 retained v2 blanks with the [820 Code-Hard blanks](runs/anpi_code_hard_clean82.json). Each bank uses its observed accuracy with fixed weights of 694 and 820, even for incomplete runs.
 
-The December 11 release adds GPT-6.3 Astra at **146.5 General ANPI**, second among 115 models. It scored **62.77%** on cloze and ranked the authentic continuation first on **570 of 954** items. All 1,454 scored responses explicitly reported zero reasoning tokens. The [write-up](WRITEUP.md#22-reasoning-off) describes the format retries.
+The [Code-Hard traces](runs/anpi_code_hard_traces/) yield 8,397 accepted responses across 82 excerpts from 67 commits. The replay requires a zero reasoning-token count in the saved row, with a one-token allowance for Step 5. Some collectors recorded absent provider telemetry as zero. The archived counts alone cannot rule out hidden reasoning. Of 103 models, 86 completed all 82 excerpts (83.5%) and 72 completed all 582 cloze documents.
+
+In the [v3 results](runs/anpi_v3_calibrated.json), `meta.honest.general` and `meta.honest.code` report separate leave-one-lab-out predictions for Elie (13 models) and Tinker (10 models). The 23 checks cover 17 distinct models. Cross-lab intervals use the corresponding score residuals as a proxy for uncertainty. The seven-model frozen trial and technical write-up describe v2. The [v2 results](runs/anpi_v2_calibrated.json) retain the older calibration fields.
+
+The [archived v2 leaderboard](docs/v2.html) combines cloze accuracy on **4,694 scored blanks** with top-1 accuracy on **954 continuation rankings**. The December 2 refit removed 306 code blanks whose answers were visible elsewhere in the masked passage. The top 23 ranks held. [All 112 before-and-after estimates](runs/anpi_v2_refit_changes.csv).
+
+The December 11 v2 release added GPT-6.3 Astra at **146.5 General ANPI**, second among 115 models. It scored **62.77%** on cloze and ranked the authentic continuation first on **570 of 954** items. All 1,454 scored responses explicitly reported zero reasoning tokens. The [write-up](WRITEUP.md#22-reasoning-off) describes the format retries.
 
 ## Reproduce the official estimates
 
@@ -14,12 +20,14 @@ Use Python 3.12.11 in a virtual environment. Replay and verification run offline
 python -m pip install numpy==2.4.4 coverage==7.18.0
 python -m anpi_v2 build
 python -m anpi_v2 audit
+python -m anpi_v2.build_v3_page
 python -m coverage run -m unittest discover -s tests
 python -m coverage report
 python audit_v1.py
+python -m tests.release_parity
 ```
 
-The build regenerates the [leaderboard](docs/v2.html), [write-up](WRITEUP.md), its HTML edition and three JSON files. The release test starts with all six outputs absent and checks each regenerated file against its published counterpart. The second build must match the first byte for byte. Across machines, serialized JSON floats may differ by numerical roundoff (relative tolerance 1e-13, absolute tolerance 1e-14). Text, integers, model order and page markup must match exactly. Coverage requires every statement and branch in `anpi_v2/` to run, including the collectors. Provider tests use recorded-shape fixtures and simulated failures. The archived v1 audit separately replays the rankings and rebuilds its dashboard. One optional Protocol A test reads an external Sol T=1 ledger selected by `ANPAURE_LIVE_SOL_LEDGER`.
+The v3 builder regenerates both live HTML files and the v3 JSON. The v2 build regenerates the [leaderboard](docs/v2.html), [write-up](WRITEUP.md), its HTML edition and three JSON files. The release test starts with all six outputs absent and checks each regenerated file against its published counterpart. The second build must match the first byte for byte. Across machines, serialized JSON floats may differ by numerical roundoff (relative tolerance 1e-13, absolute tolerance 1e-14). Text, integers, model order and page markup must match exactly. Coverage requires every statement and branch in `anpi_v2/` to run, including the collectors. Provider tests use recorded-shape fixtures and simulated failures. The archived v1 audit separately replays the rankings and rebuilds its dashboard. One optional Protocol A test reads an external Sol T=1 ledger selected by `ANPAURE_LIVE_SOL_LEDGER`.
 
 | Location | Contents |
 | --- | --- |

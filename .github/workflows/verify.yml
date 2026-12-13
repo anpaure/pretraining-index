@@ -18,5 +18,6 @@ jobs:
       - run: python -m coverage report
       - run: python -m anpi_v2 build
       - run: python -m anpi_v2 audit
+      - run: python -m anpi_v2.build_v3_page
       - run: python audit_v1.py
       - run: python -m tests.release_parity

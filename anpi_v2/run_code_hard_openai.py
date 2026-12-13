@@ -94,8 +94,7 @@ def call_one(api_key: str, model: str, mode: str, doc: dict) -> dict:
             }
             if mode == "chat5":
                 body["max_completion_tokens"] = 180
-                if efforts[eff_idx] is not None:
-                    body["reasoning_effort"] = efforts[eff_idx]
+                body["reasoning_effort"] = efforts[eff_idx]
             else:
                 body["max_tokens"] = 180
                 body["temperature"] = 0

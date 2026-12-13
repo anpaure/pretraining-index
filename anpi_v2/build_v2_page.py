@@ -684,6 +684,31 @@ def render_html(data: dict) -> str:
     h = m["honest"]
     nested = sorted([h["nested"]["elie14"]["lolo_mean"], h["nested"]["open12"]["lolo_mean"]])
     fills = {
+        "ICON": "",
+        "VERSION": 'v2',
+        "V2_ACTIVE": ' class="active" aria-current="page"',
+        "V3_ACTIVE": '',
+        "DEFAULT_MODE": 'general',
+        "SCALES": 'scales',
+        "SIGMA": '(H.sigma_x || 0.2408)',
+        "WRITEUP_LABEL": 'Writeup',
+        "TECHNICAL": 'Technical writeup',
+        "TRIAL": 'Held-out test',
+        "BLIND_LABEL": 'Held-out open-weight models.',
+        "BLIND_ARIA": 'Held-out open-weight models',
+        "CODE_COUNT": '694',
+        "CODE_METRIC": '&lt;1.0% LOO on both labs',
+        "LOLO_STAT": '1.6&ndash;2.1%',
+        "LOLO_COHORTS": 'Elie-14 &amp; Tinker-12',
+        "CALIBRATION": 'On open-weight models whose general-text perplexity we can measure directly, holding out one entire lab at a time misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.',
+        "DOCS": '500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions.',
+        "BANK": 'Pool correct answers over retained blanks within each domain and average the five domain accuracies. Code contributes 20% using 694 blanks.',
+        "UNCERTAINTY": 'Other labs add the cross-lab error measured on %%SIGMA_N%% lab-held-out checks of open-weight models.',
+        "BLOCKED": 'm.n_total - m.n_ok',
+        "HARD_NOTE": '',
+        "READING": 'Differences within one lab are reliable to about 1%. Across labs, the order of models with overlapping intervals is not settled.',
+        "ARCHIVE": 'The previous version of the index, with its full ledger, is kept in the <a href="./v1.html">v1 archive</a>.',
+        "MAX_BLANKS": '4,694',
         "OAI_N": str(m["oai_fits"]["dual"]["n"]),
         "ANT_COV": str(sum(r["interval"][0] <= r["measured"] <= r["interval"][1]
                            for r in m["anthropic"]["holdouts"])),
@@ -710,6 +735,10 @@ def render_html(data: dict) -> str:
         "TAX": f"{h['base_pair']['bpb_tax_pct']:.1f}",
         "DATA": json.dumps(data, ensure_ascii=False),
     }
+    return render_template(fills)
+
+
+def render_template(fills: dict[str, str]) -> str:
     page = (Path(__file__).with_name("templates") / "leaderboard.html").read_text(encoding="utf-8")
     for key, val in fills.items():
         page = page.replace(f"%%{key}%%", val)

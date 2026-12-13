@@ -12,9 +12,12 @@ from pathlib import Path
 TOKEN = re.compile(rb'"(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?')
 EMBEDDED_DATA = {
     "v2.html": b"const DATA = ",
+    "v3.html": b"const DATA = ",
+    "index.html": b"const DATA = ",
     "anpaure_pretraining_index.html": b'<script id="index-data" type="application/json">',
 }
 GENERATED = {
+    "docs/index.html", "docs/v3.html", "runs/anpi_v3_calibrated.json",
     "runs/anpaure_v1_calibrated.json", "anpaure_pretraining_index.html",
     "runs/anpi_v2_summary.json", "runs/anpi_v2_calibrated.json",
     "runs/anpi_v2_writeup_numbers.json", "docs/v2.html", "WRITEUP.md", "docs/writeup.html",

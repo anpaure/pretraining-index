@@ -321,8 +321,10 @@ class ValidationTests(unittest.TestCase):
         # rendering regression cannot modify the checkout while running the test.
         import runpy
         from tests.test_collectors import sdk
+        from anpi_v2 import build_v3_page as v3
 
         allowed = {
+            v3.OUT_V3, v3.OUT_IDX, v3.OUT_JSON,
             analyze_v2.OUT_SUMMARY,
             build_v2_page.OUT_JSON,
             build_v2_page.OUT_HTML,
@@ -340,6 +342,7 @@ class ValidationTests(unittest.TestCase):
             for script in (
                 "analyze_v2",
                 "build_v2_page",
+                "build_v3_page",
                 "writeup_numbers",
                 "build_writeup",
                 "audit_v2",
@@ -411,7 +414,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
         clean_dids = set(by_doc)
         cal = json.loads((ROOT / "runs" / "anpi_v3_calibrated.json").read_text(encoding="utf-8"))
         v3_models = {m["name"]: m for m in cal["models"]}
-        self.assertGreaterEqual(len(v3_models), 65)
+        self.assertEqual(len(v3_models), 103)
 
         self.assertGreater(
             cal["meta"]["code_shared_fit"].get("sigma_x", 0.0), 0.05,
@@ -453,6 +456,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
             )
             self.assertEqual(m["n_total"], 582, f"{nm} n_total should be 582")
 
+            self.assertEqual(m["n_hard_ok"], len(seen))
             # Independent replay of every response & sanity checks on predictions
             tot_hits = 0
             echo_word_hits = 0
@@ -497,6 +501,8 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
             | {nm for nm in v2_models if nm in v1_models and v1_models[nm].get("anpi_exact") and not v1_models[nm].get("template_bypass")}
         )
         self.assertEqual(len(anch29), 29)
+        self.assertEqual(cal["meta"]["honest"]["standardization_anchors"], anch29)
+        self.assertEqual(cal["meta"]["honest"]["v2_only_anchors"], ["Inkling", "Ripple 65B Base"])
         ax = {}
         for nm in set(anch29) | set(v3_models):
             mr = v3_models.get(nm) or v2_models[nm]
@@ -507,6 +513,15 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
             expected_xd = 0.5 * ((ax[nm][0] - mu_cl) / sd_cl) + 0.5 * ((ax[nm][2] - mu_t1) / sd_t1)
             self.assertAlmostEqual(m["x_dual"], expected_xd, delta=1e-3, msg=f"{nm} x_dual mismatch")
 
-        # Explicit exact-82 floor (no integer truncation!)
-        n_exact_82 = sum(1 for m in v3_models.values() if m["n_hard_ok"] == 82)
-        self.assertGreaterEqual(n_exact_82, 86, f"Only {n_exact_82}/{len(v3_models)} at exact 82/82")
+        # Archive snapshot, not a target completion rate.
+        from collections import Counter
+
+        histogram = Counter(m["n_hard_ok"] for m in v3_models.values())
+        self.assertEqual(histogram, {82: 86, 81: 7, 80: 3, 79: 2, 78: 2, 77: 2, 70: 1})
+        self.assertEqual(cal["meta"]["n_hard_complete"], histogram[82])
+        self.assertEqual(cal["meta"]["n_hard_accepted"], 8397)
+        self.assertEqual(cal["meta"]["n_complete"], 72)
+        self.assertEqual(cal["meta"]["presented_blanks_per_model"], 5820)
+        for nm, m in v3_models.items():
+            self.assertEqual(m["n_ok"], v2_models[nm]["n_ok"] + m["n_hard_ok"])
+            self.assertEqual(m["n_scored_blanks"], v2_models[nm]["n_scored_blanks"] + 10 * m["n_hard_ok"])
