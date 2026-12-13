@@ -114,7 +114,12 @@
   .nav-links { display: flex; align-items: center; gap: 2px; min-width: 0; }
   .nav-links a { font-size: 13px; color: var(--ink-2); padding: 5px 9px; border-radius: 7px; white-space: nowrap; transition: color 0.15s, background 0.15s; }
   .nav-links a:hover { color: var(--ink); background: var(--row-hover); }
-  .theme-btn { margin-left: auto; width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .ver-switch { display: inline-flex; align-items: center; padding: 2px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--line); gap: 2px; }
+  .ver-switch a { font: 500 11px/1 var(--mono); padding: 4px 8px; border-radius: 6px; color: var(--ink-2); transition: background 0.14s, color 0.14s; }
+  .ver-switch a:hover { color: var(--ink); }
+  .ver-switch a.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .theme-btn { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
   .theme-btn:hover { background: var(--row-hover); color: var(--ink); }
 
   .wrap { max-width: 1090px; margin: 0 auto; padding: 0 clamp(18px, 3vw, 32px) 84px; }
@@ -218,9 +223,16 @@
       <a href="./writeup.html">Writeup</a>
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
-    <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
-    </button>
+    <div class="nav-right">
+      <div class="ver-switch" role="navigation" aria-label="ANPI version">
+        <a href="./index.html">v3</a>
+        <a href="./v2.html" class="active" aria-current="page">v2</a>
+        <a href="./v1.html">v1</a>
+      </div>
+      <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
   </div>
 </nav>
 
