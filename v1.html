@@ -671,6 +671,11 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
   }
   footer a { border-bottom: 1px solid var(--line-strong); }
+
+  .ver-switch{display:inline-flex;align-items:center;padding:2px;border-radius:8px;background:var(--subtle,var(--bg-soft,rgba(127,127,127,.10)));border:1px solid var(--line,rgba(127,127,127,.22));gap:2px}
+  .ver-switch a{font:500 11px/1 var(--mono,ui-monospace,monospace);padding:4px 8px;border-radius:6px;color:var(--ink-2,var(--muted,#666));text-decoration:none;transition:background .14s,color .14s}
+  .ver-switch a:hover{color:var(--ink,inherit)}
+  .ver-switch a.active{background:var(--surface,var(--card,#fff));color:var(--ink,inherit);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
@@ -697,6 +702,7 @@
         </a>
       </div>
       <span class="upd">28 Nov 2026</span>
+      <div class="ver-switch" role="navigation" aria-label="ANPI version"><a href="./index.html">v3</a><a href="./v2.html">v2</a><a href="./v1.html" class="active" aria-current="page">v1</a></div>
       <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>
@@ -1780,5 +1786,5 @@ renderWinChart();
 renderShowdown();
 renderScatter();
 </script>
-<div id="anpi-ver-switch-v1" style="position:fixed;top:12px;right:16px;z-index:9999;display:inline-flex;padding:2px;border-radius:8px;background:rgba(240,240,237,.92);border:1px solid #d5d5cf;backdrop-filter:blur(8px);font:500 11px/1 'IBM Plex Mono',ui-monospace,monospace;gap:2px;"><a href="./index.html" style="padding:5px 8px;border-radius:6px;color:#52524e;text-decoration:none;">v3</a><a href="./v2.html" style="padding:5px 8px;border-radius:6px;color:#52524e;text-decoration:none;">v2</a><a href="./v1.html" style="padding:5px 8px;border-radius:6px;background:#ffffff;color:#141413;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.08);">v1</a></div></body>
+</body>
 </html>
