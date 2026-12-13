@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Anpaure Pretraining Index (ANPI v3)</title>
+<script id="anpi-theme">(() => {
+  const key = "anpi-theme";
+  const root = document.documentElement;
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const site = new URL("./", location.href);
+  const pagePath = /^(?:(?:index|v1|v2|writeup|anpaure_pretraining_index)(?:\.html)?)?$/;
+  const valid = value => value === "light" || value === "dark";
+
+  function savedTheme() {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+
+  function remember(theme) {
+    const url = new URL(location.href);
+    try {
+      localStorage.setItem(key, theme);
+      url.searchParams.delete("theme");
+    } catch {
+      // Keep the current page reloadable even if the browser denies storage.
+      url.searchParams.set("theme", theme);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
+  }
+
+  function updateLinks() {
+    const preferred = new URL(location.href).searchParams.get("theme") || savedTheme();
+    if (!valid(preferred)) return;
+    for (const link of document.querySelectorAll("a[href]")) {
+      const href = link.getAttribute("href");
+      if (href.startsWith("#")) continue;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== site.origin || !url.pathname.startsWith(site.pathname)) continue;
+      if (!pagePath.test(url.pathname.slice(site.pathname.length))) continue;
+      url.searchParams.set("theme", root.dataset.theme);
+      link.href = url.href;
+    }
+  }
+
+  function restore() {
+    const incoming = new URL(location.href).searchParams.get("theme");
+    const saved = savedTheme();
+    if (valid(incoming)) {
+      root.dataset.theme = incoming;
+      remember(incoming);
+    } else {
+      root.dataset.theme = valid(saved) ? saved : (systemDark.matches ? "dark" : "light");
+    }
+  }
+
+  restore();
+  document.addEventListener("DOMContentLoaded", () => {
+    updateLinks();
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      remember(root.dataset.theme);
+      updateLinks();
+    });
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      restore();
+      updateLinks();
+    }
+  });
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ground: #f6f6f4; --surface: #ffffff; --subtle: #f0f0ed; --row-hover: rgba(0,0,0,.035);
+    --ink: #141413; --ink-2: #52524e; --faint: #807f7a; --line: #dfdfda; --line-strong: #c8c8c1;
+    --pub: #198258;
+    --serif: "EB Garamond", Georgia, serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --lab-anthropic: #c45130; --lab-openai: #755bc7; --lab-google: #3587d6; --lab-moonshot: #b24b7f;
+    --lab-deepseek: #3366dd; --lab-nvidia: #6ba823; --lab-zhipu: #2387c7; --lab-qwen: #5b52d6;
+    --lab-xai: #1f2328; --lab-xiaomi: #e05a1e; --lab-tencent: #1c78c0; --lab-tm: #70706c;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #131312; --surface: #181817; --subtle: #1f1f1d; --row-hover: rgba(255,255,255,.04);
+    --ink: #f1f1ee; --ink-2: #a8a8a2; --faint: #767670; --line: #282825; --line-strong: #3c3c38;
+    --pub: #4ad09b;
+    --lab-anthropic: #e06b47; --lab-openai: #957de8; --lab-google: #58a6ee; --lab-moonshot: #d2689c;
+    --lab-deepseek: #5888f0; --lab-nvidia: #87c43c; --lab-zhipu: #44a7e6; --lab-qwen: #8278f0;
+    --lab-xai: #d8dce3; --lab-xiaomi: #f57a42; --lab-tencent: #46a0e6; --lab-tm: #969690;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 14.5px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .nav { position: sticky; top: 0; z-index: 50; height: 56px; background: color-mix(in srgb, var(--ground) 86%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-inner { max-width: 1090px; height: 100%; margin: 0 auto; padding: 0 clamp(16px,3vw,32px); display: flex; align-items: center; gap: 18px; }
+  .wordmark { font: 500 19px/1 var(--serif); letter-spacing: -0.01em; white-space: nowrap; }
+  .nav-links { display: flex; align-items: center; gap: 2px; }
+  .nav-links a { font-size: 13px; color: var(--ink-2); padding: 5px 9px; border-radius: 7px; white-space: nowrap; }
+  .nav-links a:hover { color: var(--ink); background: var(--row-hover); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .ver-switch { display: inline-flex; align-items: center; padding: 2px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--line); gap: 2px; }
+  .ver-switch a { font: 500 11px/1 var(--mono); padding: 4px 8px; border-radius: 6px; color: var(--ink-2); }
+  .ver-switch a:hover { color: var(--ink); }
+  .ver-switch a.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .theme-btn { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
+  .theme-btn:hover { background: var(--row-hover); color: var(--ink); }
+
+  .wrap { max-width: 1090px; margin: 0 auto; padding: 0 clamp(18px,3vw,32px) 84px; }
+  .hero { padding: 46px 0 30px; }
+  .hero h1 { font: 400 clamp(36px,4.8vw,50px)/1.06 var(--serif); letter-spacing: -0.02em; margin: 0 0 12px; }
+  .hero .lead { font: 400 16px/1.55 var(--sans); color: var(--ink-2); max-width: 760px; margin: 0 0 18px; }
+  .stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 0; margin-bottom: 34px; gap: 18px; }
+  .stat .k { font: 500 10.5px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin-bottom: 5px; }
+  .stat .v { font: 400 28px/1.1 var(--serif); color: var(--ink); }
+  .stat .s { font-size: 12px; color: var(--faint); margin-top: 3px; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--line); gap: 2px; }
+  .seg button { border: 0; background: transparent; padding: 5px 11px; border-radius: 6px; font: 500 12px/1 var(--sans); color: var(--ink-2); }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+  .search { margin-left: auto; padding: 6px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 400 13px/1 var(--sans); width: 200px; }
+
+  .lb { border-top: 1px solid var(--line-strong); }
+  .lb-head, .lb-row { display: grid; grid-template-columns: 32px minmax(170px,1.5fr) 1fr 82px 90px 90px; gap: 10px; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--line); }
+  .lb-head { font: 500 10.5px/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line-strong); }
+  .lb-row { cursor: pointer; transition: background 0.12s; }
+  .lb-row:hover, .lb-row.open { background: var(--row-hover); }
+  .lb-rank { font: 400 12.5px/1 var(--mono); color: var(--faint); }
+  .lb-model { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .lb-name { font: 400 16.5px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lab-tag { font: 400 10.5px/1 var(--mono); color: var(--faint); }
+  .bar-track { position: relative; height: 12px; background: var(--subtle); border-radius: 3px; overflow: hidden; }
+  .bar-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; opacity: 0.88; }
+  .num { text-align: right; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .pub-tag { font: 500 9.5px/1 var(--mono); color: var(--pub); margin-left: 4px; }
+  .detail { display: none; padding: 10px 14px 12px 44px; background: color-mix(in srgb, var(--subtle) 65%, transparent); border-bottom: 1px solid var(--line); font: 400 12.5px/1.55 var(--mono); color: var(--ink-2); }
+  .detail.open { display: block; }
+
+  h2 { font: 400 28px/1.15 var(--serif); margin: 46px 0 10px; }
+  p.body { color: var(--ink-2); max-width: 780px; margin: 0 0 16px; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px; margin: 18px 0 28px; }
+  .callout { border-left: 2.5px solid var(--lab-anthropic); background: var(--surface); padding: 14px 18px; border-radius: 0 8px 8px 0; color: var(--ink-2); margin: 18px 0; font-size: 14px; }
+  .callout strong { color: var(--ink); }
+
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+    .stat-strip { grid-template-columns: repeat(2, 1fr); }
+    .charts { grid-template-columns: 1fr; }
+    .lb-head, .lb-row { grid-template-columns: 24px minmax(0,1fr) 68px 72px 72px; }
+    .bar-col { display: none; }
+  }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="wordmark">Anpaure Pretraining Index</a>
+    <div class="nav-links">
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#accuracy">Accuracy</a>
+      <a href="#method">Method</a>
+      <a href="./writeup.html">Writeup</a>
+      <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="nav-right">
+      <div class="ver-switch" role="navigation" aria-label="ANPI version">
+        <a href="./index.html" class="active" aria-current="page">v3</a>
+        <a href="./v2.html">v2</a>
+        <a href="./v1.html">v1</a>
+      </div>
+      <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <h1>Anpaure Pretraining Index (ANPI v3)</h1>
+    <p class="lead">
+      Non-saturating <b>strictly <code>+</code>-patch, zero-copy Hard Code Cloze</b> (<code>1,000</code> Dec-2026 blanks + <code>694</code> Nov-2026 blanks = <b><code>1,694</code> uncontaminated code blanks</b>) calibrated via a single shared-slope law across <b>OpenAI-21</b> and <b>Anthropic-11</b>.
+    </p>
+  </header>
+
+  <div class="stat-strip">
+    <div class="stat"><div class="k">Models ranked</div><div class="v">71</div><div class="s">10 labs · 0-CoT verified</div></div>
+    <div class="stat"><div class="k">Anthropic-11 LOO</div><div class="v">0.71%</div><div class="s">Median 0.51% · r = 0.9846 (Hard)</div></div>
+    <div class="stat"><div class="k">OpenAI-21 LOO</div><div class="v">0.82%</div><div class="s">Median 0.69% · r = 0.9903 (Comb)</div></div>
+    <div class="stat"><div class="k">Shared Slope b</div><div class="v">0.200</div><div class="s">OAI 0.202 vs Ant 0.187 · ×3.185</div></div>
+  </div>
+
+  <section id="leaderboard">
+    <div class="controls">
+      <div class="seg" id="modeSeg">
+        <button data-mode="hard" class="active">ANPI-Code-Hard (1,000 bl)</button>
+        <button data-mode="comb">Combined v3 (1,694 bl)</button>
+      </div>
+      <div class="seg" id="accessSeg">
+        <button data-access="all" class="active">All (71)</button>
+        <button data-access="closed">Closed</button>
+        <button data-access="open">Open-Weight</button>
+      </div>
+      <input class="search" id="searchBox" type="search" placeholder="Filter model or lab…"/>
+    </div>
+    <div class="lb" id="lbRoot"></div>
+  </section>
+
+  <section id="accuracy">
+    <h2>How accurate is ANPI v3?</h2>
+    <p class="body">
+      Replacing saturated code blanks with strictly newly added <code>+</code>-patch lines (<code>max_occ = 1</code>, zero copy-from-context, triviality-filtered with <code>gpt-4o-mini</code>) cut <b>Anthropic-11 LOO error in half</b> (<code>1.12% &rarr; 0.71%</code>) and drove <b>OpenAI-21 combined LOO error down to <code>0.82%</code></b> (median <code>0.69%</code>), with <b>28+ percentage points of headroom</b> remaining above <code>Claude Fable 5.2</code> (<code>72.3%</code>) and <code>Gemini 4 Carbon</code> (<code>70.1%</code>).
+    </p>
+    <div class="charts">
+      <div><svg viewBox="0 0 520 290" role="img" aria-label="OpenAI-21 (Combined 1,694 +patch blanks)">
+<text x="54" y="20" font-family="var(--sans)" font-size="13" font-weight="600" fill="var(--ink)">OpenAI-21 (Combined 1,694 +patch blanks)</text>
+<text x="496" y="20" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">LOO 0.82% · r = 0.9903</text>
+<rect x="54" y="34" width="442" height="212" fill="var(--surface)" stroke="var(--line)" rx="6"/>
+<line x1="54.0" y1="246.0" x2="496.0" y2="34.0" stroke="var(--line-strong)" stroke-dasharray="4 3" stroke-width="1.2"/>
+<text x="54.0" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.75</text>
+<text x="46" y="249.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.75</text>
+<text x="164.5" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.81</text>
+<text x="46" y="196.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.81</text>
+<text x="275.0" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.87</text>
+<text x="46" y="143.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.87</text>
+<text x="385.5" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.93</text>
+<text x="46" y="90.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.93</text>
+<text x="496.0" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">1.00</text>
+<text x="46" y="37.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">1.00</text>
+<text x="275.0" y="284" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">Predicted Loss (ANPI v3)</text>
+<text x="14" y="140.0" text-anchor="middle" transform="rotate(-90 14 140.0)" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">Official Published Loss</text>
+<circle cx="74.1" cy="233.8" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6.2 Astra: actual 0.761, pred 0.758</title></circle>
+<circle cx="113.0" cy="224.5" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6.2 Sol: actual 0.772, pred 0.78</title></circle>
+<circle cx="116.5" cy="215.2" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6 Astra: actual 0.783, pred 0.782</title></circle>
+<circle cx="130.6" cy="210.9" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6.1 Sol: actual 0.788, pred 0.79</title></circle>
+<circle cx="167.8" cy="189.7" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6.1 Terra: actual 0.813, pred 0.811</title></circle>
+<circle cx="204.9" cy="177.0" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.6 Sol: actual 0.828, pred 0.832</title></circle>
+<circle cx="206.6" cy="168.5" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6 Sol: actual 0.838, pred 0.833</title></circle>
+<circle cx="236.7" cy="160.1" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.5: actual 0.848, pred 0.85</title></circle>
+<circle cx="257.9" cy="140.6" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.4: actual 0.871, pred 0.862</title></circle>
+<circle cx="268.5" cy="148.2" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.6 Terra: actual 0.862, pred 0.868</title></circle>
+<circle cx="282.6" cy="126.2" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.2: actual 0.888, pred 0.876</title></circle>
+<circle cx="298.5" cy="129.6" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-6 Luna: actual 0.884, pred 0.885</title></circle>
+<circle cx="319.7" cy="125.3" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.6 Luna: actual 0.889, pred 0.897</title></circle>
+<circle cx="321.5" cy="121.9" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.1: actual 0.893, pred 0.898</title></circle>
+<circle cx="323.3" cy="121.9" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5: actual 0.893, pred 0.899</title></circle>
+<circle cx="330.4" cy="114.3" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-4.1: actual 0.902, pred 0.903</title></circle>
+<circle cx="344.5" cy="112.6" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-4o: actual 0.904, pred 0.911</title></circle>
+<circle cx="362.2" cy="105.0" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.4 Mini: actual 0.913, pred 0.921</title></circle>
+<circle cx="390.4" cy="73.6" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>gpt-oss-120b: actual 0.95, pred 0.937</title></circle>
+<circle cx="427.6" cy="77.8" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-5.4 Nano: actual 0.945, pred 0.958</title></circle>
+<circle cx="424.0" cy="46.5" r="4.2" fill="var(--lab-openai)" stroke="var(--surface)" stroke-width="1.2"><title>GPT-4o-mini: actual 0.982, pred 0.956</title></circle>
+<text x="80.1" y="236.8" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">6.2 Astra</text>
+<text x="119.0" y="227.5" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">6.2 Sol</text>
+<text x="122.5" y="218.2" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">6 Astra</text>
+<text x="396.4" y="76.6" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">gpt-oss-120b</text>
+<text x="430.0" y="49.5" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">4o-mini</text>
+</svg></div>
+      <div><svg viewBox="0 0 520 290" role="img" aria-label="Anthropic-11 (ANPI-Code-Hard 1,000 +patch blanks)">
+<text x="54" y="20" font-family="var(--sans)" font-size="13" font-weight="600" fill="var(--ink)">Anthropic-11 (ANPI-Code-Hard 1,000 +patch blanks)</text>
+<text x="496" y="20" text-anchor="end" font-family="var(--mono)" font-size="10.5" fill="var(--faint)">LOO 0.71% · r = 0.9846</text>
+<rect x="54" y="34" width="442" height="212" fill="var(--surface)" stroke="var(--line)" rx="6"/>
+<line x1="54.0" y1="246.0" x2="496.0" y2="34.0" stroke="var(--line-strong)" stroke-dasharray="4 3" stroke-width="1.2"/>
+<text x="54.0" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.231</text>
+<text x="46" y="249.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.231</text>
+<text x="164.5" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.242</text>
+<text x="46" y="196.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.242</text>
+<text x="275.0" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.253</text>
+<text x="46" y="143.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.253</text>
+<text x="385.5" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.264</text>
+<text x="46" y="90.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.264</text>
+<text x="496.0" y="268" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.275</text>
+<text x="46" y="37.0" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">0.275</text>
+<text x="275.0" y="284" text-anchor="middle" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">Predicted Loss (ANPI v3)</text>
+<text x="14" y="140.0" text-anchor="middle" transform="rotate(-90 14 140.0)" font-family="var(--mono)" font-size="9.5" fill="var(--faint)">Official Published Loss</text>
+<circle cx="89.4" cy="218.4" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Fable 5.2: actual 0.2367, pred 0.2345</title></circle>
+<circle cx="163.7" cy="188.6" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 5.5: actual 0.2429, pred 0.2419</title></circle>
+<circle cx="220.0" cy="163.5" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Fable 5.1: actual 0.2481, pred 0.2475</title></circle>
+<circle cx="239.1" cy="153.4" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Fable 5: actual 0.2502, pred 0.2494</title></circle>
+<circle cx="319.5" cy="110.9" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 4.7: actual 0.259, pred 0.2574</title></circle>
+<circle cx="321.5" cy="129.7" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 5: actual 0.2551, pred 0.2576</title></circle>
+<circle cx="372.8" cy="116.3" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 4.8: actual 0.2579, pred 0.2627</title></circle>
+<circle cx="379.8" cy="87.3" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 4.5: actual 0.2639, pred 0.2634</title></circle>
+<circle cx="390.8" cy="87.3" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 4.6: actual 0.2639, pred 0.2645</title></circle>
+<circle cx="419.0" cy="61.3" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Opus 4.1: actual 0.2693, pred 0.2673</title></circle>
+<circle cx="455.2" cy="59.4" r="4.2" fill="var(--lab-anthropic)" stroke="var(--surface)" stroke-width="1.2"><title>Claude Sonnet 4.5: actual 0.2697, pred 0.2709</title></circle>
+<text x="95.4" y="221.4" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">Fable 5.2</text>
+<text x="169.7" y="191.6" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">Opus 5.5</text>
+<text x="226.0" y="166.5" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">Fable 5.1</text>
+<text x="425.0" y="64.3" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">Opus 4.1</text>
+<text x="461.2" y="62.4" font-family="var(--mono)" font-size="8.8" fill="var(--ink-2)">Sonnet 4.5</text>
+</svg></div>
+    </div>
+    <div class="callout">
+      <strong>Controlled Base-vs-Instruct proof (Tinker white-box BPB vs. ANPI-Code-Hard):</strong> On paired <code>Inkling-2-Mini-Base &rarr; Inkling-2-Mini</code> and <code>Qwen3.5-9B-Base &rarr; Qwen3.5-9B</code> evaluated on these exact 100 <code>+</code>-patch docs, post-training inflated raw white-box Code BPB by <b>+7.2%</b> and <b>+3.0%</b>, while 0-CoT Cloze-implied loss shifted only <b>+1.1%</b> and <b>+0.28%</b> (<b>5&times;&ndash;10&times; more resistant to RL calibration distortion</b>).
+    </div>
+  </section>
+
+  <section id="method">
+    <h2>How ANPI v3 is built</h2>
+    <p class="body">
+      Every document in <code>ANPI-Code-Hard</code> consists exclusively of contiguous newly added (<code>+</code>) source lines from Nov/Dec 2026 commits across 70 major open-source repositories (Rust, Python, C/C++, TypeScript, Go, Zig) — zero existing-file headers, eliminating pretraining contamination. Every masked token occurs exactly once (<code>max_occ = 1</code>) and is evaluated at strict <code>r_tok = 0</code>. Cross-lab loss conversions use a shared-slope log-error fit <code>log(loss) = a_lab + b &middot; ln(1 &minus; acc)</code> with <code>b = 0.2058</code> (Hard) / <code>0.1997</code> (Combined). Switch back to <a href="./v2.html" style="border-bottom:1px solid var(--line-strong)">ANPI v2</a> for the 5-domain general prose + code index across 115 models.
+    </p>
+  </section>
+</main>
+
+<script>
+const DATA = {"version": "anpi_v3", "n_models": 71, "n_labs": 10, "fit_hard": {"b": 0.20584, "b_oai_only": 0.2096, "b_ant_only": 0.1889, "a_oai": -0.02188, "a_ant": -1.18169, "scale_ratio": 3.189, "oai_n": 21, "ant_n": 11, "oai_loo_mae": 0.83, "oai_loo_med": 0.62, "ant_loo_mae": 0.71, "ant_loo_med": 0.51, "oai_r": 0.9902, "ant_r": 0.9846, "ci95_pct": 2.0}, "fit_comb": {"b": 0.19969, "b_oai_only": 0.2022, "b_ant_only": 0.1874, "a_oai": -0.01611, "a_ant": -1.17445, "scale_ratio": 3.185, "oai_n": 21, "ant_n": 11, "oai_loo_mae": 0.82, "oai_loo_med": 0.69, "ant_loo_mae": 0.61, "ant_loo_med": 0.22, "oai_r": 0.9903, "ant_r": 0.9832, "ci95_pct": 1.9}, "models": [{"name": "Claude Fable 5.2", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 656, "pos_rtok": 0, "acc_hard": 72.89, "acc_v2": 78.2, "acc_comb": 75.06, "pub_oai": null, "pub_ant": 0.2367, "pred_oai_hard": 0.748, "pred_ant_hard": 0.2345, "pred_oai_comb": 0.746, "pred_ant_comb": 0.2342}, {"name": "GPT-6.2 Astra", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 632, "pos_rtok": 1, "acc_hard": 70.22, "acc_v2": 76.7, "acc_comb": 72.88, "pub_oai": 0.761, "pub_ant": null, "pred_oai_hard": 0.762, "pred_ant_hard": 0.2391, "pred_oai_comb": 0.758, "pred_ant_comb": 0.2381}, {"name": "Gemini 4 Carbon", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 626, "pos_rtok": 0, "acc_hard": 69.56, "acc_v2": 73.6, "acc_comb": 71.21, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.766, "pred_ant_hard": 0.2401, "pred_oai_comb": 0.767, "pred_ant_comb": 0.241}, {"name": "Claude Opus 5.5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 616, "pos_rtok": 0, "acc_hard": 68.44, "acc_v2": 72.9, "acc_comb": 70.27, "pub_oai": null, "pub_ant": 0.2429, "pred_oai_hard": 0.772, "pred_ant_hard": 0.2419, "pred_oai_comb": 0.772, "pred_ant_comb": 0.2425}, {"name": "GPT-6.3 Astra", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 613, "pos_rtok": 2, "acc_hard": 68.11, "acc_v2": 75.4, "acc_comb": 71.1, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.773, "pred_ant_hard": 0.2425, "pred_oai_comb": 0.768, "pred_ant_comb": 0.2412}, {"name": "Gemini 4 Argon", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 610, "pos_rtok": 0, "acc_hard": 67.78, "acc_v2": 73.6, "acc_comb": 70.16, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.775, "pred_ant_hard": 0.243, "pred_oai_comb": 0.773, "pred_ant_comb": 0.2427}, {"name": "GPT-6.2 Sol", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 601, "pos_rtok": 1, "acc_hard": 66.78, "acc_v2": 71.8, "acc_comb": 68.84, "pub_oai": 0.772, "pub_ant": null, "pred_oai_hard": 0.78, "pred_ant_hard": 0.2445, "pred_oai_comb": 0.78, "pred_ant_comb": 0.2448}, {"name": "GPT-6 Astra", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 597, "pos_rtok": 0, "acc_hard": 66.33, "acc_v2": 71.3, "acc_comb": 68.37, "pub_oai": 0.783, "pub_ant": null, "pred_oai_hard": 0.782, "pred_ant_hard": 0.2452, "pred_oai_comb": 0.782, "pred_ant_comb": 0.2455}, {"name": "Gemini 4 Neon", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 594, "pos_rtok": 2, "acc_hard": 66.0, "acc_v2": 71.6, "acc_comb": 68.29, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.784, "pred_ant_hard": 0.2457, "pred_oai_comb": 0.782, "pred_ant_comb": 0.2457}, {"name": "Claude Fable 5.1", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 583, "pos_rtok": 0, "acc_hard": 64.78, "acc_v2": 70.2, "acc_comb": 67.0, "pub_oai": null, "pub_ant": 0.2481, "pred_oai_hard": 0.789, "pred_ant_hard": 0.2475, "pred_oai_comb": 0.789, "pred_ant_comb": 0.2476}, {"name": "GPT-6.1 Sol", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 577, "pos_rtok": 0, "acc_hard": 64.11, "acc_v2": 70.5, "acc_comb": 66.73, "pub_oai": 0.788, "pub_ant": null, "pred_oai_hard": 0.792, "pred_ant_hard": 0.2484, "pred_oai_comb": 0.79, "pred_ant_comb": 0.248}, {"name": "Claude Fable 5", "lab": "Anthropic", "access": "closed", "n_docs": 87, "n_correct": 552, "pos_rtok": 2, "acc_hard": 63.45, "acc_v2": 67.6, "acc_comb": 65.15, "pub_oai": null, "pub_ant": 0.2502, "pred_oai_hard": 0.795, "pred_ant_hard": 0.2494, "pred_oai_comb": 0.797, "pred_ant_comb": 0.2503}, {"name": "GPT-6.1 Terra", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 549, "pos_rtok": 0, "acc_hard": 61.0, "acc_v2": 63.7, "acc_comb": 62.11, "pub_oai": 0.813, "pub_ant": null, "pred_oai_hard": 0.806, "pred_ant_hard": 0.2527, "pred_oai_comb": 0.811, "pred_ant_comb": 0.2546}, {"name": "Gemini 4 Hydrogen", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 547, "pos_rtok": 0, "acc_hard": 60.78, "acc_v2": 69.2, "acc_comb": 64.23, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.807, "pred_ant_hard": 0.253, "pred_oai_comb": 0.801, "pred_ant_comb": 0.2516}, {"name": "Claude Sonnet 5.5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 540, "pos_rtok": 0, "acc_hard": 60.0, "acc_v2": 65.3, "acc_comb": 62.17, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.81, "pred_ant_hard": 0.254, "pred_oai_comb": 0.81, "pred_ant_comb": 0.2545}, {"name": "Claude Opus 4.7", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 516, "pos_rtok": 0, "acc_hard": 57.33, "acc_v2": 60.1, "acc_comb": 58.47, "pub_oai": null, "pub_ant": 0.259, "pred_oai_hard": 0.821, "pred_ant_hard": 0.2574, "pred_oai_comb": 0.826, "pred_ant_comb": 0.2593}, {"name": "Claude Opus 5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 515, "pos_rtok": 0, "acc_hard": 57.22, "acc_v2": 64.0, "acc_comb": 60.0, "pub_oai": null, "pub_ant": 0.2551, "pred_oai_hard": 0.821, "pred_ant_hard": 0.2576, "pred_oai_comb": 0.819, "pred_ant_comb": 0.2573}, {"name": "GPT-5.6 Sol", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 498, "pos_rtok": 0, "acc_hard": 55.33, "acc_v2": 59.2, "acc_comb": 56.92, "pub_oai": 0.828, "pub_ant": null, "pred_oai_hard": 0.829, "pred_ant_hard": 0.2599, "pred_oai_comb": 0.832, "pred_ant_comb": 0.2612}, {"name": "Gemini 3.7 Flash", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 480, "pos_rtok": 6, "acc_hard": 53.33, "acc_v2": 59.9, "acc_comb": 56.02, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.836, "pred_ant_hard": 0.2622, "pred_oai_comb": 0.835, "pred_ant_comb": 0.2622}, {"name": "Gemini 3.8 Flash", "lab": "Google", "access": "closed", "n_docs": 89, "n_correct": 471, "pos_rtok": 5, "acc_hard": 52.92, "acc_v2": 59.5, "acc_comb": 55.62, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.838, "pred_ant_hard": 0.2627, "pred_oai_comb": 0.837, "pred_ant_comb": 0.2627}, {"name": "Claude Opus 4.8", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 476, "pos_rtok": 0, "acc_hard": 52.89, "acc_v2": 59.2, "acc_comb": 55.47, "pub_oai": null, "pub_ant": 0.2579, "pred_oai_hard": 0.838, "pred_ant_hard": 0.2627, "pred_oai_comb": 0.837, "pred_ant_comb": 0.2629}, {"name": "GPT-6 Sol", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 474, "pos_rtok": 0, "acc_hard": 52.67, "acc_v2": 62.0, "acc_comb": 56.49, "pub_oai": 0.838, "pub_ant": null, "pred_oai_hard": 0.839, "pred_ant_hard": 0.263, "pred_oai_comb": 0.833, "pred_ant_comb": 0.2617}, {"name": "Claude Opus 4.5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 471, "pos_rtok": 0, "acc_hard": 52.33, "acc_v2": 62.0, "acc_comb": 56.29, "pub_oai": null, "pub_ant": 0.2639, "pred_oai_hard": 0.84, "pred_ant_hard": 0.2634, "pred_oai_comb": 0.834, "pred_ant_comb": 0.2619}, {"name": "Claude Opus 4.6", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 462, "pos_rtok": 0, "acc_hard": 51.33, "acc_v2": 60.4, "acc_comb": 55.05, "pub_oai": null, "pub_ant": 0.2639, "pred_oai_hard": 0.844, "pred_ant_hard": 0.2645, "pred_oai_comb": 0.839, "pred_ant_comb": 0.2634}, {"name": "Qwen4 Max", "lab": "Qwen", "access": "closed", "n_docs": 90, "n_correct": 451, "pos_rtok": 0, "acc_hard": 50.11, "acc_v2": 54.8, "acc_comb": 52.03, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.848, "pred_ant_hard": 0.2659, "pred_oai_comb": 0.85, "pred_ant_comb": 0.2668}, {"name": "GPT-5.5", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 446, "pos_rtok": 0, "acc_hard": 49.56, "acc_v2": 55.5, "acc_comb": 51.99, "pub_oai": 0.848, "pub_ant": null, "pred_oai_hard": 0.85, "pred_ant_hard": 0.2665, "pred_oai_comb": 0.85, "pred_ant_comb": 0.2669}, {"name": "Claude Opus 4.1", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 439, "pos_rtok": 0, "acc_hard": 48.78, "acc_v2": 54.9, "acc_comb": 51.29, "pub_oai": null, "pub_ant": 0.2693, "pred_oai_hard": 0.852, "pred_ant_hard": 0.2673, "pred_oai_comb": 0.852, "pred_ant_comb": 0.2676}, {"name": "Claude Sonnet 5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 435, "pos_rtok": 0, "acc_hard": 48.33, "acc_v2": 53.5, "acc_comb": 50.45, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.854, "pred_ant_hard": 0.2678, "pred_oai_comb": 0.855, "pred_ant_comb": 0.2686}, {"name": "Kimi K3.1 Pro", "lab": "Moonshot", "access": "open", "n_docs": 100, "n_correct": 481, "pos_rtok": 0, "acc_hard": 48.1, "acc_v2": 54.8, "acc_comb": 50.84, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.855, "pred_ant_hard": 0.268, "pred_oai_comb": 0.854, "pred_ant_comb": 0.2681}, {"name": "Kimi K3", "lab": "Moonshot", "access": "open", "n_docs": 90, "n_correct": 426, "pos_rtok": 0, "acc_hard": 47.33, "acc_v2": 52.2, "acc_comb": 49.33, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.857, "pred_ant_hard": 0.2688, "pred_oai_comb": 0.859, "pred_ant_comb": 0.2698}, {"name": "GPT-5.4", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 423, "pos_rtok": 0, "acc_hard": 47.0, "acc_v2": 50.9, "acc_comb": 48.6, "pub_oai": 0.871, "pub_ant": null, "pred_oai_hard": 0.859, "pred_ant_hard": 0.2692, "pred_oai_comb": 0.862, "pred_ant_comb": 0.2705}, {"name": "GPT-5.3 Codex", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 423, "pos_rtok": 0, "acc_hard": 47.0, "acc_v2": 49.9, "acc_comb": 48.19, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.859, "pred_ant_hard": 0.2692, "pred_oai_comb": 0.863, "pred_ant_comb": 0.271}, {"name": "Gemini 3.6 Flash", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 420, "pos_rtok": 0, "acc_hard": 46.67, "acc_v2": 52.0, "acc_comb": 48.85, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.86, "pred_ant_hard": 0.2695, "pred_oai_comb": 0.861, "pred_ant_comb": 0.2703}, {"name": "Claude Sonnet 4.6", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 417, "pos_rtok": 0, "acc_hard": 46.33, "acc_v2": 53.9, "acc_comb": 49.43, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.861, "pred_ant_hard": 0.2699, "pred_oai_comb": 0.859, "pred_ant_comb": 0.2697}, {"name": "Claude Sonnet 4.5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 408, "pos_rtok": 0, "acc_hard": 45.33, "acc_v2": 54.9, "acc_comb": 49.25, "pub_oai": null, "pub_ant": 0.2697, "pred_oai_hard": 0.864, "pred_ant_hard": 0.2709, "pred_oai_comb": 0.859, "pred_ant_comb": 0.2698}, {"name": "GPT-5.6 Terra", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 405, "pos_rtok": 0, "acc_hard": 45.0, "acc_v2": 49.3, "acc_comb": 46.76, "pub_oai": 0.862, "pub_ant": null, "pred_oai_hard": 0.865, "pred_ant_hard": 0.2712, "pred_oai_comb": 0.868, "pred_ant_comb": 0.2724}, {"name": "Gemini 3.5 Flash", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 392, "pos_rtok": 0, "acc_hard": 43.56, "acc_v2": 52.9, "acc_comb": 47.38, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.87, "pred_ant_hard": 0.2727, "pred_oai_comb": 0.866, "pred_ant_comb": 0.2718}, {"name": "Gemini 3 Flash", "lab": "Google", "access": "closed", "n_docs": 90, "n_correct": 389, "pos_rtok": 0, "acc_hard": 43.22, "acc_v2": 54.6, "acc_comb": 47.88, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.871, "pred_ant_hard": 0.273, "pred_oai_comb": 0.864, "pred_ant_comb": 0.2713}, {"name": "Tencent Hy4", "lab": "Tencent", "access": "closed", "n_docs": 90, "n_correct": 387, "pos_rtok": 0, "acc_hard": 43.0, "acc_v2": 54.2, "acc_comb": 47.59, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.871, "pred_ant_hard": 0.2732, "pred_oai_comb": 0.865, "pred_ant_comb": 0.2716}, {"name": "GPT-5.2", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 382, "pos_rtok": 0, "acc_hard": 42.44, "acc_v2": 46.5, "acc_comb": 44.11, "pub_oai": 0.888, "pub_ant": null, "pred_oai_hard": 0.873, "pred_ant_hard": 0.2738, "pred_oai_comb": 0.876, "pred_ant_comb": 0.2751}, {"name": "Claude Haiku 5.5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 356, "pos_rtok": 0, "acc_hard": 39.56, "acc_v2": 40.2, "acc_comb": 39.82, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.882, "pred_ant_hard": 0.2766, "pred_oai_comb": 0.889, "pred_ant_comb": 0.2792}, {"name": "DeepSeek V4 Pro", "lab": "DeepSeek", "access": "open", "n_docs": 90, "n_correct": 347, "pos_rtok": 0, "acc_hard": 38.56, "acc_v2": null, "acc_comb": null, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.885, "pred_ant_hard": 0.2775, "pred_oai_comb": 0.885, "pred_ant_comb": 0.2775}, {"name": "GPT-6 Luna", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 346, "pos_rtok": 0, "acc_hard": 38.44, "acc_v2": 45.1, "acc_comb": 41.17, "pub_oai": 0.884, "pub_ant": null, "pred_oai_hard": 0.885, "pred_ant_hard": 0.2776, "pred_oai_comb": 0.885, "pred_ant_comb": 0.2779}, {"name": "DeepSeek V4.1 Flash", "lab": "DeepSeek", "access": "open", "n_docs": 100, "n_correct": 384, "pos_rtok": 0, "acc_hard": 38.4, "acc_v2": null, "acc_comb": null, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.885, "pred_ant_hard": 0.2776, "pred_oai_comb": 0.885, "pred_ant_comb": 0.2776}, {"name": "MiMo-V2.6-Pro", "lab": "Xiaomi", "access": "open", "n_docs": 90, "n_correct": 337, "pos_rtok": 0, "acc_hard": 37.44, "acc_v2": 46.3, "acc_comb": 41.07, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.888, "pred_ant_hard": 0.2785, "pred_oai_comb": 0.885, "pred_ant_comb": 0.278}, {"name": "GLM-5.3", "lab": "Zhipu", "access": "open", "n_docs": 99, "n_correct": 368, "pos_rtok": 0, "acc_hard": 37.17, "acc_v2": 44.4, "acc_comb": 40.13, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.889, "pred_ant_hard": 0.2788, "pred_oai_comb": 0.888, "pred_ant_comb": 0.2789}, {"name": "GLM-5.3 Flash", "lab": "Zhipu", "access": "open", "n_docs": 100, "n_correct": 370, "pos_rtok": 0, "acc_hard": 37.0, "acc_v2": 43.8, "acc_comb": 39.79, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.89, "pred_ant_hard": 0.2789, "pred_oai_comb": 0.889, "pred_ant_comb": 0.2792}, {"name": "Qwen3.7 Max", "lab": "Qwen", "access": "closed", "n_docs": 90, "n_correct": 328, "pos_rtok": 0, "acc_hard": 36.44, "acc_v2": 42.7, "acc_comb": 39.01, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.891, "pred_ant_hard": 0.2794, "pred_oai_comb": 0.892, "pred_ant_comb": 0.2799}, {"name": "GLM-5.1", "lab": "Zhipu", "access": "open", "n_docs": 90, "n_correct": 325, "pos_rtok": 0, "acc_hard": 36.11, "acc_v2": 43.4, "acc_comb": 39.1, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.892, "pred_ant_hard": 0.2797, "pred_oai_comb": 0.891, "pred_ant_comb": 0.2799}, {"name": "GPT-5.6 Luna", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 315, "pos_rtok": 0, "acc_hard": 35.0, "acc_v2": 39.9, "acc_comb": 37.01, "pub_oai": 0.889, "pub_ant": null, "pred_oai_hard": 0.895, "pred_ant_hard": 0.2807, "pred_oai_comb": 0.897, "pred_ant_comb": 0.2817}, {"name": "GPT-5.1", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 309, "pos_rtok": 0, "acc_hard": 34.33, "acc_v2": 40.1, "acc_comb": 36.7, "pub_oai": 0.893, "pub_ant": null, "pred_oai_hard": 0.897, "pred_ant_hard": 0.2813, "pred_oai_comb": 0.898, "pred_ant_comb": 0.282}, {"name": "GLM-5.2", "lab": "Zhipu", "access": "open", "n_docs": 90, "n_correct": 304, "pos_rtok": 0, "acc_hard": 33.78, "acc_v2": 44.5, "acc_comb": 38.17, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.899, "pred_ant_hard": 0.2818, "pred_oai_comb": 0.894, "pred_ant_comb": 0.2807}, {"name": "Qwen3.8 Flash", "lab": "Qwen", "access": "open", "n_docs": 90, "n_correct": 299, "pos_rtok": 0, "acc_hard": 33.22, "acc_v2": 40.1, "acc_comb": 36.04, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.9, "pred_ant_hard": 0.2823, "pred_oai_comb": 0.9, "pred_ant_comb": 0.2826}, {"name": "DeepSeek V3.2", "lab": "DeepSeek", "access": "open", "n_docs": 90, "n_correct": 298, "pos_rtok": 0, "acc_hard": 33.11, "acc_v2": 43.7, "acc_comb": 37.45, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.901, "pred_ant_hard": 0.2824, "pred_oai_comb": 0.896, "pred_ant_comb": 0.2814}, {"name": "GPT-5", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 293, "pos_rtok": 0, "acc_hard": 32.56, "acc_v2": 41.8, "acc_comb": 36.34, "pub_oai": 0.893, "pub_ant": null, "pred_oai_hard": 0.902, "pred_ant_hard": 0.2829, "pred_oai_comb": 0.899, "pred_ant_comb": 0.2823}, {"name": "Claude Haiku 4.5", "lab": "Anthropic", "access": "closed", "n_docs": 90, "n_correct": 281, "pos_rtok": 0, "acc_hard": 31.22, "acc_v2": 39.9, "acc_comb": 34.78, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.906, "pred_ant_hard": 0.284, "pred_oai_comb": 0.904, "pred_ant_comb": 0.2837}, {"name": "GPT-4.1", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 280, "pos_rtok": 0, "acc_hard": 31.11, "acc_v2": 40.8, "acc_comb": 35.08, "pub_oai": 0.902, "pub_ant": null, "pred_oai_hard": 0.906, "pred_ant_hard": 0.2841, "pred_oai_comb": 0.903, "pred_ant_comb": 0.2835}, {"name": "MiMo-V2.6-Flash", "lab": "Xiaomi", "access": "open", "n_docs": 90, "n_correct": 275, "pos_rtok": 0, "acc_hard": 30.56, "acc_v2": 38.3, "acc_comb": 33.73, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.908, "pred_ant_hard": 0.2846, "pred_oai_comb": 0.906, "pred_ant_comb": 0.2846}, {"name": "DeepSeek V4 Flash", "lab": "DeepSeek", "access": "open", "n_docs": 90, "n_correct": 270, "pos_rtok": 0, "acc_hard": 30.0, "acc_v2": null, "acc_comb": null, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.909, "pred_ant_hard": 0.285, "pred_oai_comb": 0.909, "pred_ant_comb": 0.285}, {"name": "GPT-4o", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 252, "pos_rtok": 0, "acc_hard": 28.0, "acc_v2": 38.2, "acc_comb": 32.18, "pub_oai": 0.904, "pub_ant": null, "pred_oai_hard": 0.914, "pred_ant_hard": 0.2867, "pred_oai_comb": 0.911, "pred_ant_comb": 0.2859}, {"name": "GPT-5.4 Mini", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 246, "pos_rtok": 0, "acc_hard": 27.33, "acc_v2": 29.8, "acc_comb": 28.34, "pub_oai": 0.913, "pub_ant": null, "pred_oai_hard": 0.916, "pred_ant_hard": 0.2872, "pred_oai_comb": 0.921, "pred_ant_comb": 0.2891}, {"name": "Qwen3.8-27B", "lab": "Qwen", "access": "open", "n_docs": 99, "n_correct": 236, "pos_rtok": 0, "acc_hard": 23.84, "acc_v2": 35.0, "acc_comb": 28.41, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.925, "pred_ant_hard": 0.29, "pred_oai_comb": 0.92, "pred_ant_comb": 0.289}, {"name": "GPT-4.1 Mini", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 208, "pos_rtok": 0, "acc_hard": 23.11, "acc_v2": 28.8, "acc_comb": 25.44, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.927, "pred_ant_hard": 0.2906, "pred_oai_comb": 0.928, "pred_ant_comb": 0.2914}, {"name": "Nemotron 3 Super", "lab": "NVIDIA", "access": "open", "n_docs": 100, "n_correct": 200, "pos_rtok": 0, "acc_hard": 20.0, "acc_v2": null, "acc_comb": null, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.934, "pred_ant_hard": 0.293, "pred_oai_comb": 0.934, "pred_ant_comb": 0.293}, {"name": "Gemma 4 31B", "lab": "Google", "access": "open", "n_docs": 90, "n_correct": 175, "pos_rtok": 0, "acc_hard": 19.44, "acc_v2": 33.6, "acc_comb": 25.24, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.936, "pred_ant_hard": 0.2934, "pred_oai_comb": 0.928, "pred_ant_comb": 0.2916}, {"name": "gpt-oss-120b", "lab": "OpenAI", "access": "open", "n_docs": 100, "n_correct": 193, "pos_rtok": 0, "acc_hard": 19.3, "acc_v2": 25.2, "acc_comb": 21.72, "pub_oai": 0.95, "pub_ant": null, "pred_oai_hard": 0.936, "pred_ant_hard": 0.2935, "pred_oai_comb": 0.937, "pred_ant_comb": 0.2942}, {"name": "Qwen3.6-35B", "lab": "Qwen", "access": "open", "n_docs": 100, "n_correct": 178, "pos_rtok": 0, "acc_hard": 17.8, "acc_v2": null, "acc_comb": null, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.94, "pred_ant_hard": 0.2946, "pred_oai_comb": 0.94, "pred_ant_comb": 0.2946}, {"name": "Gemma 4 26B-A4B", "lab": "Google", "access": "open", "n_docs": 90, "n_correct": 124, "pos_rtok": 0, "acc_hard": 13.78, "acc_v2": 22.0, "acc_comb": 17.15, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.949, "pred_ant_hard": 0.2975, "pred_oai_comb": 0.948, "pred_ant_comb": 0.2976}, {"name": "gpt-oss-20b", "lab": "OpenAI", "access": "open", "n_docs": 100, "n_correct": 133, "pos_rtok": 0, "acc_hard": 13.3, "acc_v2": 15.4, "acc_comb": 14.16, "pub_oai": null, "pub_ant": null, "pred_oai_hard": 0.95, "pred_ant_hard": 0.2979, "pred_oai_comb": 0.954, "pred_ant_comb": 0.2997}, {"name": "GPT-5.4 Nano", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 96, "pos_rtok": 0, "acc_hard": 10.67, "acc_v2": 15.4, "acc_comb": 12.61, "pub_oai": 0.945, "pub_ant": null, "pred_oai_hard": 0.956, "pred_ant_hard": 0.2997, "pred_oai_comb": 0.958, "pred_ant_comb": 0.3008}, {"name": "GPT-4o-mini", "lab": "OpenAI", "access": "closed", "n_docs": 90, "n_correct": 82, "pos_rtok": 0, "acc_hard": 9.11, "acc_v2": 19.9, "acc_comb": 13.53, "pub_oai": 0.982, "pub_ant": null, "pred_oai_hard": 0.959, "pred_ant_hard": 0.3008, "pred_oai_comb": 0.956, "pred_ant_comb": 0.3001}]};
+const LAB_COLORS = {"Anthropic": "var(--lab-anthropic)", "OpenAI": "var(--lab-openai)", "Google": "var(--lab-google)", "Moonshot": "var(--lab-moonshot)", "DeepSeek": "var(--lab-deepseek)", "NVIDIA": "var(--lab-nvidia)", "Zhipu": "var(--lab-zhipu)", "Qwen": "var(--lab-qwen)", "xAI": "var(--lab-xai)", "Xiaomi": "var(--lab-xiaomi)", "Tencent": "var(--lab-tencent)", "Thinking Machines": "var(--lab-tm)"};
+let mode = "hard", access = "all", query = "";
+
+function render() {
+  const rows = DATA.models
+    .filter(m => access === "all" || m.access === access)
+    .filter(m => !query || m.name.toLowerCase().includes(query) || m.lab.toLowerCase().includes(query))
+    .slice()
+    .sort((a, b) => {
+      const va = mode === "comb" ? (a.acc_comb ?? a.acc_hard) : a.acc_hard;
+      const vb = mode === "comb" ? (b.acc_comb ?? b.acc_hard) : b.acc_hard;
+      return vb - va;
+    });
+
+  let html = `<div class="lb-head"><div>#</div><div>Model</div><div class="bar-col">Code Cloze &uarr;</div><div class="num">Acc &uarr;</div><div class="num">OpenAI &darr;</div><div class="num">Anthropic &darr;</div></div>`;
+  rows.forEach((m, idx) => {
+    const acc = mode === "comb" ? (m.acc_comb ?? m.acc_hard) : m.acc_hard;
+    const oai = mode === "comb" ? m.pred_oai_comb : m.pred_oai_hard;
+    const ant = mode === "comb" ? m.pred_ant_comb : m.pred_ant_hard;
+    const col = LAB_COLORS[m.lab] || "var(--faint)";
+    const oaiDisp = m.pub_oai != null ? `${m.pub_oai.toFixed(3)}<span class="pub-tag">pub</span>` : oai.toFixed(3);
+    const antDisp = m.pub_ant != null ? `${m.pub_ant.toFixed(4)}<span class="pub-tag">pub</span>` : ant.toFixed(4);
+    const v2Note = m.acc_v2 != null ? `v2 Code (694 bl): ${m.acc_v2.toFixed(1)}% · Combined (1,694 bl): ${m.acc_comb.toFixed(2)}%` : "v2 Code: n/a (scored on ANPI-Code-Hard only)";
+    html += `
+      <div class="lb-row" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+        <div class="lb-rank">${idx + 1}</div>
+        <div class="lb-model"><span class="dot" style="background:${col}"></span><span class="lb-name">${m.name}</span><span class="lab-tag">${m.lab}</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, acc)}%;background:${col}"></div></div></div>
+        <div class="num">${acc.toFixed(1)}%</div>
+        <div class="num">${oaiDisp}</div>
+        <div class="num">${antDisp}</div>
+      </div>
+      <div class="detail">
+        ANPI-Code-Hard (1,000 Dec-2026 +patch bl): <b>${m.acc_hard.toFixed(2)}%</b> (${m.n_correct}/${m.n_docs * 10}, r_tok&gt;0: ${m.pos_rtok}) &middot; ${v2Note}<br/>
+        Predicted scales (${mode === "comb" ? "Combined" : "Hard"}): OpenAI = <b>${oai.toFixed(3)}</b>${m.pub_oai ? ` (official ${m.pub_oai.toFixed(3)})` : ""} &middot; Anthropic = <b>${ant.toFixed(4)}</b>${m.pub_ant ? ` (official ${m.pub_ant.toFixed(4)})` : ""}
+      </div>`;
+  });
+  document.getElementById("lbRoot").innerHTML = html;
+}
+
+document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#modeSeg button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); mode = b.dataset.mode; render();
+});
+document.querySelectorAll("#accessSeg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#accessSeg button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); access = b.dataset.access; render();
+});
+document.getElementById("searchBox").oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
+document.getElementById("themeBtn").onclick = () => {
+  const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = cur;
+  try { localStorage.setItem("anpi-theme", cur); } catch {}
+};
+render();
+</script>
+</body>
+</html>

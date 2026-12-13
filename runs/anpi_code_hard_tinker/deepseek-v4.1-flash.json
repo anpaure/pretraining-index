@@ -1,0 +1,11 @@
+{
+  "preset": "deepseek-v4.1-flash",
+  "label": "DeepSeek V4.1 Flash",
+  "tinker_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144",
+  "n_bpb_docs": 100,
+  "bpb": 0.40999,
+  "n_ok": 100,
+  "acc": 0.384,
+  "n_correct": 384,
+  "elapsed_s": 37.5
+}

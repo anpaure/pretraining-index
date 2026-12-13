@@ -1,0 +1,11 @@
+{
+  "preset": "glm-5.3",
+  "label": "GLM-5.3",
+  "tinker_id": "zai-org/GLM-5.3:peft:262144",
+  "n_bpb_docs": 100,
+  "bpb": 0.40592,
+  "n_ok": 99,
+  "acc": 0.37172,
+  "n_correct": 368,
+  "elapsed_s": 45.8
+}

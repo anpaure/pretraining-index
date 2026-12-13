@@ -1,0 +1,11 @@
+{
+  "preset": "nemotron-3-super",
+  "label": "Nemotron 3 Super",
+  "tinker_id": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+  "n_bpb_docs": 100,
+  "bpb": 0.44424,
+  "n_ok": 100,
+  "acc": 0.2,
+  "n_correct": 200,
+  "elapsed_s": 34.8
+}

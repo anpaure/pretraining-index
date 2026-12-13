@@ -1,0 +1,11 @@
+{
+  "preset": "gpt-oss-20b",
+  "label": "gpt-oss-20b",
+  "tinker_id": "openai/gpt-oss-20b",
+  "n_bpb_docs": 100,
+  "bpb": 0.48001,
+  "n_ok": 100,
+  "acc": 0.133,
+  "n_correct": 133,
+  "elapsed_s": 26.5
+}

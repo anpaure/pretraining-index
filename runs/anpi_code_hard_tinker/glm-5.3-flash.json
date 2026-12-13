@@ -1,0 +1,11 @@
+{
+  "preset": "glm-5.3-flash",
+  "label": "GLM-5.3 Flash",
+  "tinker_id": "zai-org/GLM-5.3-Flash:peft:262144",
+  "n_bpb_docs": 100,
+  "bpb": 0.40822,
+  "n_ok": 100,
+  "acc": 0.37,
+  "n_correct": 370,
+  "elapsed_s": 43.0
+}

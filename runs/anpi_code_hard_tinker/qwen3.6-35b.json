@@ -1,0 +1,11 @@
+{
+  "preset": "qwen3.6-35b",
+  "label": "Qwen3.6-35B",
+  "tinker_id": "Qwen/Qwen3.6-35B-A3B",
+  "n_bpb_docs": 100,
+  "bpb": 0.45042,
+  "n_ok": 100,
+  "acc": 0.178,
+  "n_correct": 178,
+  "elapsed_s": 38.0
+}
