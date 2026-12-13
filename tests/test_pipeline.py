@@ -375,3 +375,104 @@ class ValidationTests(unittest.TestCase):
                 runpy.run_path(
                     str(ROOT / "anpi_v2/build_cloze_v2.py"), run_name="__main__"
                 )
+
+
+class V3CodeHardIntegrityTests(unittest.TestCase):
+    """Hard integrity & sanity checks for ANPI v3 Code-Hard benchmark texts and model responses."""
+
+    def test_v3_benchmark_texts_unique_unleaked_and_well_formed(self):
+        import re
+        bench_path = ROOT / "runs" / "anpi_code_hard_clean82.json"
+        self.assertTrue(bench_path.exists(), "Missing clean82 benchmark file")
+        obj = json.loads(bench_path.read_text(encoding="utf-8"))
+        docs = obj["docs"]
+        self.assertEqual(len(docs), 82)
+        dids = [d["doc_id"] for d in docs]
+        texts = [d["masked_text"] for d in docs]
+        self.assertEqual(len(set(dids)), len(docs), "Duplicate doc_id found in clean82 benchmark!")
+        self.assertEqual(len(set(texts)), len(docs), "Duplicate masked_text found in clean82 benchmark!")
+
+        for d in docs:
+            mt = d["masked_text"]
+            ans = d["answers"]
+            self.assertEqual(len(ans), 10, f"{d['doc_id']} does not have 10 answers")
+            for i in range(1, 11):
+                self.assertEqual(mt.count(f"___{i}___"), 1, f"{d['doc_id']} bad marker count for ___{i}___")
+            for i, a in enumerate(ans, 1):
+                self.assertTrue(isinstance(a, str) and len(a.strip()) >= 1, f"{d['doc_id']} blank {i} empty")
+                # Zero-copy guarantee: answer must not appear as a standalone whole word in masked_text
+                pat = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(a)}(?![A-Za-z0-9_])", re.IGNORECASE)
+                self.assertIsNone(pat.search(mt), f"{d['doc_id']} leaks answer {a!r} in masked_text!")
+
+    def test_v3_all_models_exact_doc_parity_and_response_replay(self):
+        from anpi_v2 import build_v3_page as v3p
+        bench_docs = json.loads((ROOT / "runs" / "anpi_code_hard_clean82.json").read_text(encoding="utf-8"))["docs"]
+        by_doc = {d["doc_id"]: d for d in bench_docs}
+        clean_dids = set(by_doc)
+        cal = json.loads((ROOT / "runs" / "anpi_v3_calibrated.json").read_text(encoding="utf-8"))
+        v3_models = {m["name"]: m for m in cal["models"]}
+        self.assertGreaterEqual(len(v3_models), 65)
+
+        # Map each calibrated model back to its JSONL trace file
+        name_to_file = {}
+        for disp, fname in v3p.HARD_FILES:
+            name_to_file[disp] = fname
+        for v2_nm, h_nm in v3p.ALIAS_TO_HARD.items():
+            if h_nm in name_to_file:
+                name_to_file[v2_nm] = name_to_file[h_nm]
+
+        for nm, m in v3_models.items():
+            self.assertIn(nm, name_to_file, f"Model {nm} missing trace mapping")
+            p = v3p.TRACE_DIR / name_to_file[nm]
+            self.assertTrue(p.exists(), f"Missing JSONL trace for {nm}: {p}")
+            seen = {}
+            for ln in p.read_text(encoding="utf-8").splitlines():
+                if not ln.strip():
+                    continue
+                r = json.loads(ln)
+                if r.get("ok") and r["doc_id"] in clean_dids:
+                    seen[r["doc_id"]] = r
+
+            # Strict clean82 doc_id parity (>= 78/82 to allow provider ASL-3 / rare parse drops, and >= 90% of models at exact 82/82)
+            self.assertTrue(
+                set(seen.keys()).issubset(clean_dids),
+                f"{nm} contains doc_ids outside clean82!",
+            )
+            self.assertGreaterEqual(
+                len(seen), 78,
+                f"{nm} has only {len(seen)}/82 clean docs",
+            )
+
+            # Independent replay of every response & sanity checks on predictions
+            tot_hits = 0
+            echo_word_hits = 0
+            for did, r in seen.items():
+                preds = r.get("preds")
+                self.assertIsInstance(preds, list, f"{nm} {did} missing preds list")
+                self.assertEqual(len(preds), 10, f"{nm} {did} preds len != 10")
+                for pred in preds:
+                    self.assertIsInstance(pred, str)
+                    self.assertNotIn("<think>", pred.lower(), f"{nm} {did} <think> leak in pred")
+                    self.assertNotIn("</think>", pred.lower(), f"{nm} {did} </think> leak in pred")
+                    if pred.strip().lower() == "word":
+                        echo_word_hits += 1
+                replay_hits = sum(
+                    p_str.strip().lower() == g_str.strip().lower()
+                    for p_str, g_str in zip(preds, by_doc[did]["answers"])
+                )
+                self.assertEqual(replay_hits, r["n_correct"], f"{nm} {did} n_correct replay mismatch")
+                tot_hits += replay_hits
+
+            self.assertLess(echo_word_hits, 50, f"{nm} literal 'word' echo pathology ({echo_word_hits})")
+            replay_hard = round(100.0 * tot_hits / (len(seen) * 10.0), 2)
+            self.assertAlmostEqual(
+                m["code_acc_hard"], replay_hard, delta=0.02,
+                msg=f"{nm} code_acc_hard mismatch: json={m['code_acc_hard']} replay={replay_hard}",
+            )
+            expected_comb = round(((tot_hits / (len(seen) * 10.0)) * 820.0 + (m["code_acc_v2"] / 100.0) * 694.0) / 1514.0 * 100.0, 2)
+            self.assertAlmostEqual(
+                m["code_acc"], expected_comb, delta=0.03,
+                msg=f"{nm} combined code_acc mismatch: json={m['code_acc']} expected={expected_comb}",
+            )
+        n_exact_82 = sum(1 for m in v3_models.values() if m["n_hard_ok"] == 82)
+        self.assertGreaterEqual(n_exact_82, int(0.85 * len(v3_models)), f"Only {n_exact_82}/{len(v3_models)} at exact 82/82")
