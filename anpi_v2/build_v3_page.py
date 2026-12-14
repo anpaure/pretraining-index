@@ -509,12 +509,48 @@ def build_data() -> dict:
     return {"meta": meta, "models": models}
 
 
+# Tinker, 2026-12-14. Byte-weighted BPB on the 82 unmasked Clean-82 excerpts.
+# These targets are for the chart only. The code calibration uses the original 200 documents.
+CODE_HARD_BPB = {
+    "Kimi K3.1 Pro": 0.32191822,
+    "DeepSeek V4.1 Flash (1017)": 0.36686295,
+    "Kimi K2.6": 0.39012083,
+    "GLM-5.3": 0.39375753,
+    "GLM-5.3 Flash": 0.39557477,
+    "Nemotron 3 Ultra Base": 0.40223731,
+    "Qwen3.8-27B": 0.41784289,
+    "Inkling 2 Mini": 0.425108,
+    "Nemotron 3 Super Base": 0.44698582,
+    "Nemotron 3.5 Lightning": 0.52126855
+}
+
+
+def render_code_hard_chart(data):
+    labs = {r["name"]: r["lab"] for r in data["meta"]["honest"]["general"]["tinker"]["rows"]}
+    assert labs.keys() == CODE_HARD_BPB.keys()
+    scores = {m["name"]: x_code(m) for m in data["models"] if m["name"] in labs}
+    result, _ = leave_lab_out(lambda lab: scores, CODE_HARD_BPB, labs)
+    rows = sorted(result["rows"], key=lambda row: -row["measured"])
+    covered = sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in rows)
+    return f"""    <div class="prose">
+      <p><b>Open-weight models (Frontier Code).</b> We compared ANPI v3 with Tinker’s measured BPB on 82 Code‑Hard excerpts. Holding out one lab at a time gave a mean absolute percentage error of {result['mape']:.2f}%. The 95% prediction intervals covered {covered} of {len(rows)} measured losses.</p>
+    </div>
+    <div class="chart"><svg id="codeHardChart" role="img" aria-label="Code-Hard measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
+    <p class="cap">Filled dots show measured bits per byte. Open diamonds show ANPI estimates with the model’s entire lab held out. Whiskers show 95% prediction intervals.</p>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {{
+        renderLossChart("codeHardChart", {json.dumps(rows)}, {{step: 0.05, openWeight: true}});
+      }});
+    </script>
+"""
+
+
 def render_html(data):
     m = data["meta"]
     h = m["honest"]
     oai, ant = m["code_scales"]
     elie, tinker = h["general"]["elie"], h["general"]["tinker"]
-    return v2p.render_template(
+    page = v2p.render_template(
         {
             "ICON": '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23232627%22/%3E%3Cpath d=%22M6 25L15 6H17L26 25H22L20 20H12L10 25ZM13.3 17H18.7L16 10Z%22 fill=%22%23fff%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E"/>\n',
             "VERSION": "v3",
@@ -572,6 +608,9 @@ def render_html(data):
             "DATA": json.dumps(data, ensure_ascii=False),
         }
     )
+    after_published = '    <div id="publishedAccuracy"></div>\n'
+    assert page.count(after_published) == 1
+    return page.replace(after_published, after_published + render_code_hard_chart(data))
 
 
 def main() -> None:

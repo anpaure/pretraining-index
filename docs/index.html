@@ -283,6 +283,16 @@
     </div>
     <div id="publishedAccuracy"></div>
     <div class="prose">
+      <p><b>Open-weight models (Frontier Code).</b> We compared ANPI v3 with Tinker’s measured BPB on 82 Code‑Hard excerpts. Holding out one lab at a time gave a mean absolute percentage error of 3.80%. The 95% prediction intervals covered 10 of 10 measured losses.</p>
+    </div>
+    <div class="chart"><svg id="codeHardChart" role="img" aria-label="Code-Hard measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
+    <p class="cap">Filled dots show measured bits per byte. Open diamonds show ANPI estimates with the model’s entire lab held out. Whiskers show 95% prediction intervals.</p>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        renderLossChart("codeHardChart", [{"name": "Nemotron 3.5 Lightning", "lab": "NVIDIA", "measured": 0.52126855, "predicted": 0.4852, "interval": [0.406, 0.5798]}, {"name": "Nemotron 3 Super Base", "lab": "NVIDIA", "measured": 0.44698582, "predicted": 0.446, "interval": [0.3848, 0.517]}, {"name": "Inkling 2 Mini", "lab": "Thinking Machines", "measured": 0.425108, "predicted": 0.4441, "interval": [0.4007, 0.4921]}, {"name": "Qwen3.8-27B", "lab": "Qwen", "measured": 0.41784289, "predicted": 0.4323, "interval": [0.3897, 0.4796]}, {"name": "Nemotron 3 Ultra Base", "lab": "NVIDIA", "measured": 0.40223731, "predicted": 0.3983, "interval": [0.3517, 0.4512]}, {"name": "GLM-5.3 Flash", "lab": "Zhipu", "measured": 0.39557477, "predicted": 0.3798, "interval": [0.3402, 0.424]}, {"name": "GLM-5.3", "lab": "Zhipu", "measured": 0.39375753, "predicted": 0.3792, "interval": [0.3396, 0.4234]}, {"name": "Kimi K2.6", "lab": "Moonshot", "measured": 0.39012083, "predicted": 0.3641, "interval": [0.3287, 0.4033]}, {"name": "DeepSeek V4.1 Flash (1017)", "lab": "DeepSeek", "measured": 0.36686295, "predicted": 0.3849, "interval": [0.3486, 0.425]}, {"name": "Kimi K3.1 Pro", "lab": "Moonshot", "measured": 0.32191822, "predicted": 0.3306, "interval": [0.2934, 0.3726]}], {step: 0.05, openWeight: true});
+      });
+    </script>
+    <div class="prose">
       <p><b>Open-weight calibration models (General ANPI).</b> Holding out each lab in turn gives mean absolute percentage errors of 1.80% on 13 Elie models and 1.93% on the 10 Tinker models plotted below. On these same models, v2 gave 1.84% and 2.00%, respectively. We exclude the test lab from both score standardization and the BPB fit. These are cross-validation results on known models.</p>
     </div>
     <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
