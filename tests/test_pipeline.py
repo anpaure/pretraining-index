@@ -414,7 +414,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
         clean_dids = set(by_doc)
         cal = json.loads((ROOT / "runs" / "anpi_v3_calibrated.json").read_text(encoding="utf-8"))
         v3_models = {m["name"]: m for m in cal["models"]}
-        self.assertEqual(len(v3_models), 103)
+        self.assertEqual(len(v3_models), 104)
 
         self.assertGreater(
             cal["meta"]["code_shared_fit"].get("sigma_x", 0.0), 0.05,
@@ -450,7 +450,8 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
                         self.assertEqual(r[token_field], 0)
                     self.assertEqual(r["n_parsed"], sum(bool(x) for x in r["preds"]))
                     self.assertGreaterEqual(r["n_parsed"], 8)
-                    topups.add((nm, r["doc_id"]))
+                    if m["model_id"] not in v3p.V3_ONLY:
+                        topups.add((nm, r["doc_id"]))
                 if r.get("ok") and r["doc_id"] in clean_dids:
                     if int(r.get("r_tok", 0) or 0) > max_r:
                         continue
@@ -529,11 +530,16 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
 
         histogram = Counter(m["n_hard_ok"] for m in v3_models.values())
         self.assertEqual(len(topups), 45)
-        self.assertEqual(histogram, {82: 101, 81: 1, 79: 1})
+        self.assertEqual(histogram, {82: 102, 81: 1, 79: 1})
         self.assertEqual(cal["meta"]["n_hard_complete"], histogram[82])
-        self.assertEqual(cal["meta"]["n_hard_accepted"], 8442)
-        self.assertEqual(cal["meta"]["n_complete"], 84)
+        self.assertEqual(cal["meta"]["n_hard_accepted"], 8524)
+        self.assertEqual(cal["meta"]["n_complete"], 85)
         self.assertEqual(cal["meta"]["presented_blanks_per_model"], 5820)
         for nm, m in v3_models.items():
+            if m["model_id"] in v3p.V3_ONLY:
+                self.assertNotIn(nm, v2_models)
+                self.assertNotIn(nm, anch29)
+                self.assertEqual((m["n_ranked"], m["n_ok"], m["n_scored_blanks"]), (954, 582, 5514))
+                continue
             self.assertEqual(m["n_ok"], v2_models[nm]["n_ok"] + m["n_hard_ok"])
             self.assertEqual(m["n_scored_blanks"], v2_models[nm]["n_scored_blanks"] + 10 * m["n_hard_ok"])

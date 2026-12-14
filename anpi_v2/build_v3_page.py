@@ -33,13 +33,22 @@ from anpi_v2.calibration import (
     score_axes,
 )
 from anpi_v2.writeup_numbers import WB_ANCHOR_DIR, WB_NAME
-from build_anpaure_index_v1 import BENCH_PATH as RANK_BANK, MODEL_META, load_traces, slug_for
+from build_anpaure_index_v1 import (
+    BENCH_PATH as RANK_BANK, MODEL_META, TRACE_DIR as RANK_TRACE_DIR, load_traces, slug_for,
+)
 
 BENCH_PATH = ROOT / "runs" / "anpi_code_hard_clean82.json"
 TRACE_DIR = ROOT / "runs" / "anpi_code_hard_traces"
 OUT_V3 = ROOT / "docs" / "v3.html"
 OUT_IDX = ROOT / "docs" / "index.html"
 OUT_JSON = ROOT / "runs" / "anpi_v3_calibrated.json"
+
+# Later releases reuse all three banks without joining the frozen v1/v2 fits.
+V3_CLOZE_DIR = ROOT / "runs" / "anpi_v3_cloze_traces"
+V3_ONLY = {
+    # OpenRouter ID -> display name, lab, weight access, serving provider
+    "deepseek/deepseek-v4.1-flash-1214": ("DeepSeek V4.1 Flash (1214)", "DeepSeek", "open", "Cloudflare"),
+}
 
 # Maximum allowed reasoning tokens per model (Step 5 has a one-token exception)
 MAX_RTOK_BY_MODEL = {"Step 5": 1}
@@ -157,7 +166,7 @@ HARD_FILES: list[tuple[str, str]] = [
     ("MiMo-V2.6-Flash",     "xiaomi__mimo-v2.6-flash.jsonl"),
     ("Inkling 2 Mini",      "thinkingmachines__inkling-2-mini.jsonl"),
     ("Phi 4",               "microsoft__phi-4.jsonl"),
-]
+] + [(name, f"{slug_for(mid)}.jsonl") for mid, (name, *_) in V3_ONLY.items()]
 
 ALIAS_TO_HARD: dict[str, str] = {
     "DeepSeek V4 Pro Base": "DeepSeek V4 Pro",
@@ -165,6 +174,19 @@ ALIAS_TO_HARD: dict[str, str] = {
     "DeepSeek V4.1 Flash (1017)": "DeepSeek V4.1 Flash",
     "Nemotron 3 Super Base": "Nemotron 3 Super",
 }
+
+
+def check_live_rows(mid, rows, expected, key="doc_id"):
+    """New runs must cover every item once and report zero reasoning explicitly."""
+    provider = V3_ONLY[mid][3]
+    if len(rows) != len(expected) or {r[key] for r in rows} != expected:
+        raise ValueError(f"{mid}: incomplete or duplicate {key} set")
+    for r in rows:
+        if (r.get("model_id") != mid or r.get("provider") != provider
+                or r.get("ok") is not True or r.get("cot_leak") is not False
+                or r.get("finish_reason") != "stop"
+                or any(type(r.get(k)) is not int or r[k] != 0 for k in ("r_tok", "raw_r_tok"))):
+            raise ValueError(f"{mid}: invalid route, response or reasoning telemetry for {r[key]}")
 
 
 def load_hard_accs(empty_slots=None) -> tuple[dict[str, Fraction], dict[str, int]]:
@@ -271,7 +293,8 @@ def validate_open_weights(by_name, labs, anchors, features, v2_features):
     def general_scores(axes, lab):
         mu, sd = anchor_scaling(axes, anchors, labs, lab)
         scores = {}
-        for n in by_name:
+        # The archived baseline has no measurements for releases added in v3.
+        for n in axes:
             z = (axes[n] - mu) / sd
             scores[n] = float(0.5 * (z[0] + z[2]))
         return scores
@@ -356,13 +379,29 @@ def build_data() -> dict:
     assert len(rank_ids) == 954
     assert sum(len(r) for d, _, r in scoring_bank().values() if d == "code") == 694
     models_v3: list[dict] = []
-    for m in data["models"]:
+    candidates = list(data["models"])
+    hard_ids = {d["doc_id"] for d in json.loads(BENCH_PATH.read_text())["docs"]}
+    for mid, (name, lab, access, _) in V3_ONLY.items():
+        filename = f"{slug_for(mid)}.jsonl"
+        # Require raw evidence for every item, even where legacy loaders merge retries.
+        check_live_rows(mid, evidence.rows(TRACE_DIR / filename), hard_ids)
+        check_live_rows(mid, evidence.rows(RANK_TRACE_DIR / filename), rank_ids, "item_id")
+        labs[name] = lab
+        candidates.append(dict(
+            name=name, model_id=mid, lab=lab, access=access, provider="openrouter",
+            n_total=500, n_ok=500, asl3_blocked=False, template_bypass=False, floor=False,
+            anpi_exact=False, anpi_bpb=None, is_elie=False, elie_bpb=None,
+        ))
+    for m in candidates:
         hkey = m["name"] if m["name"] in hard_accs else ALIAS_TO_HARD.get(m["name"])
         if hkey is None or hkey not in hard_accs:
             continue
         # Reconstruct fractions from saved observations, never from a displayed percentage.
         mid = m["model_id"]
-        responses = evidence.rows(V2_TRACE_DIR / f"{slug_for(mid)}.jsonl")
+        directory = V3_CLOZE_DIR if mid in V3_ONLY else V2_TRACE_DIR
+        responses = evidence.rows(directory / f"{slug_for(mid)}.jsonl")
+        if mid in V3_ONLY:
+            check_live_rows(mid, responses, set(scoring_bank()))
         docs = score_rows(responses).values()
         m["empty_scored_blanks"] = hard_empty[hkey] + sum(
             not r["preds"][i].strip() for r in responses if r["ok"]
@@ -374,6 +413,7 @@ def build_data() -> dict:
         hard = hard_accs[hkey]
         combined = (694 * old + 820 * hard) / 1514
         ranks, _ = load_traces(mid, rank_ids)
+        assert mid not in V3_ONLY or len(ranks) == len(rank_ids)
         first = sum(r["gold_rank"] == 1 for r in ranks)
         assert len(rates) == 5 and len(docs) == m["n_ok"] and m["n_total"] == 500
         m["n_ranked"], m["n_first"] = len(ranks), first

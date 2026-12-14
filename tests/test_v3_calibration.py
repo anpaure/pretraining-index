@@ -44,7 +44,7 @@ class V3Validation(unittest.TestCase):
                 first += position == 1
             self.assertEqual((first, len(ranks)), (m["n_first"], m["n_ranked"]), name)
             self.assertAlmostEqual(100 * first / len(ranks), m["v1_top1"], places=12)
-        self.assertEqual(accepted, 98134)
+        self.assertEqual(accepted, 99088)
         for name, pct in [("GPT-6.3 Astra", 59.7), ("GPT-5.1", 29.5), ("Nemotron 3.5 Super VL Base", 22.7)]:
             self.assertEqual(round(self.by[name]["v1_top1"], 1), pct)
 
@@ -54,10 +54,11 @@ class V3Validation(unittest.TestCase):
                 d["domain"] != "code" or not re.search(r"\b" + re.escape(a) + r"\b", d["masked_text"], re.I)]
                 for d in bank}
         self.assertEqual(sum(map(len, keep.values())), 4694)
-        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 567248)
-        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1307)
+        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 572762)
+        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1316)
         for name, row in self.by.items():
-            path = V2_TRACE_DIR / (row["model_id"].replace("/", "__").replace(":", "_") + ".jsonl")
+            directory = v3.V3_CLOZE_DIR if row["model_id"] in v3.V3_ONLY else V2_TRACE_DIR
+            path = directory / (row["model_id"].replace("/", "__").replace(":", "_") + ".jsonl")
             hits, totals = Counter(), Counter()
             for r in evidence.rows(path):
                 if not r["ok"]:
@@ -76,7 +77,44 @@ class V3Validation(unittest.TestCase):
             self.assertAlmostEqual(row["acc_ci"], statistics.mean(row["domains"].values()), places=12)
             for axis, field in [("x_code", "code_rank"), ("x_dual", "rank")]:
                 self.assertEqual(row[field], 1 + sum(m[axis] < row[axis] for m in self.by.values()), name)
-        self.assertEqual(len({r["code_rank"] for r in self.by.values()}), 94)
+        self.assertEqual(len({r["code_rank"] for r in self.by.values()}), 95)
+
+    def test_december_flash_is_an_independent_black_box_measurement(self):
+        from anpi_v2.run_cloze_v2 import parse_cloze_output
+        from anpi_v2.run_code_hard_openai import parse_10
+
+        mid = "deepseek/deepseek-v4.1-flash-1214"
+        m = self.by["DeepSeek V4.1 Flash (1214)"]
+        self.assertEqual(m["model_id"], mid)
+        self.assertFalse(m["anpi_exact"] or m["is_elie"])
+        self.assertIsNone(m["anpi_bpb"])
+        self.assertIsNone(m["elie_bpb"])
+        self.assertTrue(self.by["DeepSeek V4.1 Flash (1017)"]["anpi_exact"])
+        self.assertNotIn(m["name"], self.meta["honest"]["standardization_anchors"])
+        slug = mid.replace("/", "__") + ".jsonl"
+        for folder, count in [(v3.ROOT / "runs/anpaure_v1_traces", 954),
+                              (v3.V3_CLOZE_DIR, 500), (v3.TRACE_DIR, 82)]:
+            rows = evidence.rows(folder / slug)
+            self.assertEqual(len(rows), count)
+            for row in rows:
+                self.assertEqual((row["model_id"], row["provider"]), (mid, "Cloudflare"))
+                self.assertFalse(row["cot_leak"])
+                self.assertEqual(row["finish_reason"], "stop")
+                for field in ("raw_r_tok", "r_tok"):
+                    self.assertIs(type(row[field]), int)
+                    self.assertEqual(row[field], 0)
+                if folder == v3.V3_CLOZE_DIR:
+                    parsed = parse_cloze_output(row["raw"])
+                    self.assertEqual(row["preds"], [parsed.get(i, "") for i in range(1, 11)])
+                elif folder == v3.TRACE_DIR:
+                    self.assertEqual(row["preds"], parse_10(row["raw"]))
+        row = rows[0]
+        with self.assertRaises(ValueError):
+            v3.check_live_rows(mid, [row, row], {row["doc_id"]})
+        for invalid in ({"raw_r_tok": None}, {"r_tok": False}, {"r_tok": 1}, {"cot_leak": True},
+                        {"provider": "other"}, {"model_id": self.by["DeepSeek V4.1 Flash (1017)"]["model_id"]}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                v3.check_live_rows(mid, [dict(row, **invalid)], {row["doc_id"]})
 
     def test_telemetry_and_minimum_sample(self):
         docs = json.loads(v3.BENCH_PATH.read_text())["docs"]
@@ -151,7 +189,7 @@ class V3Validation(unittest.TestCase):
             'id="versionList" hidden',
             "3.80%",
             "23 lab-held-out comparisons across 17 distinct",
-            "101 of 103",
+            "102 of 104",
             "5,820",
             "m.n_missing_v2",
         ]:
@@ -245,7 +283,7 @@ class V3Validation(unittest.TestCase):
             anchors = [axis(k, old) for k in h["standardization_anchors"] if v1[k]["lab"] != lab]
             params = [(statistics.mean(z), statistics.stdev(z)) for z in zip(*anchors)]
             return {n: statistics.mean((u - mean) / sd for u, (mean, sd) in zip(axis(n, old), params))
-                    for n in self.by}
+                    for n in self.by if not old or n in ids}
 
         for n, x in standardized(None).items():
             self.assertAlmostEqual(self.by[n]["x_dual"], x, places=12)
