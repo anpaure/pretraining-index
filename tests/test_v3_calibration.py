@@ -1,5 +1,6 @@
 """Independent checks against the frozen v3 release, including the plotted series."""
 
+import csv
 import json
 import math
 import statistics
@@ -74,7 +75,7 @@ class V3Validation(unittest.TestCase):
         )
         self.assertAlmostEqual(
             statistics.mean(abs(100 * (r["predicted"] / r["measured"] - 1)) for r in current),
-            1.93,
+            1.78,
             delta=0.01,
         )
         self.assertEqual(v3.OUT_V3.read_bytes(), v3.OUT_IDX.read_bytes())
@@ -97,10 +98,12 @@ class V3Validation(unittest.TestCase):
         self.assertNotIn("Code-Hard completion", page)
         self.assertNotIn("models with all 82 excerpts scored", page)
         self.assertEqual(h["general"]["elie"]["matched_v2_mape"], 1.84)
-        self.assertEqual(h["general"]["tinker"]["matched_v2_mape"], 2.00)
+        self.assertEqual(h["general"]["tinker"]["matched_v2_mape"], 1.84)
         for phrase in [
             "1.80% on 13 Elie",
-            "1.93% on the 10 Tinker",
+            "1.78% on the 10 Tinker",
+            "1,060 documents",
+            "1.78&ndash;1.80%",
             "23 lab-held-out comparisons across 17 distinct",
             "101 of 103",
             "5,820",
@@ -115,6 +118,28 @@ class V3Validation(unittest.TestCase):
         self.assertEqual(Counter(d["published"][:7] for d in docs), {"2026-11": 22, "2026-12": 60})
         self.assertEqual(manifest["total_blanks"], 820)
         self.assertEqual(manifest["ext_counts"], Counter(d["ext"] for d in docs))
+
+    def general_chart_targets(self):
+        from anpi_v2.run_code_hard_tinker import unmask_doc
+
+        corpus = v3.ROOT / "data/anpaure_v1_corpus_1000.jsonl"
+        original = [r["text"] for r in map(json.loads, corpus.read_text().splitlines()) if r["domain"] == "code"]
+        bank = json.loads(v3.BENCH_PATH.read_text())["docs"]
+        fresh = {r["doc_id"] for r in bank if not any(unmask_doc(r) in text for text in original)}
+        self.assertEqual(len(fresh), 60)
+        with (v3.ROOT / "runs/anpi_v3_general_code60.csv").open(encoding="utf-8") as f:
+            extra = list(csv.DictReader(f))
+        self.assertEqual(len(extra), 600)
+        measured = {}
+        for slug, name in WB_NAME.items():
+            if name not in self.by:
+                continue
+            new = [r for r in extra if r["model"] == name]
+            self.assertCountEqual([r["doc_id"] for r in new], fresh)
+            base = json.loads(evidence.text(WB_ANCHOR_DIR / f"{slug}__tinker.json"))["per_doc"]
+            bits = math.fsum(float(r["nll"]) for r in base + new) / math.log(2)
+            measured[name] = bits / sum(int(r["bytes"]) for r in base + new)
+        return measured
 
     def test_independent_lab_folds_and_domain_specific_scatter(self):
         parsed = json.loads((v3.ROOT / "runs/elie_pretraining_index_parsed.json").read_text())
@@ -144,6 +169,9 @@ class V3Validation(unittest.TestCase):
                             y[n] = entry["summary"]["domains"]["code"]["bpb"]
                 elif domain == "code":
                     y = {n: parsed[MODEL_META[self.by[n]["model_id"]][-1]]["code_bpb"] for n in y}
+                scatter_targets = y
+                if domain == "general" and source == "tinker":
+                    y = self.general_chart_targets()
                 group = h[domain][source]
                 self.assertEqual(len(y), size)
                 self.assertEqual(group["n"], size)
@@ -162,7 +190,11 @@ class V3Validation(unittest.TestCase):
                     )
                     pred = intercept + x[n] * slope
                     self.assertEqual(round(math.exp(pred), 4), r["predicted"])
-                    residuals.append((pred - math.log(y[n])) / slope)
+                    # The chart expansion leaves the leaderboard's interval calibration unchanged.
+                    b, a = statistics.linear_regression(
+                        [x[k] for k in train], [math.log(scatter_targets[k]) for k in train]
+                    )
+                    residuals.append((a + b * x[n] - math.log(scatter_targets[n])) / b)
                     errors.append(abs(math.exp(pred) / y[n] - 1) * 100)
                 self.assertEqual(group["mape"], round(statistics.mean(errors), 2))
             rms = math.sqrt(statistics.mean(v * v for v in residuals))

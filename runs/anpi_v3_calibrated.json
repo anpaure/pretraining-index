@@ -652,110 +652,110 @@
         },
         "tinker": {
           "n": 10,
-          "mape": 1.93,
+          "mape": 1.78,
           "rows": [
             {
               "name": "DeepSeek V4.1 Flash (1017)",
               "lab": "DeepSeek",
-              "measured": 0.6077,
-              "predicted": 0.598,
+              "measured": 0.5980162880923563,
+              "predicted": 0.5897,
               "interval": [
-                0.5729,
-                0.6241
+                0.5661,
+                0.6144
               ]
             },
             {
               "name": "Kimi K2.6",
               "lab": "Moonshot",
-              "measured": 0.589,
-              "predicted": 0.593,
+              "measured": 0.5813256863046757,
+              "predicted": 0.5842,
               "interval": [
-                0.5648,
-                0.6227
+                0.558,
+                0.6117
               ]
             },
             {
               "name": "Kimi K3.1 Pro",
               "lab": "Moonshot",
-              "measured": 0.5332,
-              "predicted": 0.5491,
+              "measured": 0.5248736679478733,
+              "predicted": 0.5401,
               "interval": [
-                0.5168,
-                0.5835
+                0.5101,
+                0.5718
               ]
             },
             {
               "name": "Nemotron 3 Super Base",
               "lab": "NVIDIA",
-              "measured": 0.6387,
-              "predicted": 0.6636,
+              "measured": 0.6311928647284665,
+              "predicted": 0.6541,
               "interval": [
-                0.6347,
-                0.6937
+                0.6258,
+                0.6837
               ]
             },
             {
               "name": "Nemotron 3 Ultra Base",
               "lab": "NVIDIA",
-              "measured": 0.5974,
-              "predicted": 0.6023,
+              "measured": 0.5896747356398265,
+              "predicted": 0.5936,
               "interval": [
-                0.5785,
-                0.6271
+                0.5703,
+                0.6179
               ]
             },
             {
               "name": "Nemotron 3.5 Lightning",
               "lab": "NVIDIA",
-              "measured": 0.6988,
-              "predicted": 0.7248,
+              "measured": 0.6920694888140014,
+              "predicted": 0.7146,
               "interval": [
-                0.686,
-                0.7657
+                0.6766,
+                0.7547
               ]
             },
             {
               "name": "Qwen3.8-27B",
               "lab": "Qwen",
-              "measured": 0.656,
-              "predicted": 0.6323,
+              "measured": 0.6465192892452982,
+              "predicted": 0.6242,
               "interval": [
-                0.6131,
-                0.6522
+                0.6063,
+                0.6426
               ]
             },
             {
               "name": "Inkling 2 Mini",
               "lab": "Thinking Machines",
-              "measured": 0.668,
-              "predicted": 0.6671,
+              "measured": 0.658168655719112,
+              "predicted": 0.6593,
               "interval": [
-                0.6359,
-                0.6998
+                0.63,
+                0.69
               ]
             },
             {
               "name": "GLM-5.3",
               "lab": "Zhipu",
-              "measured": 0.6078,
-              "predicted": 0.6014,
+              "measured": 0.5992548887934461,
+              "predicted": 0.5929,
               "interval": [
-                0.5727,
-                0.6314
+                0.5662,
+                0.6209
               ]
             },
             {
               "name": "GLM-5.3 Flash",
               "lab": "Zhipu",
-              "measured": 0.5978,
-              "predicted": 0.6026,
+              "measured": 0.5897926931332995,
+              "predicted": 0.5941,
               "interval": [
-                0.574,
-                0.6327
+                0.5674,
+                0.6222
               ]
             }
           ],
-          "matched_v2_mape": 2.0
+          "matched_v2_mape": 1.84
         }
       },
       "code": {
@@ -1046,11 +1046,11 @@
         {
           "name": "DeepSeek V4.1 Flash (1017)",
           "lab": "DeepSeek",
-          "measured": 0.6077,
-          "predicted": 0.598,
+          "measured": 0.5980162880923563,
+          "predicted": 0.5897,
           "interval": [
-            0.5729,
-            0.6241
+            0.5661,
+            0.6144
           ],
           "version": "v3",
           "group": "calibration"
@@ -1058,11 +1058,11 @@
         {
           "name": "Kimi K2.6",
           "lab": "Moonshot",
-          "measured": 0.589,
-          "predicted": 0.593,
+          "measured": 0.5813256863046757,
+          "predicted": 0.5842,
           "interval": [
-            0.5648,
-            0.6227
+            0.558,
+            0.6117
           ],
           "version": "v3",
           "group": "calibration"
@@ -1070,11 +1070,11 @@
         {
           "name": "Kimi K3.1 Pro",
           "lab": "Moonshot",
-          "measured": 0.5332,
-          "predicted": 0.5491,
+          "measured": 0.5248736679478733,
+          "predicted": 0.5401,
           "interval": [
-            0.5168,
-            0.5835
+            0.5101,
+            0.5718
           ],
           "version": "v3",
           "group": "calibration"
@@ -1082,11 +1082,11 @@
         {
           "name": "Nemotron 3 Super Base",
           "lab": "NVIDIA",
-          "measured": 0.6387,
-          "predicted": 0.6636,
+          "measured": 0.6311928647284665,
+          "predicted": 0.6541,
           "interval": [
-            0.6347,
-            0.6937
+            0.6258,
+            0.6837
           ],
           "version": "v3",
           "group": "calibration"
@@ -1094,11 +1094,11 @@
         {
           "name": "Nemotron 3 Ultra Base",
           "lab": "NVIDIA",
-          "measured": 0.5974,
-          "predicted": 0.6023,
+          "measured": 0.5896747356398265,
+          "predicted": 0.5936,
           "interval": [
-            0.5785,
-            0.6271
+            0.5703,
+            0.6179
           ],
           "version": "v3",
           "group": "calibration"
@@ -1106,11 +1106,11 @@
         {
           "name": "Nemotron 3.5 Lightning",
           "lab": "NVIDIA",
-          "measured": 0.6988,
-          "predicted": 0.7248,
+          "measured": 0.6920694888140014,
+          "predicted": 0.7146,
           "interval": [
-            0.686,
-            0.7657
+            0.6766,
+            0.7547
           ],
           "version": "v3",
           "group": "calibration"
@@ -1118,11 +1118,11 @@
         {
           "name": "Qwen3.8-27B",
           "lab": "Qwen",
-          "measured": 0.656,
-          "predicted": 0.6323,
+          "measured": 0.6465192892452982,
+          "predicted": 0.6242,
           "interval": [
-            0.6131,
-            0.6522
+            0.6063,
+            0.6426
           ],
           "version": "v3",
           "group": "calibration"
@@ -1130,11 +1130,11 @@
         {
           "name": "Inkling 2 Mini",
           "lab": "Thinking Machines",
-          "measured": 0.668,
-          "predicted": 0.6671,
+          "measured": 0.658168655719112,
+          "predicted": 0.6593,
           "interval": [
-            0.6359,
-            0.6998
+            0.63,
+            0.69
           ],
           "version": "v3",
           "group": "calibration"
@@ -1142,11 +1142,11 @@
         {
           "name": "GLM-5.3",
           "lab": "Zhipu",
-          "measured": 0.6078,
-          "predicted": 0.6014,
+          "measured": 0.5992548887934461,
+          "predicted": 0.5929,
           "interval": [
-            0.5727,
-            0.6314
+            0.5662,
+            0.6209
           ],
           "version": "v3",
           "group": "calibration"
@@ -1154,11 +1154,11 @@
         {
           "name": "GLM-5.3 Flash",
           "lab": "Zhipu",
-          "measured": 0.5978,
-          "predicted": 0.6026,
+          "measured": 0.5897926931332995,
+          "predicted": 0.5941,
           "interval": [
-            0.574,
-            0.6327
+            0.5674,
+            0.6222
           ],
           "version": "v3",
           "group": "calibration"

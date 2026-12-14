@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import sys
@@ -211,6 +212,22 @@ def leave_lab_out(scores_for_lab, targets, labs):
     return {"n": len(rows), "mape": round(float(np.mean(errors)), 2), "rows": rows}, residuals
 
 
+def general_tinker_bpb(archives):
+    """Pool the original 1,000 documents with 60 non-overlapping Code-Hard excerpts."""
+    additions = {name: [] for name in archives}
+    with (ROOT / "runs/anpi_v3_general_code60.csv").open(encoding="utf-8") as source:
+        for row in csv.DictReader(source):
+            additions[row["model"]].append(row)
+    targets = {}
+    for name, extra in additions.items():
+        assert len(extra) == len({row["doc_id"] for row in extra}) == 60
+        docs = archives[name]["per_doc"] + extra
+        assert len(docs) == 1060
+        bits = math.fsum(float(r["nll"]) for r in docs) / math.log(2)
+        targets[name] = bits / sum(int(r["bytes"]) for r in docs)
+    return targets
+
+
 def validate_open_weights(by_name, labs, anchors, features, v2_features):
     # A test lab can itself supply standardization anchors. Drop its whole
     # contribution before combining cloze and continuation in each fold.
@@ -223,16 +240,14 @@ def validate_open_weights(by_name, labs, anchors, features, v2_features):
         return scores
 
     elie = {n: m["elie_bpb"] for n, m in by_name.items() if m["elie_bpb"] is not None}
-    tinker = {n: by_name[n]["anpi_bpb"] for n in WB_NAME.values() if n in by_name}
+    archives = {
+        n: json.loads(evidence.text(WB_ANCHOR_DIR / f"{slug}__tinker.json"))
+        for slug, n in WB_NAME.items() if n in by_name
+    }
+    tinker = general_tinker_bpb(archives)
     parsed = json.loads((ROOT / "runs/elie_pretraining_index_parsed.json").read_text())
     elie_code = {n: parsed[MODEL_META[by_name[n]["model_id"]][-1]]["code_bpb"] for n in elie}
-    tinker_code = {
-        n: json.loads(evidence.text(WB_ANCHOR_DIR / f"{slug}__tinker.json"))["summary"]["domains"]["code"][
-            "bpb"
-        ]
-        for slug, n in WB_NAME.items()
-        if n in tinker
-    }
+    tinker_code = {n: values["summary"]["domains"]["code"]["bpb"] for n, values in archives.items()}
     code_x = {n: x_code(m) for n, m in by_name.items()}
     general, code = {}, {}
     gen_r, code_r = [], []
@@ -242,6 +257,10 @@ def validate_open_weights(by_name, labs, anchors, features, v2_features):
         baseline, _ = leave_lab_out(lambda lab: general_scores(v2_features, lab), bpbs, labs)
         general[key]["matched_v2_mape"] = baseline["mape"]
         code[key], rc = leave_lab_out(lambda lab: code_x, code_bpbs, labs)
+        if key == "tinker":
+            # Keep the leaderboard interval calibration on its original 1,000-document reference.
+            reference = {n: by_name[n]["anpi_bpb"] for n in tinker}
+            _, rg = leave_lab_out(lambda lab: general_scores(features, lab), reference, labs)
         gen_r.extend(rg)
         code_r.extend(rc)
     return {
@@ -550,6 +569,7 @@ def render_html(data):
     h = m["honest"]
     oai, ant = m["code_scales"]
     elie, tinker = h["general"]["elie"], h["general"]["tinker"]
+    lo, hi = sorted((elie["mape"], tinker["mape"]))
     page = v2p.render_template(
         {
             "ICON": '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23232627%22/%3E%3Cpath d=%22M6 25L15 6H17L26 25H22L20 20H12L10 25ZM13.3 17H18.7L16 10Z%22 fill=%22%23fff%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E"/>\n',
@@ -573,12 +593,13 @@ def render_html(data):
             "CODE_COUNT": "1,514",
             "MAX_BLANKS": "5,514",
             "CODE_METRIC": f"{oai['loo_mape']:.2f}% OpenAI and {ant['loo_mape']:.2f}% Anthropic leave-one-model-out error",
-            "LOLO_STAT": f"{elie['mape']:.2f}&ndash;{tinker['mape']:.2f}%",
+            "LOLO_STAT": f"{lo:.2f}&ndash;{hi:.2f}%",
             "LOLO_COHORTS": f"Elie-{elie['n']} &amp; Tinker-{tinker['n']}",
             "CALIBRATION": (
                 f"Holding out each lab in turn gives mean absolute percentage errors of {elie['mape']:.2f}% "
-                f"on {elie['n']} Elie models and {tinker['mape']:.2f}% on the {tinker['n']} Tinker models plotted below. "
-                f"On these same models, v2 gave {elie['matched_v2_mape']:.2f}% and {tinker['matched_v2_mape']:.2f}%, respectively. "
+                f"on {elie['n']} Elie models (down from {elie['matched_v2_mape']:.2f}% in v2) and "
+                f"{tinker['mape']:.2f}% on the {tinker['n']} Tinker models plotted below "
+                f"(v2 scored {tinker['matched_v2_mape']:.2f}% on the same corpus). "
                 "We exclude the test lab from both score standardization and the BPB fit. "
                 "These are cross-validation results on known models."
             ),
@@ -607,6 +628,11 @@ def render_html(data):
             "SERVED_LIMIT": "The tests measure the served model. Post-training can affect both cloze and continuation answers.",
             "DATA": json.dumps(data, ensure_ascii=False),
         }
+    )
+    page = page.replace(
+        "on the 1,000-document corpus.",
+        "on 1,060 documents. We added 60 Code-Hard excerpts to the original 1,000 documents "
+        "and counted the 22 overlapping excerpts only once.",
     )
     after_published = '    <div id="publishedAccuracy"></div>\n'
     assert page.count(after_published) == 1
