@@ -8,7 +8,7 @@
   const root = document.documentElement;
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
   const site = new URL("./", location.href);
-  const pagePath = /^(?:(?:index|v1|v2|writeup|anpaure_pretraining_index)(?:\.html)?)?$/;
+  const pagePath = /^(?:(?:index|v1|v2|v3|writeup|anpaure_pretraining_index)(?:\.html)?)?$/;
   const valid = value => value === "light" || value === "dark";
 
   function savedTheme() {
@@ -221,6 +221,17 @@
     .nav-links { display: none; }
     .nav-mob { display: inline-flex; }
   }
+  .ver-switch { position: relative; flex: none; font: 500 12px/1 var(--mono); }
+  .ver-button { color: var(--ink); font: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 7px; }
+  .ver-button svg { width: 10px; }
+  .ver-button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .ver-list { position: absolute; top: calc(100% + 6px); right: 0; width: 104px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  .ver-list a { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-radius: 5px; }
+  .ver-list[hidden] { display: none; }
+  .ver-list a.active::after { content: "✓"; }
+  .ver-button:hover, .ver-list a:hover, .ver-list a:focus-visible { background: var(--subtle); }
+  @media (max-width: 490px) { .nav-mob { display: none; } .nav-inner { gap: 6px; } }
+  @media (max-width: 380px) { .wordmark { font-size: 16px; } }
   .theme-btn {
     width: 30px; height: 30px; border: 0; border-radius: 7px;
     background: transparent; color: var(--ink-2);
@@ -671,11 +682,6 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
   }
   footer a { border-bottom: 1px solid var(--line-strong); }
-
-  .ver-switch{display:inline-flex;align-items:center;padding:2px;border-radius:8px;background:var(--subtle,var(--bg-soft,rgba(127,127,127,.10)));border:1px solid var(--line,rgba(127,127,127,.22));gap:2px}
-  .ver-switch a{font:500 11px/1 var(--mono,ui-monospace,monospace);padding:4px 8px;border-radius:6px;color:var(--ink-2,var(--muted,#666));text-decoration:none;transition:background .14s,color .14s}
-  .ver-switch a:hover{color:var(--ink,inherit)}
-  .ver-switch a.active{background:var(--surface,var(--card,#fff));color:var(--ink,inherit);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
@@ -702,7 +708,16 @@
         </a>
       </div>
       <span class="upd">28 Nov 2026</span>
-      <div class="ver-switch" role="navigation" aria-label="ANPI version"><a href="./index.html">v3</a><a href="./v2.html">v2</a><a href="./v1.html" class="active" aria-current="page">v1</a></div>
+      <div class="ver-switch" id="versionPicker">
+        <button type="button" class="ver-button" id="versionBtn" aria-expanded="false" aria-controls="versionList" aria-label="Select ANPI version, current v1">
+          v1 <svg aria-hidden="true" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1.5 6 6.5 11 1.5"/></svg>
+        </button>
+        <div class="ver-list" id="versionList" hidden>
+          <a href="./index.html">v3</a>
+          <a href="./v2.html">v2</a>
+          <a href="./v1.html" class="active" aria-current="page">v1</a>
+        </div>
+      </div>
       <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>
@@ -711,6 +726,34 @@
     </div>
   </div>
 </nav>
+<script>
+(() => {
+  const picker = document.getElementById("versionPicker");
+  const versionBtn = document.getElementById("versionBtn");
+  const versionList = document.getElementById("versionList");
+  function showVersions(open) {
+    versionBtn.setAttribute("aria-expanded", String(open));
+    versionList.hidden = !open;
+  }
+  versionBtn.addEventListener("click", () => showVersions(versionList.hidden));
+  picker.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      showVersions(false);
+      versionBtn.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      showVersions(true);
+      const links = Array.from(versionList.children);
+      const index = links.indexOf(document.activeElement);
+      const next = event.key === "ArrowDown" ? index + 1 : (index <= 0 ? links.length - 1 : index - 1);
+      links[next % links.length].focus();
+    }
+  });
+  document.addEventListener("click", event => { if (!picker.contains(event.target)) showVersions(false); });
+  document.addEventListener("focusin", event => { if (!picker.contains(event.target)) showVersions(false); });
+  window.addEventListener("pageshow", () => showVersions(false));
+})();
+</script>
 
 <main class="wrap">
   <header class="hero">
