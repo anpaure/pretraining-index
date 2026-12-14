@@ -9,9 +9,9 @@
     "blanks_per_doc": 10,
     "presented_blanks_per_model": 5820,
     "total_blanks_per_model": 5514,
-    "n_complete": 72,
-    "n_hard_complete": 86,
-    "n_hard_accepted": 8397,
+    "n_complete": 84,
+    "n_hard_complete": 101,
+    "n_hard_accepted": 8442,
     "code_scales": [
       {
         "key": "openai",
@@ -24,66 +24,66 @@
         "chart_step": 0.02,
         "chart_tick": 0.04,
         "fit": {
-          "a": -0.017370734003459398,
-          "b": 0.19481329280553172,
-          "s2": 0.00011072389608235376,
-          "xbar": -0.6553697010273845,
+          "a": -0.01717978375767884,
+          "b": 0.19526969333523894,
+          "s2": 0.00011020017216877943,
+          "xbar": -0.6548157961634243,
           "n": 21,
           "df": 19,
           "tcrit": 2.093,
-          "var_b": 3.33910083673661e-05,
-          "r": 0.9893473634792868,
+          "var_b": 3.3398652060914725e-05,
+          "r": 0.9894084817726634,
           "rho": 0.9918805329885897
         },
         "fit_ols": {
-          "a": -0.01561114581372993,
-          "b": 0.19749817156475888,
-          "s2": 0.00010978675919022254,
-          "xbar": -0.6553697010273845,
-          "sxx": 2.470058720306822,
+          "a": -0.015322162591490256,
+          "b": 0.19810655398684865,
+          "s2": 0.00010916022371906596,
+          "xbar": -0.6548157961634243,
+          "sxx": 2.455214304979494,
           "n": 21,
           "df": 19,
           "tcrit": 2.093,
-          "r": 0.9893473634792868,
+          "r": 0.9894084817726634,
           "rho": 0.9918805329885897
         },
         "holdouts": [
           {
             "name": "GPT-4o-mini",
             "measured": 0.982,
-            "predicted": 0.9506,
+            "predicted": 0.9507,
             "interval": [
-              0.9331,
-              0.9684
+              0.9333,
+              0.9685
             ],
-            "error_pct": -3.2
+            "error_pct": -3.18
           },
           {
             "name": "gpt-oss-120b",
             "measured": 0.95,
-            "predicted": 0.9349,
+            "predicted": 0.935,
             "interval": [
-              0.9139,
+              0.9141,
               0.9564
             ],
-            "error_pct": -1.59
+            "error_pct": -1.58
           },
           {
             "name": "GPT-5.4 Nano",
             "measured": 0.945,
-            "predicted": 0.9589,
+            "predicted": 0.9591,
             "interval": [
-              0.9371,
+              0.9373,
               0.9813
             ],
-            "error_pct": 1.47
+            "error_pct": 1.49
           },
           {
             "name": "GPT-5.4 Mini",
             "measured": 0.913,
-            "predicted": 0.9206,
+            "predicted": 0.9207,
             "interval": [
-              0.8995,
+              0.8996,
               0.9423
             ],
             "error_pct": 0.84
@@ -93,7 +93,7 @@
             "measured": 0.904,
             "predicted": 0.9127,
             "interval": [
-              0.8919,
+              0.892,
               0.9339
             ],
             "error_pct": 0.96
@@ -103,8 +103,8 @@
             "measured": 0.902,
             "predicted": 0.9014,
             "interval": [
-              0.8805,
-              0.9228
+              0.8806,
+              0.9227
             ],
             "error_pct": -0.07
           },
@@ -133,20 +133,20 @@
             "measured": 0.889,
             "predicted": 0.8976,
             "interval": [
-              0.8773,
-              0.9184
+              0.8774,
+              0.9183
             ],
             "error_pct": 0.97
           },
           {
             "name": "GPT-5.2",
             "measured": 0.888,
-            "predicted": 0.8761,
+            "predicted": 0.876,
             "interval": [
-              0.8568,
-              0.8959
+              0.8567,
+              0.8957
             ],
-            "error_pct": -1.34
+            "error_pct": -1.35
           },
           {
             "name": "GPT-6 Luna",
@@ -154,109 +154,109 @@
             "predicted": 0.8848,
             "interval": [
               0.8644,
-              0.9057
+              0.9056
             ],
             "error_pct": 0.09
           },
           {
             "name": "GPT-5.4",
             "measured": 0.871,
-            "predicted": 0.8603,
+            "predicted": 0.8602,
             "interval": [
-              0.8412,
-              0.8798
+              0.8411,
+              0.8796
             ],
-            "error_pct": -1.23
+            "error_pct": -1.25
           },
           {
             "name": "GPT-5.6 Terra",
             "measured": 0.862,
-            "predicted": 0.868,
+            "predicted": 0.8679,
             "interval": [
               0.8482,
-              0.8882
+              0.888
             ],
-            "error_pct": 0.69
+            "error_pct": 0.68
           },
           {
             "name": "GPT-5.5",
             "measured": 0.848,
-            "predicted": 0.8523,
+            "predicted": 0.8522,
             "interval": [
-              0.8328,
-              0.8723
+              0.8327,
+              0.8721
             ],
-            "error_pct": 0.51
+            "error_pct": 0.49
           },
           {
             "name": "GPT-6 Sol",
             "measured": 0.838,
-            "predicted": 0.8321,
+            "predicted": 0.8319,
             "interval": [
-              0.8131,
-              0.8516
+              0.813,
+              0.8513
             ],
-            "error_pct": -0.7
+            "error_pct": -0.72
           },
           {
             "name": "GPT-5.6 Sol",
             "measured": 0.828,
-            "predicted": 0.8329,
+            "predicted": 0.8327,
             "interval": [
-              0.8137,
-              0.8525
+              0.8136,
+              0.8523
             ],
-            "error_pct": 0.59
+            "error_pct": 0.57
           },
           {
             "name": "GPT-6.1 Terra",
             "measured": 0.813,
-            "predicted": 0.8121,
+            "predicted": 0.8119,
             "interval": [
-              0.7932,
-              0.8316
+              0.793,
+              0.8313
             ],
-            "error_pct": -0.11
+            "error_pct": -0.13
           },
           {
             "name": "GPT-6.1 Sol",
             "measured": 0.788,
-            "predicted": 0.7914,
+            "predicted": 0.7911,
             "interval": [
-              0.7726,
-              0.8107
+              0.7724,
+              0.8103
             ],
-            "error_pct": 0.43
+            "error_pct": 0.4
           },
           {
             "name": "GPT-6 Astra",
             "measured": 0.783,
-            "predicted": 0.7818,
+            "predicted": 0.7815,
             "interval": [
-              0.763,
-              0.801
+              0.7628,
+              0.8006
             ],
-            "error_pct": -0.16
+            "error_pct": -0.2
           },
           {
             "name": "GPT-6.2 Sol",
             "measured": 0.772,
-            "predicted": 0.7808,
+            "predicted": 0.7811,
             "interval": [
-              0.7623,
-              0.7996
+              0.7627,
+              0.7999
             ],
-            "error_pct": 1.13
+            "error_pct": 1.17
           },
           {
             "name": "GPT-6.2 Astra",
             "measured": 0.761,
-            "predicted": 0.7552,
+            "predicted": 0.7563,
             "interval": [
-              0.7367,
-              0.7741
+              0.7377,
+              0.7753
             ],
-            "error_pct": -0.77
+            "error_pct": -0.62
           }
         ],
         "loo_mape": 0.87,
@@ -276,14 +276,14 @@
         "chart_step": 0.01,
         "chart_tick": 0.01,
         "fit": {
-          "a": -1.1746710387717973,
-          "b": 0.19481329280553172,
-          "s2": 6.962394292329331e-05,
+          "a": -1.174229522796662,
+          "b": 0.19526969333523894,
+          "s2": 7.003986499424681e-05,
           "xbar": -0.9673870786668345,
           "n": 11,
           "df": 9,
           "tcrit": 2.262,
-          "var_b": 3.33910083673661e-05,
+          "var_b": 3.3398652060914725e-05,
           "r": 0.9831087020753596,
           "rho": 0.9430548384868849
         },
@@ -308,7 +308,7 @@
               0.2643,
               0.2761
             ],
-            "error_pct": 0.15
+            "error_pct": 0.16
           },
           {
             "name": "Claude Opus 4.1",
@@ -316,9 +316,9 @@
             "predicted": 0.2674,
             "interval": [
               0.2619,
-              0.273
+              0.2731
             ],
-            "error_pct": -0.7
+            "error_pct": -0.69
           },
           {
             "name": "Claude Opus 4.5",
@@ -328,17 +328,17 @@
               0.2563,
               0.2667
             ],
-            "error_pct": -0.94
+            "error_pct": -0.93
           },
           {
             "name": "Claude Opus 4.6",
             "measured": 0.2639,
-            "predicted": 0.2627,
+            "predicted": 0.2628,
             "interval": [
               0.2572,
               0.2684
             ],
-            "error_pct": -0.44
+            "error_pct": -0.43
           },
           {
             "name": "Claude Opus 4.7",
@@ -346,7 +346,7 @@
             "predicted": 0.2592,
             "interval": [
               0.2537,
-              0.2648
+              0.2649
             ],
             "error_pct": 0.08
           },
@@ -356,7 +356,7 @@
             "predicted": 0.2635,
             "interval": [
               0.2602,
-              0.2668
+              0.2669
             ],
             "error_pct": 2.17
           },
@@ -378,7 +378,7 @@
               0.2448,
               0.2556
             ],
-            "error_pct": -0.03
+            "error_pct": -0.04
           },
           {
             "name": "Claude Fable 5.1",
@@ -388,27 +388,27 @@
               0.2419,
               0.2525
             ],
-            "error_pct": -0.38
+            "error_pct": -0.39
           },
           {
             "name": "Claude Opus 5.5",
             "measured": 0.2429,
             "predicted": 0.2429,
             "interval": [
-              0.2377,
+              0.2376,
               0.2483
             ],
-            "error_pct": 0.01
+            "error_pct": -0.0
           },
           {
             "name": "Claude Fable 5.2",
             "measured": 0.2367,
-            "predicted": 0.2347,
+            "predicted": 0.2346,
             "interval": [
               0.2296,
-              0.2398
+              0.2397
             ],
-            "error_pct": -0.86
+            "error_pct": -0.88
           }
         ],
         "loo_mape": 0.6,
@@ -419,53 +419,53 @@
       }
     ],
     "code_shared_fit": {
-      "b": 0.19481329280553172,
-      "var_b": 3.33910083673661e-05,
-      "se_b": 0.00577849533766067,
+      "b": 0.19526969333523894,
+      "var_b": 3.3398652060914725e-05,
+      "se_b": 0.005779156691154404,
       "n_scales": 2,
-      "slope_q": 0.652005,
+      "slope_q": 0.727521,
       "slope_q_df": 1,
       "se_b_by_scale": {
-        "openai": 0.0066668601295344415,
+        "openai": 0.006667875859044609,
         "anthropic": 0.011586087102970193
       },
       "labs": {
         "openai": {
-          "a": -0.017370734003459398,
-          "b": 0.19481329280553172,
-          "s2": 0.00011072389608235376,
-          "xbar": -0.6553697010273845,
+          "a": -0.01717978375767884,
+          "b": 0.19526969333523894,
+          "s2": 0.00011020017216877943,
+          "xbar": -0.6548157961634243,
           "n": 21,
           "df": 19,
           "tcrit": 2.093,
-          "var_b": 3.33910083673661e-05,
-          "r": 0.9893473634792868,
+          "var_b": 3.3398652060914725e-05,
+          "r": 0.9894084817726634,
           "rho": 0.9918805329885897
         },
         "anthropic": {
-          "a": -1.1746710387717973,
-          "b": 0.19481329280553172,
-          "s2": 6.962394292329331e-05,
+          "a": -1.174229522796662,
+          "b": 0.19526969333523894,
+          "s2": 7.003986499424681e-05,
           "xbar": -0.9673870786668345,
           "n": 11,
           "df": 9,
           "tcrit": 2.262,
-          "var_b": 3.33910083673661e-05,
+          "var_b": 3.3398652060914725e-05,
           "r": 0.9831087020753596,
           "rho": 0.9430548384868849
         }
       },
       "ols": {
         "openai": {
-          "a": -0.01561114581372993,
-          "b": 0.19749817156475888,
-          "s2": 0.00010978675919022254,
-          "xbar": -0.6553697010273845,
-          "sxx": 2.470058720306822,
+          "a": -0.015322162591490256,
+          "b": 0.19810655398684865,
+          "s2": 0.00010916022371906596,
+          "xbar": -0.6548157961634243,
+          "sxx": 2.455214304979494,
           "n": 21,
           "df": 19,
           "tcrit": 2.093,
-          "r": 0.9893473634792868,
+          "r": 0.9894084817726634,
           "rho": 0.9918805329885897
         },
         "anthropic": {
@@ -481,35 +481,35 @@
           "rho": 0.9430548384868849
         }
       },
-      "slope_ratio": 0.945348,
-      "slope_welch_t": -0.807468,
-      "se_b_oai": 0.0066668601295344415,
+      "slope_ratio": 0.942445,
+      "slope_welch_t": -0.852949,
+      "se_b_oai": 0.006667875859044609,
       "se_b_ant": 0.011586087102970193,
       "oai": {
-        "a": -0.017370734003459398,
-        "b": 0.19481329280553172,
-        "s2": 0.00011072389608235376,
-        "xbar": -0.6553697010273845,
+        "a": -0.01717978375767884,
+        "b": 0.19526969333523894,
+        "s2": 0.00011020017216877943,
+        "xbar": -0.6548157961634243,
         "n": 21,
         "df": 19,
         "tcrit": 2.093,
-        "var_b": 3.33910083673661e-05,
-        "r": 0.9893473634792868,
+        "var_b": 3.3398652060914725e-05,
+        "r": 0.9894084817726634,
         "rho": 0.9918805329885897
       },
       "ant": {
-        "a": -1.1746710387717973,
-        "b": 0.19481329280553172,
-        "s2": 6.962394292329331e-05,
+        "a": -1.174229522796662,
+        "b": 0.19526969333523894,
+        "s2": 7.003986499424681e-05,
         "xbar": -0.9673870786668345,
         "n": 11,
         "df": 9,
         "tcrit": 2.262,
-        "var_b": 3.33910083673661e-05,
+        "var_b": 3.3398652060914725e-05,
         "r": 0.9831087020753596,
         "rho": 0.9430548384868849
       },
-      "sigma_x": 0.0829
+      "sigma_x": 0.0831
     },
     "honest": {
       "general": {
@@ -524,7 +524,7 @@
               "predicted": 0.5546,
               "interval": [
                 0.5324,
-                0.5778
+                0.5777
               ]
             },
             {
@@ -543,7 +543,7 @@
               "measured": 0.5388,
               "predicted": 0.5342,
               "interval": [
-                0.5125,
+                0.5126,
                 0.5567
               ]
             },
@@ -573,7 +573,7 @@
               "measured": 0.4873,
               "predicted": 0.4877,
               "interval": [
-                0.4571,
+                0.4572,
                 0.5204
               ]
             },
@@ -583,7 +583,7 @@
               "measured": 0.484,
               "predicted": 0.4775,
               "interval": [
-                0.446,
+                0.4461,
                 0.5111
               ]
             },
@@ -593,8 +593,8 @@
               "measured": 0.6421,
               "predicted": 0.6461,
               "interval": [
-                0.6015,
-                0.694
+                0.6016,
+                0.6939
               ]
             },
             {
@@ -613,7 +613,7 @@
               "measured": 0.5346,
               "predicted": 0.5331,
               "interval": [
-                0.504,
+                0.5041,
                 0.5639
               ]
             },
@@ -631,10 +631,10 @@
               "name": "Inkling 2 Mini",
               "lab": "Thinking Machines",
               "measured": 0.6082,
-              "predicted": 0.5896,
+              "predicted": 0.5897,
               "interval": [
                 0.5626,
-                0.618
+                0.6181
               ]
             },
             {
@@ -643,7 +643,7 @@
               "measured": 0.5484,
               "predicted": 0.5333,
               "interval": [
-                0.5093,
+                0.5094,
                 0.5585
               ]
             }
@@ -668,9 +668,9 @@
               "name": "Kimi K2.6",
               "lab": "Moonshot",
               "measured": 0.589,
-              "predicted": 0.5931,
+              "predicted": 0.593,
               "interval": [
-                0.5649,
+                0.5648,
                 0.6227
               ]
             },
@@ -690,7 +690,7 @@
               "measured": 0.6387,
               "predicted": 0.6636,
               "interval": [
-                0.6348,
+                0.6347,
                 0.6937
               ]
             },
@@ -708,9 +708,9 @@
               "name": "Nemotron 3.5 Lightning",
               "lab": "NVIDIA",
               "measured": 0.6988,
-              "predicted": 0.7249,
+              "predicted": 0.7248,
               "interval": [
-                0.6862,
+                0.686,
                 0.7657
               ]
             },
@@ -728,17 +728,17 @@
               "name": "Inkling 2 Mini",
               "lab": "Thinking Machines",
               "measured": 0.668,
-              "predicted": 0.667,
+              "predicted": 0.6671,
               "interval": [
-                0.6358,
-                0.6997
+                0.6359,
+                0.6998
               ]
             },
             {
               "name": "GLM-5.3",
               "lab": "Zhipu",
               "measured": 0.6078,
-              "predicted": 0.6013,
+              "predicted": 0.6014,
               "interval": [
                 0.5727,
                 0.6314
@@ -751,7 +751,7 @@
               "predicted": 0.6026,
               "interval": [
                 0.574,
-                0.6326
+                0.6327
               ]
             }
           ],
@@ -761,7 +761,7 @@
       "code": {
         "elie": {
           "n": 13,
-          "mape": 7.46,
+          "mape": 7.43,
           "rows": [
             {
               "name": "DeepSeek V4 Flash Base",
@@ -769,18 +769,18 @@
               "measured": 0.2067282399385588,
               "predicted": 0.2334,
               "interval": [
-                0.1814,
-                0.3003
+                0.1817,
+                0.2997
               ]
             },
             {
               "name": "DeepSeek V4 Pro Base",
               "lab": "DeepSeek",
               "measured": 0.17963938986278077,
-              "predicted": 0.1982,
+              "predicted": 0.1981,
               "interval": [
-                0.1529,
-                0.2569
+                0.1531,
+                0.2563
               ]
             },
             {
@@ -789,68 +789,68 @@
               "measured": 0.20133694223162818,
               "predicted": 0.2055,
               "interval": [
-                0.159,
-                0.2658
+                0.1592,
+                0.2652
               ]
             },
             {
               "name": "Gemma 4 26B-A4B",
               "lab": "Google",
               "measured": 0.27870669373496565,
-              "predicted": 0.316,
+              "predicted": 0.3159,
               "interval": [
-                0.2444,
-                0.4086
+                0.2448,
+                0.4077
               ]
             },
             {
               "name": "Gemma 4 31B",
               "lab": "Google",
               "measured": 0.27058307725587283,
-              "predicted": 0.2731,
+              "predicted": 0.273,
               "interval": [
-                0.2136,
-                0.3492
+                0.2139,
+                0.3485
               ]
             },
             {
               "name": "Kimi K3",
               "lab": "Moonshot",
               "measured": 0.15689428083330267,
-              "predicted": 0.1632,
+              "predicted": 0.1631,
               "interval": [
-                0.1202,
-                0.2215
+                0.1203,
+                0.221
               ]
             },
             {
               "name": "Kimi K3.1 Pro",
               "lab": "Moonshot",
               "measured": 0.1534523396764254,
-              "predicted": 0.1528,
+              "predicted": 0.1527,
               "interval": [
-                0.1109,
-                0.2105
+                0.111,
+                0.21
               ]
             },
             {
               "name": "Nemotron 3 Nano Base",
               "lab": "NVIDIA",
               "measured": 0.3707368013392724,
-              "predicted": 0.375,
+              "predicted": 0.3751,
               "interval": [
-                0.2615,
-                0.5379
+                0.2622,
+                0.5366
               ]
             },
             {
               "name": "Nemotron 3 Super Base",
               "lab": "NVIDIA",
               "measured": 0.26510119384049047,
-              "predicted": 0.2923,
+              "predicted": 0.2922,
               "interval": [
-                0.2138,
-                0.3995
+                0.2142,
+                0.3985
               ]
             },
             {
@@ -859,45 +859,45 @@
               "measured": 0.23435441854790154,
               "predicted": 0.2224,
               "interval": [
-                0.1665,
-                0.2971
+                0.1668,
+                0.2965
               ]
             },
             {
               "name": "Nemotron 3.5 Super VL Base",
               "lab": "NVIDIA",
               "measured": 0.2605417184242106,
-              "predicted": 0.2719,
+              "predicted": 0.2718,
               "interval": [
-                0.2008,
-                0.3681
+                0.2012,
+                0.3672
               ]
             },
             {
               "name": "Inkling 2 Mini",
               "lab": "Thinking Machines",
               "measured": 0.3436092611386759,
-              "predicted": 0.2602,
+              "predicted": 0.2609,
               "interval": [
-                0.2257,
-                0.3
+                0.2262,
+                0.3008
               ]
             },
             {
               "name": "GLM-5.3 Flash",
               "lab": "Zhipu",
               "measured": 0.21690075731454028,
-              "predicted": 0.2002,
+              "predicted": 0.2001,
               "interval": [
-                0.1581,
-                0.2534
+                0.1583,
+                0.2529
               ]
             }
           ]
         },
         "tinker": {
           "n": 10,
-          "mape": 4.55,
+          "mape": 4.59,
           "rows": [
             {
               "name": "DeepSeek V4.1 Flash (1017)",
@@ -905,17 +905,17 @@
               "measured": 0.353693,
               "predicted": 0.3729,
               "interval": [
-                0.3364,
-                0.4133
+                0.3362,
+                0.4137
               ]
             },
             {
               "name": "Kimi K2.6",
               "lab": "Moonshot",
               "measured": 0.375003,
-              "predicted": 0.3542,
+              "predicted": 0.3539,
               "interval": [
-                0.3147,
+                0.3142,
                 0.3987
               ]
             },
@@ -923,60 +923,60 @@
               "name": "Kimi K3.1 Pro",
               "lab": "Moonshot",
               "measured": 0.313562,
-              "predicted": 0.3227,
+              "predicted": 0.3228,
               "interval": [
-                0.281,
-                0.3706
+                0.2809,
+                0.371
               ]
             },
             {
               "name": "Nemotron 3 Super Base",
               "lab": "NVIDIA",
               "measured": 0.433505,
-              "predicted": 0.4259,
+              "predicted": 0.4256,
               "interval": [
-                0.3658,
-                0.4959
+                0.3653,
+                0.4958
               ]
             },
             {
               "name": "Nemotron 3 Ultra Base",
               "lab": "NVIDIA",
               "measured": 0.393469,
-              "predicted": 0.3836,
+              "predicted": 0.3835,
               "interval": [
-                0.3374,
-                0.436
+                0.3371,
+                0.4362
               ]
             },
             {
               "name": "Nemotron 3.5 Lightning",
               "lab": "NVIDIA",
               "measured": 0.500977,
-              "predicted": 0.4605,
+              "predicted": 0.4599,
               "interval": [
-                0.3833,
-                0.5533
+                0.3826,
+                0.5529
               ]
             },
             {
               "name": "Qwen3.8-27B",
               "lab": "Qwen",
               "measured": 0.39695,
-              "predicted": 0.4181,
+              "predicted": 0.418,
               "interval": [
-                0.377,
-                0.4636
+                0.3765,
+                0.464
               ]
             },
             {
               "name": "Inkling 2 Mini",
               "lab": "Thinking Machines",
               "measured": 0.407976,
-              "predicted": 0.4278,
+              "predicted": 0.4283,
               "interval": [
-                0.3844,
-                0.4761
+                0.3847,
+                0.477
               ]
             },
             {
@@ -985,25 +985,25 @@
               "measured": 0.383034,
               "predicted": 0.3665,
               "interval": [
-                0.3276,
-                0.4099
+                0.3273,
+                0.4104
               ]
             },
             {
               "name": "GLM-5.3 Flash",
               "lab": "Zhipu",
               "measured": 0.385257,
-              "predicted": 0.367,
+              "predicted": 0.3671,
               "interval": [
-                0.3282,
-                0.4105
+                0.3278,
+                0.411
               ]
             }
           ]
         }
       },
-      "sigma_x": 0.23271233435176888,
-      "sigma_x_code": 0.08286700392383525,
+      "sigma_x": 0.2325991571524741,
+      "sigma_x_code": 0.08309637602294004,
       "sigma_x_n": 23,
       "n_distinct": 17,
       "standardization_anchors": [
@@ -1059,9 +1059,9 @@
           "name": "Kimi K2.6",
           "lab": "Moonshot",
           "measured": 0.589,
-          "predicted": 0.5931,
+          "predicted": 0.593,
           "interval": [
-            0.5649,
+            0.5648,
             0.6227
           ],
           "version": "v3",
@@ -1085,7 +1085,7 @@
           "measured": 0.6387,
           "predicted": 0.6636,
           "interval": [
-            0.6348,
+            0.6347,
             0.6937
           ],
           "version": "v3",
@@ -1107,9 +1107,9 @@
           "name": "Nemotron 3.5 Lightning",
           "lab": "NVIDIA",
           "measured": 0.6988,
-          "predicted": 0.7249,
+          "predicted": 0.7248,
           "interval": [
-            0.6862,
+            0.686,
             0.7657
           ],
           "version": "v3",
@@ -1131,10 +1131,10 @@
           "name": "Inkling 2 Mini",
           "lab": "Thinking Machines",
           "measured": 0.668,
-          "predicted": 0.667,
+          "predicted": 0.6671,
           "interval": [
-            0.6358,
-            0.6997
+            0.6359,
+            0.6998
           ],
           "version": "v3",
           "group": "calibration"
@@ -1143,7 +1143,7 @@
           "name": "GLM-5.3",
           "lab": "Zhipu",
           "measured": 0.6078,
-          "predicted": 0.6013,
+          "predicted": 0.6014,
           "interval": [
             0.5727,
             0.6314
@@ -1158,7 +1158,7 @@
           "predicted": 0.6026,
           "interval": [
             0.574,
-            0.6326
+            0.6327
           ],
           "version": "v3",
           "group": "calibration"
@@ -1212,19 +1212,19 @@
       },
       "v1_auc": 0.8552,
       "v1_top1": 59.5,
-      "x_dual": -2.7514,
-      "x_dual_t1": -2.7514,
+      "x_dual": -2.7518,
+      "x_dual_t1": -2.7518,
       "x_cloze": -1.0172,
       "x_v1": -1.4977,
       "x_code": -1.4028,
       "code_scales": {
         "openai": {
-          "est": 0.7478,
+          "est": 0.7474,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.7185,
-            0.7782
+            0.7181,
+            0.7779
           ],
           "interval_kind": "cross-lab"
         },
@@ -1233,7 +1233,7 @@
           "pub": 0.2367,
           "extrap": false,
           "interval": [
-            0.2303,
+            0.2302,
             0.2399
           ],
           "interval_kind": "within-anthropic"
@@ -1257,15 +1257,15 @@
       "lab": "OpenAI",
       "access": "closed",
       "provider": "openai_direct",
-      "n_ok": 580,
-      "n_scored_blanks": 5494,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 61.96,
-      "code_acc": 71.32,
+      "acc_ci": 61.97,
+      "code_acc": 71.35,
       "prose_acc": 59.6,
       "domains": {
-        "code": 71.32,
+        "code": 71.35,
         "essays": 58.4,
         "news": 59.5,
         "papers": 59.1,
@@ -1273,28 +1273,28 @@
       },
       "v1_auc": 0.8583,
       "v1_top1": 59.8,
-      "x_dual": -2.6293,
-      "x_dual_t1": -2.6293,
-      "x_cloze": -0.9665,
+      "x_dual": -2.6305,
+      "x_dual_t1": -2.6305,
+      "x_cloze": -0.9668,
       "x_v1": -1.517,
-      "x_code": -1.249,
+      "x_code": -1.25,
       "code_scales": {
         "openai": {
-          "est": 0.7705,
+          "est": 0.7701,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7525,
-            0.789
+            0.7521,
+            0.7885
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2422,
+          "est": 0.2421,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.2333,
+            0.2332,
             0.2514
           ],
           "interval_kind": "cross-lab"
@@ -1307,8 +1307,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 75.4,
-      "code_acc_hard": 67.88,
-      "n_hard_ok": 80,
+      "code_acc_hard": 67.93,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 2
     },
@@ -1334,19 +1334,19 @@
       },
       "v1_auc": 0.8482,
       "v1_top1": 59.2,
-      "x_dual": -2.5364,
-      "x_dual_t1": -2.5364,
+      "x_dual": -2.5368,
+      "x_dual_t1": -2.5368,
       "x_cloze": -0.9426,
       "x_v1": -1.4549,
       "x_code": -1.2375,
       "code_scales": {
         "openai": {
-          "est": 0.7722,
+          "est": 0.772,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7423,
-            0.8033
+            0.742,
+            0.8031
           ],
           "interval_kind": "cross-lab"
         },
@@ -1379,15 +1379,15 @@
       "lab": "OpenAI",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 581,
-      "n_scored_blanks": 5504,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 62.91,
-      "code_acc": 73.94,
+      "acc_ci": 62.87,
+      "code_acc": 73.73,
       "prose_acc": 60.2,
       "domains": {
-        "code": 73.94,
+        "code": 73.73,
         "essays": 58.8,
         "news": 59.5,
         "papers": 59.8,
@@ -1395,29 +1395,29 @@
       },
       "v1_auc": 0.8444,
       "v1_top1": 55.8,
-      "x_dual": -2.5083,
-      "x_dual_t1": -2.5083,
-      "x_cloze": -0.9918,
+      "x_dual": -2.5058,
+      "x_dual_t1": -2.5058,
+      "x_cloze": -0.9907,
       "x_v1": -1.4322,
-      "x_code": -1.3448,
+      "x_code": -1.3367,
       "code_scales": {
         "openai": {
-          "est": 0.7563,
+          "est": 0.7571,
           "pub": 0.761,
           "extrap": false,
           "interval": [
-            0.7383,
-            0.7747
+            0.7392,
+            0.7755
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2377,
+          "est": 0.2381,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.2289,
-            0.2468
+            0.2292,
+            0.2472
           ],
           "interval_kind": "cross-lab"
         }
@@ -1429,8 +1429,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 76.7,
-      "code_acc_hard": 71.6,
-      "n_hard_ok": 81,
+      "code_acc_hard": 71.22,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 4
     },
@@ -1456,29 +1456,29 @@
       },
       "v1_auc": 0.8432,
       "v1_top1": 58.0,
-      "x_dual": -2.4802,
-      "x_dual_t1": -2.4802,
+      "x_dual": -2.4806,
+      "x_dual_t1": -2.4806,
       "x_cloze": -0.9429,
       "x_v1": -1.4251,
       "x_code": -1.2286,
       "code_scales": {
         "openai": {
-          "est": 0.7736,
+          "est": 0.7733,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7437,
-            0.8047
+            0.7433,
+            0.8045
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2432,
+          "est": 0.2431,
           "pub": null,
           "extrap": false,
           "interval": [
             0.2342,
-            0.2524
+            0.2525
           ],
           "interval_kind": "cross-lab"
         }
@@ -1501,15 +1501,15 @@
       "lab": "Google",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 580,
-      "n_scored_blanks": 5494,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 59.77,
-      "code_acc": 68.84,
+      "acc_ci": 59.83,
+      "code_acc": 69.15,
       "prose_acc": 57.5,
       "domains": {
-        "code": 68.84,
+        "code": 69.15,
         "essays": 55.9,
         "news": 59.2,
         "papers": 54.7,
@@ -1517,29 +1517,29 @@
       },
       "v1_auc": 0.8291,
       "v1_top1": 56.1,
-      "x_dual": -2.3037,
-      "x_dual_t1": -2.3037,
-      "x_cloze": -0.9106,
+      "x_dual": -2.3081,
+      "x_dual_t1": -2.3081,
+      "x_cloze": -0.912,
       "x_v1": -1.3444,
-      "x_code": -1.166,
+      "x_code": -1.176,
       "code_scales": {
         "openai": {
-          "est": 0.7831,
+          "est": 0.7813,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7529,
-            0.8145
+            0.7511,
+            0.8127
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2461,
+          "est": 0.2456,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.2371,
-            0.2555
+            0.2366,
+            0.255
           ],
           "interval_kind": "cross-lab"
         }
@@ -1551,8 +1551,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 71.6,
-      "code_acc_hard": 66.5,
-      "n_hard_ok": 80,
+      "code_acc_hard": 67.07,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 6
     },
@@ -1578,19 +1578,19 @@
       },
       "v1_auc": 0.8169,
       "v1_top1": 52.8,
-      "x_dual": -2.2086,
-      "x_dual_t1": -2.2086,
+      "x_dual": -2.209,
+      "x_dual_t1": -2.209,
       "x_cloze": -0.9324,
       "x_v1": -1.2779,
       "x_code": -1.1738,
       "code_scales": {
         "openai": {
-          "est": 0.7819,
+          "est": 0.7816,
           "pub": 0.783,
           "extrap": false,
           "interval": [
-            0.7638,
-            0.8004
+            0.7636,
+            0.8001
           ],
           "interval_kind": "within-openai"
         },
@@ -1599,8 +1599,8 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.2368,
-            0.2551
+            0.2367,
+            0.2552
           ],
           "interval_kind": "cross-lab"
         }
@@ -1639,19 +1639,19 @@
       },
       "v1_auc": 0.818,
       "v1_top1": 53.0,
-      "x_dual": -2.1644,
-      "x_dual_t1": -2.1644,
+      "x_dual": -2.1648,
+      "x_dual_t1": -2.1648,
       "x_cloze": -0.9125,
       "x_v1": -1.2838,
       "x_code": -1.2334,
       "code_scales": {
         "openai": {
-          "est": 0.7729,
+          "est": 0.7726,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7429,
-            0.804
+            0.7426,
+            0.8038
           ],
           "interval_kind": "cross-lab"
         },
@@ -1700,24 +1700,24 @@
       },
       "v1_auc": 0.808,
       "v1_top1": 52.7,
-      "x_dual": -2.1244,
-      "x_dual_t1": -2.1244,
+      "x_dual": -2.1248,
+      "x_dual_t1": -2.1248,
       "x_cloze": -0.9029,
       "x_v1": -1.2311,
       "x_code": -1.1429,
       "code_scales": {
         "openai": {
-          "est": 0.7866,
+          "est": 0.7864,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7563,
-            0.8181
+            0.756,
+            0.818
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2473,
+          "est": 0.2472,
           "pub": 0.2481,
           "extrap": false,
           "interval": [
@@ -1761,19 +1761,19 @@
       },
       "v1_auc": 0.8119,
       "v1_top1": 50.6,
-      "x_dual": -2.0537,
-      "x_dual_t1": -2.0537,
+      "x_dual": -2.0541,
+      "x_dual_t1": -2.0541,
       "x_cloze": -0.9128,
       "x_v1": -1.2515,
       "x_code": -1.1144,
       "code_scales": {
         "openai": {
-          "est": 0.791,
+          "est": 0.7907,
           "pub": 0.788,
           "extrap": false,
           "interval": [
-            0.7728,
-            0.8096
+            0.7726,
+            0.8093
           ],
           "interval_kind": "within-openai"
         },
@@ -1806,15 +1806,15 @@
       "lab": "OpenAI",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 581,
-      "n_scored_blanks": 5504,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 60.41,
-      "code_acc": 69.55,
+      "acc_ci": 60.39,
+      "code_acc": 69.44,
       "prose_acc": 58.1,
       "domains": {
-        "code": 69.55,
+        "code": 69.44,
         "essays": 56.8,
         "news": 58.7,
         "papers": 57.2,
@@ -1822,29 +1822,29 @@
       },
       "v1_auc": 0.7893,
       "v1_top1": 47.0,
-      "x_dual": -1.9238,
-      "x_dual_t1": -1.9238,
-      "x_cloze": -0.9266,
+      "x_dual": -1.9229,
+      "x_dual_t1": -1.9229,
+      "x_cloze": -0.9261,
       "x_v1": -1.137,
-      "x_code": -1.1891,
+      "x_code": -1.1855,
       "code_scales": {
         "openai": {
-          "est": 0.7796,
+          "est": 0.7798,
           "pub": 0.772,
           "extrap": false,
           "interval": [
-            0.7615,
-            0.7981
+            0.7618,
+            0.7983
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.245,
+          "est": 0.2452,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.236,
-            0.2544
+            0.2362,
+            0.2546
           ],
           "interval_kind": "cross-lab"
         }
@@ -1856,8 +1856,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 71.8,
-      "code_acc_hard": 67.65,
-      "n_hard_ok": 81,
+      "code_acc_hard": 67.44,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 11
     },
@@ -1867,8 +1867,8 @@
       "lab": "Anthropic",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 571,
-      "n_scored_blanks": 5404,
+      "n_ok": 573,
+      "n_scored_blanks": 5424,
       "n_total": 582,
       "asl3_blocked": true,
       "acc_ci": 57.91,
@@ -1883,19 +1883,19 @@
       },
       "v1_auc": 0.7929,
       "v1_top1": 47.2,
-      "x_dual": -1.7684,
-      "x_dual_t1": -1.7684,
+      "x_dual": -1.7687,
+      "x_dual_t1": -1.7687,
       "x_cloze": -0.8654,
       "x_v1": -1.1547,
       "x_code": -1.0835,
       "code_scales": {
         "openai": {
-          "est": 0.7958,
+          "est": 0.7955,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7652,
-            0.8276
+            0.7649,
+            0.8274
           ],
           "interval_kind": "cross-lab"
         },
@@ -1918,7 +1918,7 @@
       "template_bypass": false,
       "code_acc_v2": 67.6,
       "code_acc_hard": 64.94,
-      "n_hard_ok": 77,
+      "n_hard_ok": 79,
       "n_missing_v2": 6,
       "rank": 12
     },
@@ -1944,29 +1944,29 @@
       },
       "v1_auc": 0.7769,
       "v1_top1": 45.7,
-      "x_dual": -1.6954,
-      "x_dual_t1": -1.6954,
+      "x_dual": -1.6957,
+      "x_dual_t1": -1.6957,
       "x_cloze": -0.8642,
       "x_v1": -1.0773,
       "x_code": -1.0464,
       "code_scales": {
         "openai": {
-          "est": 0.8015,
+          "est": 0.8013,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7708,
-            0.8335
+            0.7705,
+            0.8334
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.252,
+          "est": 0.2519,
           "pub": null,
           "extrap": false,
           "interval": [
             0.2427,
-            0.2615
+            0.2616
           ],
           "interval_kind": "cross-lab"
         }
@@ -2005,19 +2005,19 @@
       },
       "v1_auc": 0.7755,
       "v1_top1": 44.5,
-      "x_dual": -1.5963,
-      "x_dual_t1": -1.5963,
+      "x_dual": -1.5966,
+      "x_dual_t1": -1.5966,
       "x_cloze": -0.8482,
       "x_v1": -1.0707,
       "x_code": -0.9787,
       "code_scales": {
         "openai": {
-          "est": 0.8122,
+          "est": 0.812,
           "pub": 0.813,
           "extrap": false,
           "interval": [
-            0.7938,
-            0.831
+            0.7936,
+            0.8307
           ],
           "interval_kind": "within-openai"
         },
@@ -2026,7 +2026,7 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.246,
+            0.2459,
             0.265
           ],
           "interval_kind": "cross-lab"
@@ -2066,18 +2066,18 @@
       },
       "v1_auc": 0.7904,
       "v1_top1": 46.2,
-      "x_dual": -1.5396,
-      "x_dual_t1": -1.5396,
+      "x_dual": -1.5399,
+      "x_dual_t1": -1.5399,
       "x_cloze": -0.7976,
       "x_v1": -1.1424,
       "x_code": -0.8074,
       "code_scales": {
         "openai": {
-          "est": 0.8397,
+          "est": 0.8396,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8077,
+            0.8075,
             0.873
           ],
           "interval_kind": "cross-lab"
@@ -2088,7 +2088,7 @@
           "extrap": false,
           "interval": [
             0.2543,
-            0.274
+            0.2741
           ],
           "interval_kind": "cross-lab"
         }
@@ -2111,15 +2111,15 @@
       "lab": "Google",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 577,
-      "n_scored_blanks": 5464,
+      "n_ok": 581,
+      "n_scored_blanks": 5504,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 52.59,
-      "code_acc": 56.14,
+      "acc_ci": 52.65,
+      "code_acc": 56.45,
       "prose_acc": 51.7,
       "domains": {
-        "code": 56.14,
+        "code": 56.45,
         "essays": 48.2,
         "news": 52.9,
         "papers": 47.6,
@@ -2127,29 +2127,29 @@
       },
       "v1_auc": 0.7728,
       "v1_top1": 47.0,
-      "x_dual": -1.4388,
-      "x_dual_t1": -1.4388,
-      "x_cloze": -0.7463,
+      "x_dual": -1.4425,
+      "x_dual_t1": -1.4425,
+      "x_cloze": -0.7476,
       "x_v1": -1.058,
-      "x_code": -0.8242,
+      "x_code": -0.8313,
       "code_scales": {
         "openai": {
-          "est": 0.837,
+          "est": 0.8357,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8051,
-            0.8702
+            0.8037,
+            0.8689
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2631,
+          "est": 0.2628,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.2535,
-            0.2731
+            0.2531,
+            0.2728
           ],
           "interval_kind": "cross-lab"
         }
@@ -2161,8 +2161,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 59.9,
-      "code_acc_hard": 52.95,
-      "n_hard_ok": 78,
+      "code_acc_hard": 53.54,
+      "n_hard_ok": 82,
       "n_missing_v2": 1,
       "rank": 16
     },
@@ -2188,19 +2188,19 @@
       },
       "v1_auc": 0.7697,
       "v1_top1": 43.1,
-      "x_dual": -1.4301,
-      "x_dual_t1": -1.4301,
+      "x_dual": -1.4303,
+      "x_dual_t1": -1.4303,
       "x_cloze": -0.8108,
       "x_v1": -1.0435,
       "x_code": -0.9426,
       "code_scales": {
         "openai": {
-          "est": 0.8179,
+          "est": 0.8177,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7866,
-            0.8504
+            0.7863,
+            0.8503
           ],
           "interval_kind": "cross-lab"
         },
@@ -2233,15 +2233,15 @@
       "lab": "Google",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 577,
-      "n_scored_blanks": 5464,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 52.21,
-      "code_acc": 55.83,
+      "acc_ci": 52.19,
+      "code_acc": 55.74,
       "prose_acc": 51.3,
       "domains": {
-        "code": 55.83,
+        "code": 55.74,
         "essays": 48.5,
         "news": 52.8,
         "papers": 46.8,
@@ -2249,29 +2249,29 @@
       },
       "v1_auc": 0.7811,
       "v1_top1": 45.3,
-      "x_dual": -1.3382,
-      "x_dual_t1": -1.3382,
-      "x_cloze": -0.7384,
+      "x_dual": -1.3373,
+      "x_dual_t1": -1.3373,
+      "x_cloze": -0.7379,
       "x_v1": -1.0973,
-      "x_code": -0.8171,
+      "x_code": -0.8151,
       "code_scales": {
         "openai": {
-          "est": 0.8382,
+          "est": 0.8383,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8062,
-            0.8714
+            0.8063,
+            0.8717
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2635,
+          "est": 0.2636,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.2538,
-            0.2735
+            0.2539,
+            0.2737
           ],
           "interval_kind": "cross-lab"
         }
@@ -2283,8 +2283,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 59.5,
-      "code_acc_hard": 52.73,
-      "n_hard_ok": 77,
+      "code_acc_hard": 52.56,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 18
     },
@@ -2310,19 +2310,19 @@
       },
       "v1_auc": 0.7591,
       "v1_top1": 42.1,
-      "x_dual": -1.3053,
-      "x_dual_t1": -1.3053,
+      "x_dual": -1.3056,
+      "x_dual_t1": -1.3056,
       "x_cloze": -0.782,
       "x_v1": -0.9948,
       "x_code": -0.8521,
       "code_scales": {
         "openai": {
-          "est": 0.8325,
+          "est": 0.8323,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8007,
-            0.8655
+            0.8004,
+            0.8654
           ],
           "interval_kind": "cross-lab"
         },
@@ -2371,19 +2371,19 @@
       },
       "v1_auc": 0.7432,
       "v1_top1": 39.5,
-      "x_dual": -1.2494,
-      "x_dual_t1": -1.2494,
+      "x_dual": -1.2497,
+      "x_dual_t1": -1.2497,
       "x_cloze": -0.8072,
       "x_v1": -0.9238,
       "x_code": -0.8521,
       "code_scales": {
         "openai": {
-          "est": 0.8325,
+          "est": 0.8323,
           "pub": 0.838,
           "extrap": false,
           "interval": [
-            0.8138,
-            0.8515
+            0.8137,
+            0.8513
           ],
           "interval_kind": "within-openai"
         },
@@ -2393,7 +2393,7 @@
           "extrap": false,
           "interval": [
             0.2521,
-            0.2716
+            0.2717
           ],
           "interval_kind": "cross-lab"
         }
@@ -2432,19 +2432,19 @@
       },
       "v1_auc": 0.7594,
       "v1_top1": 40.6,
-      "x_dual": -1.2183,
-      "x_dual_t1": -1.2183,
+      "x_dual": -1.2186,
+      "x_dual_t1": -1.2186,
       "x_cloze": -0.7761,
       "x_v1": -0.9961,
       "x_code": -0.9012,
       "code_scales": {
         "openai": {
-          "est": 0.8245,
+          "est": 0.8244,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.793,
-            0.8573
+            0.7928,
+            0.8572
           ],
           "interval_kind": "cross-lab"
         },
@@ -2454,7 +2454,7 @@
           "extrap": false,
           "interval": [
             0.2541,
-            0.2643
+            0.2644
           ],
           "interval_kind": "within-anthropic"
         }
@@ -2493,19 +2493,19 @@
       },
       "v1_auc": 0.7646,
       "v1_top1": 41.0,
-      "x_dual": -1.2135,
-      "x_dual_t1": -1.2135,
+      "x_dual": -1.2137,
+      "x_dual_t1": -1.2137,
       "x_cloze": -0.7672,
       "x_v1": -1.0199,
       "x_code": -0.829,
       "code_scales": {
         "openai": {
-          "est": 0.8362,
+          "est": 0.8361,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8043,
-            0.8694
+            0.8041,
+            0.8693
           ],
           "interval_kind": "cross-lab"
         },
@@ -2554,19 +2554,19 @@
       },
       "v1_auc": 0.7397,
       "v1_top1": 37.1,
-      "x_dual": -1.1689,
-      "x_dual_t1": -1.1689,
+      "x_dual": -1.1692,
+      "x_dual_t1": -1.1692,
       "x_cloze": -0.8205,
       "x_v1": -0.9085,
       "x_code": -0.8514,
       "code_scales": {
         "openai": {
-          "est": 0.8326,
+          "est": 0.8324,
           "pub": 0.828,
           "extrap": false,
           "interval": [
-            0.8139,
-            0.8517
+            0.8138,
+            0.8514
           ],
           "interval_kind": "within-openai"
         },
@@ -2615,18 +2615,18 @@
       },
       "v1_auc": 0.7478,
       "v1_top1": 40.6,
-      "x_dual": -1.1167,
-      "x_dual_t1": -1.1167,
+      "x_dual": -1.117,
+      "x_dual_t1": -1.117,
       "x_cloze": -0.7384,
       "x_v1": -0.9441,
       "x_code": -0.8269,
       "code_scales": {
         "openai": {
-          "est": 0.8366,
+          "est": 0.8364,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8046,
+            0.8044,
             0.8697
           ],
           "interval_kind": "cross-lab"
@@ -2676,18 +2676,18 @@
       },
       "v1_auc": 0.752,
       "v1_top1": 39.9,
-      "x_dual": -1.0867,
-      "x_dual_t1": -1.0867,
+      "x_dual": -1.0869,
+      "x_dual_t1": -1.0869,
       "x_cloze": -0.7396,
       "x_v1": -0.9628,
       "x_code": -0.7396,
       "code_scales": {
         "openai": {
-          "est": 0.8509,
+          "est": 0.8508,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8185,
+            0.8183,
             0.8846
           ],
           "interval_kind": "cross-lab"
@@ -2737,29 +2737,29 @@
       },
       "v1_auc": 0.7583,
       "v1_top1": 39.8,
-      "x_dual": -1.0757,
-      "x_dual_t1": -1.0757,
+      "x_dual": -1.0759,
+      "x_dual_t1": -1.0759,
       "x_cloze": -0.7373,
       "x_v1": -0.9911,
       "x_code": -0.7363,
       "code_scales": {
         "openai": {
-          "est": 0.8515,
+          "est": 0.8513,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.819,
+            0.8188,
             0.8852
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2676,
+          "est": 0.2677,
           "pub": 0.2693,
           "extrap": false,
           "interval": [
             0.2624,
-            0.273
+            0.2731
           ],
           "interval_kind": "within-anthropic"
         }
@@ -2798,19 +2798,19 @@
       },
       "v1_auc": 0.7441,
       "v1_top1": 38.5,
-      "x_dual": -1.0654,
-      "x_dual_t1": -1.0654,
+      "x_dual": -1.0656,
+      "x_dual_t1": -1.0656,
       "x_cloze": -0.7567,
       "x_v1": -0.9278,
       "x_code": -0.9913,
       "code_scales": {
         "openai": {
-          "est": 0.8102,
+          "est": 0.81,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.7792,
-            0.8425
+            0.7789,
+            0.8423
           ],
           "interval_kind": "cross-lab"
         },
@@ -2820,7 +2820,7 @@
           "extrap": false,
           "interval": [
             0.2497,
-            0.2597
+            0.2598
           ],
           "interval_kind": "within-anthropic"
         }
@@ -2859,18 +2859,18 @@
       },
       "v1_auc": 0.743,
       "v1_top1": 39.6,
-      "x_dual": -0.9945,
-      "x_dual_t1": -0.9945,
+      "x_dual": -0.9947,
+      "x_dual_t1": -0.9947,
       "x_cloze": -0.7107,
       "x_v1": -0.9229,
       "x_code": -0.657,
       "code_scales": {
         "openai": {
-          "est": 0.8647,
+          "est": 0.8646,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8318,
+            0.8316,
             0.899
           ],
           "interval_kind": "cross-lab"
@@ -2881,7 +2881,7 @@
           "extrap": true,
           "interval": [
             0.2618,
-            0.2822
+            0.2823
           ],
           "interval_kind": "cross-lab"
         }
@@ -2920,18 +2920,18 @@
       },
       "v1_auc": 0.7471,
       "v1_top1": 41.7,
-      "x_dual": -0.9904,
-      "x_dual_t1": -0.9904,
+      "x_dual": -0.9906,
+      "x_dual_t1": -0.9906,
       "x_cloze": -0.672,
       "x_v1": -0.941,
       "x_code": -0.6787,
       "code_scales": {
         "openai": {
-          "est": 0.8611,
+          "est": 0.861,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8283,
+            0.8281,
             0.8952
           ],
           "interval_kind": "cross-lab"
@@ -2942,7 +2942,7 @@
           "extrap": true,
           "interval": [
             0.2607,
-            0.281
+            0.2811
           ],
           "interval_kind": "cross-lab"
         }
@@ -2981,18 +2981,18 @@
       },
       "v1_auc": 0.7405,
       "v1_top1": 37.6,
-      "x_dual": -0.9543,
-      "x_dual_t1": -0.9543,
+      "x_dual": -0.9545,
+      "x_dual_t1": -0.9545,
       "x_cloze": -0.7317,
       "x_v1": -0.912,
       "x_code": -0.6669,
       "code_scales": {
         "openai": {
-          "est": 0.863,
+          "est": 0.8629,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8302,
+            0.83,
             0.8972
           ],
           "interval_kind": "cross-lab"
@@ -3003,7 +3003,7 @@
           "extrap": true,
           "interval": [
             0.2613,
-            0.2816
+            0.2817
           ],
           "interval_kind": "cross-lab"
         }
@@ -3042,29 +3042,29 @@
       },
       "v1_auc": 0.7323,
       "v1_top1": 34.6,
-      "x_dual": -0.889,
-      "x_dual_t1": -0.889,
+      "x_dual": -0.8893,
+      "x_dual_t1": -0.8893,
       "x_cloze": -0.7625,
       "x_v1": -0.8765,
       "x_code": -0.7325,
       "code_scales": {
         "openai": {
-          "est": 0.8521,
+          "est": 0.852,
           "pub": 0.848,
           "extrap": false,
           "interval": [
-            0.8331,
-            0.8715
+            0.833,
+            0.8714
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2678,
+          "est": 0.2679,
           "pub": null,
           "extrap": false,
           "interval": [
             0.258,
-            0.278
+            0.2781
           ],
           "interval_kind": "cross-lab"
         }
@@ -3103,18 +3103,18 @@
       },
       "v1_auc": 0.7311,
       "v1_top1": 37.2,
-      "x_dual": -0.8739,
-      "x_dual_t1": -0.8739,
+      "x_dual": -0.8741,
+      "x_dual_t1": -0.8741,
       "x_cloze": -0.7091,
       "x_v1": -0.8714,
       "x_code": -0.6882,
       "code_scales": {
         "openai": {
-          "est": 0.8595,
+          "est": 0.8594,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8267,
+            0.8265,
             0.8935
           ],
           "interval_kind": "cross-lab"
@@ -3125,7 +3125,7 @@
           "extrap": true,
           "interval": [
             0.2602,
-            0.2805
+            0.2806
           ],
           "interval_kind": "cross-lab"
         }
@@ -3164,29 +3164,29 @@
       },
       "v1_auc": 0.7401,
       "v1_top1": 35.7,
-      "x_dual": -0.8155,
-      "x_dual_t1": -0.8155,
+      "x_dual": -0.8157,
+      "x_dual_t1": -0.8157,
       "x_cloze": -0.7148,
       "x_v1": -0.9103,
       "x_code": -0.6906,
       "code_scales": {
         "openai": {
-          "est": 0.8591,
+          "est": 0.859,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8263,
+            0.8262,
             0.8931
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.27,
+          "est": 0.2701,
           "pub": 0.2697,
           "extrap": false,
           "interval": [
             0.2647,
-            0.2755
+            0.2756
           ],
           "interval_kind": "within-anthropic"
         }
@@ -3225,18 +3225,18 @@
       },
       "v1_auc": 0.7266,
       "v1_top1": 34.9,
-      "x_dual": -0.7201,
-      "x_dual_t1": -0.7201,
+      "x_dual": -0.7203,
+      "x_dual_t1": -0.7203,
       "x_cloze": -0.6941,
       "x_v1": -0.8522,
       "x_code": -0.7396,
       "code_scales": {
         "openai": {
-          "est": 0.8509,
+          "est": 0.8508,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8185,
+            0.8183,
             0.8846
           ],
           "interval_kind": "cross-lab"
@@ -3286,29 +3286,29 @@
       },
       "v1_auc": 0.7068,
       "v1_top1": 32.9,
-      "x_dual": -0.6126,
-      "x_dual_t1": -0.6126,
+      "x_dual": -0.6128,
+      "x_dual_t1": -0.6128,
       "x_cloze": -0.6917,
       "x_v1": -0.7694,
       "x_code": -0.6507,
       "code_scales": {
         "openai": {
-          "est": 0.8658,
+          "est": 0.8657,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8328,
+            0.8326,
             0.9001
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2721,
+          "est": 0.2722,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2621,
-            0.2825
+            0.2826
           ],
           "interval_kind": "cross-lab"
         }
@@ -3347,19 +3347,19 @@
       },
       "v1_auc": 0.7269,
       "v1_top1": 34.2,
-      "x_dual": -0.6075,
-      "x_dual_t1": -0.6075,
+      "x_dual": -0.6077,
+      "x_dual_t1": -0.6077,
       "x_cloze": -0.6653,
       "x_v1": -0.8534,
       "x_code": -0.6919,
       "code_scales": {
         "openai": {
-          "est": 0.8588,
+          "est": 0.8587,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8261,
-            0.8929
+            0.8259,
+            0.8928
           ],
           "interval_kind": "cross-lab"
         },
@@ -3369,7 +3369,7 @@
           "extrap": false,
           "interval": [
             0.2646,
-            0.2754
+            0.2755
           ],
           "interval_kind": "within-anthropic"
         }
@@ -3408,24 +3408,24 @@
       },
       "v1_auc": 0.6957,
       "v1_top1": 31.4,
-      "x_dual": -0.4647,
-      "x_dual_t1": -0.4647,
+      "x_dual": -0.4648,
+      "x_dual_t1": -0.4648,
       "x_cloze": -0.6655,
       "x_v1": -0.7242,
       "x_code": -0.7136,
       "code_scales": {
         "openai": {
-          "est": 0.8552,
+          "est": 0.8551,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8226,
+            0.8224,
             0.8891
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2688,
+          "est": 0.2689,
           "pub": null,
           "extrap": false,
           "interval": [
@@ -3469,29 +3469,29 @@
       },
       "v1_auc": 0.6906,
       "v1_top1": 28.1,
-      "x_dual": -0.3184,
-      "x_dual_t1": -0.3184,
+      "x_dual": -0.3186,
+      "x_dual_t1": -0.3186,
       "x_cloze": -0.6767,
       "x_v1": -0.7036,
       "x_code": -0.6394,
       "code_scales": {
         "openai": {
-          "est": 0.8677,
+          "est": 0.8676,
           "pub": 0.862,
           "extrap": false,
           "interval": [
             0.8483,
-            0.8875
+            0.8873
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2727,
+          "est": 0.2728,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2627,
-            0.2832
+            0.2833
           ],
           "interval_kind": "cross-lab"
         }
@@ -3530,19 +3530,19 @@
       },
       "v1_auc": 0.6857,
       "v1_top1": 27.6,
-      "x_dual": -0.2972,
-      "x_dual_t1": -0.2972,
+      "x_dual": -0.2974,
+      "x_dual_t1": -0.2974,
       "x_cloze": -0.679,
       "x_v1": -0.6841,
       "x_code": -0.6804,
       "code_scales": {
         "openai": {
-          "est": 0.8608,
+          "est": 0.8607,
           "pub": 0.871,
           "extrap": false,
           "interval": [
-            0.8416,
-            0.8804
+            0.8415,
+            0.8802
           ],
           "interval_kind": "within-openai"
         },
@@ -3552,7 +3552,7 @@
           "extrap": true,
           "interval": [
             0.2606,
-            0.2809
+            0.281
           ],
           "interval_kind": "cross-lab"
         }
@@ -3591,19 +3591,19 @@
       },
       "v1_auc": 0.6893,
       "v1_top1": 27.4,
-      "x_dual": -0.2819,
-      "x_dual_t1": -0.2819,
+      "x_dual": -0.2821,
+      "x_dual_t1": -0.2821,
       "x_cloze": -0.6775,
       "x_v1": -0.6984,
       "x_code": -0.6572,
       "code_scales": {
         "openai": {
-          "est": 0.8647,
+          "est": 0.8646,
           "pub": null,
           "extrap": false,
           "interval": [
             0.8454,
-            0.8844
+            0.8842
           ],
           "interval_kind": "within-openai"
         },
@@ -3613,7 +3613,7 @@
           "extrap": true,
           "interval": [
             0.2618,
-            0.2822
+            0.2823
           ],
           "interval_kind": "cross-lab"
         }
@@ -3636,15 +3636,15 @@
       "lab": "Moonshot",
       "access": "open",
       "provider": "tinker",
-      "n_ok": 579,
-      "n_scored_blanks": 5484,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 47.82,
-      "code_acc": 44.52,
+      "acc_ci": 47.84,
+      "code_acc": 44.6,
       "prose_acc": 48.6,
       "domains": {
-        "code": 44.52,
+        "code": 44.6,
         "essays": 47.3,
         "news": 50.0,
         "papers": 44.1,
@@ -3652,19 +3652,19 @@
       },
       "v1_auc": 0.6785,
       "v1_top1": 27.6,
-      "x_dual": -0.2203,
-      "x_dual_t1": -0.2203,
-      "x_cloze": -0.6505,
+      "x_dual": -0.2215,
+      "x_dual_t1": -0.2215,
+      "x_cloze": -0.6509,
       "x_v1": -0.6555,
-      "x_code": -0.5891,
+      "x_code": -0.5906,
       "code_scales": {
         "openai": {
-          "est": 0.8762,
+          "est": 0.8759,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8428,
-            0.9109
+            0.8424,
+            0.9107
           ],
           "interval_kind": "cross-lab"
         },
@@ -3673,7 +3673,7 @@
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2653,
+            0.2652,
             0.286
           ],
           "interval_kind": "cross-lab"
@@ -3686,8 +3686,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 50.9,
-      "code_acc_hard": 39.11,
-      "n_hard_ok": 79,
+      "code_acc_hard": 39.27,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 41
     },
@@ -3697,15 +3697,15 @@
       "lab": "Zhipu",
       "access": "open",
       "provider": "openrouter_special",
-      "n_ok": 579,
-      "n_scored_blanks": 5484,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
       "acc_ci": 46.28,
-      "code_acc": 40.1,
+      "code_acc": 40.08,
       "prose_acc": 47.8,
       "domains": {
-        "code": 40.1,
+        "code": 40.08,
         "essays": 45.8,
         "news": 49.9,
         "papers": 42.6,
@@ -3713,19 +3713,19 @@
       },
       "v1_auc": 0.6887,
       "v1_top1": 28.9,
-      "x_dual": -0.2132,
-      "x_dual_t1": -0.2132,
+      "x_dual": -0.2133,
+      "x_dual_t1": -0.2133,
       "x_cloze": -0.6214,
       "x_v1": -0.696,
-      "x_code": -0.5125,
+      "x_code": -0.5122,
       "code_scales": {
         "openai": {
           "est": 0.8894,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8555,
-            0.9247
+            0.8554,
+            0.9248
           ],
           "interval_kind": "cross-lab"
         },
@@ -3735,7 +3735,7 @@
           "extrap": true,
           "interval": [
             0.2692,
-            0.2903
+            0.2905
           ],
           "interval_kind": "cross-lab"
         }
@@ -3747,8 +3747,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 46.8,
-      "code_acc_hard": 34.43,
-      "n_hard_ok": 79,
+      "code_acc_hard": 34.39,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 42
     },
@@ -3774,8 +3774,8 @@
       },
       "v1_auc": 0.6697,
       "v1_top1": 29.4,
-      "x_dual": -0.2018,
-      "x_dual_t1": -0.2018,
+      "x_dual": -0.202,
+      "x_dual_t1": -0.202,
       "x_cloze": -0.6072,
       "x_v1": -0.621,
       "x_code": -0.4549,
@@ -3786,17 +3786,17 @@
           "extrap": false,
           "interval": [
             0.8793,
-            0.9201
+            0.92
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2827,
+          "est": 0.2828,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2722,
-            0.2936
+            0.2938
           ],
           "interval_kind": "cross-lab"
         }
@@ -3835,8 +3835,8 @@
       },
       "v1_auc": 0.6803,
       "v1_top1": 28.7,
-      "x_dual": -0.1552,
-      "x_dual_t1": -0.1552,
+      "x_dual": -0.1553,
+      "x_dual_t1": -0.1553,
       "x_cloze": -0.6039,
       "x_v1": -0.6626,
       "x_code": -0.4567,
@@ -3852,12 +3852,12 @@
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2826,
+          "est": 0.2827,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2721,
-            0.2935
+            0.2937
           ],
           "interval_kind": "cross-lab"
         }
@@ -3880,15 +3880,15 @@
       "lab": "Meta",
       "access": "open",
       "provider": "openrouter_special",
-      "n_ok": 578,
-      "n_scored_blanks": 5474,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 48.09,
-      "code_acc": 43.06,
+      "acc_ci": 48.06,
+      "code_acc": 42.92,
       "prose_acc": 49.4,
       "domains": {
-        "code": 43.06,
+        "code": 42.92,
         "essays": 46.6,
         "news": 50.0,
         "papers": 46.0,
@@ -3896,29 +3896,29 @@
       },
       "v1_auc": 0.6875,
       "v1_top1": 25.8,
-      "x_dual": -0.133,
-      "x_dual_t1": -0.133,
-      "x_cloze": -0.6557,
+      "x_dual": -0.1317,
+      "x_dual_t1": -0.1317,
+      "x_cloze": -0.6551,
       "x_v1": -0.6912,
-      "x_code": -0.5632,
+      "x_code": -0.5607,
       "code_scales": {
         "openai": {
-          "est": 0.8807,
+          "est": 0.881,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8471,
-            0.9156
+            0.8474,
+            0.916
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2768,
+          "est": 0.277,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2666,
-            0.2874
+            0.2667,
+            0.2877
           ],
           "interval_kind": "cross-lab"
         }
@@ -3930,8 +3930,8 @@
       "elie_bpb": null,
       "template_bypass": true,
       "code_acc_v2": 49.4,
-      "code_acc_hard": 37.69,
-      "n_hard_ok": 78,
+      "code_acc_hard": 37.44,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 45
     },
@@ -3957,19 +3957,19 @@
       },
       "v1_auc": 0.6827,
       "v1_top1": 27.4,
-      "x_dual": -0.1315,
-      "x_dual_t1": -0.1315,
+      "x_dual": -0.1316,
+      "x_dual_t1": -0.1316,
       "x_cloze": -0.6216,
       "x_v1": -0.6721,
       "x_code": -0.5864,
       "code_scales": {
         "openai": {
-          "est": 0.8767,
+          "est": 0.8766,
           "pub": 0.888,
           "extrap": false,
           "interval": [
             0.8571,
-            0.8967
+            0.8966
           ],
           "interval_kind": "within-openai"
         },
@@ -3979,7 +3979,7 @@
           "extrap": true,
           "interval": [
             0.2654,
-            0.2861
+            0.2862
           ],
           "interval_kind": "cross-lab"
         }
@@ -4018,8 +4018,8 @@
       },
       "v1_auc": 0.6485,
       "v1_top1": 25.5,
-      "x_dual": -0.1304,
-      "x_dual_t1": -0.1304,
+      "x_dual": -0.1306,
+      "x_dual_t1": -0.1306,
       "x_cloze": -0.6611,
       "x_v1": -0.5392,
       "x_code": -0.5504,
@@ -4029,18 +4029,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8492,
-            0.9178
+            0.8491,
+            0.9179
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2775,
+          "est": 0.2776,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2672,
-            0.2882
+            0.2673,
+            0.2883
           ],
           "interval_kind": "cross-lab"
         }
@@ -4079,8 +4079,8 @@
       },
       "v1_auc": 0.6768,
       "v1_top1": 26.5,
-      "x_dual": -0.1169,
-      "x_dual_t1": -0.1169,
+      "x_dual": -0.1171,
+      "x_dual_t1": -0.1171,
       "x_cloze": -0.6349,
       "x_v1": -0.6488,
       "x_code": -0.6307,
@@ -4090,7 +4090,7 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.836,
+            0.8359,
             0.9036
           ],
           "interval_kind": "cross-lab"
@@ -4140,19 +4140,19 @@
       },
       "v1_auc": 0.6783,
       "v1_top1": 29.4,
-      "x_dual": -0.1106,
-      "x_dual_t1": -0.1106,
+      "x_dual": -0.1107,
+      "x_dual_t1": -0.1107,
       "x_cloze": -0.5732,
       "x_v1": -0.6547,
       "x_code": -0.5017,
       "code_scales": {
         "openai": {
-          "est": 0.8913,
+          "est": 0.8912,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8573,
-            0.9266
+            0.8572,
+            0.9267
           ],
           "interval_kind": "cross-lab"
         },
@@ -4162,7 +4162,7 @@
           "extrap": true,
           "interval": [
             0.2698,
-            0.2909
+            0.2911
           ],
           "interval_kind": "cross-lab"
         }
@@ -4185,15 +4185,15 @@
       "lab": "Zhipu",
       "access": "closed",
       "provider": "openrouter_special",
-      "n_ok": 556,
-      "n_scored_blanks": 5270,
+      "n_ok": 568,
+      "n_scored_blanks": 5390,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 45.62,
-      "code_acc": 39.99,
+      "acc_ci": 45.48,
+      "code_acc": 39.31,
       "prose_acc": 47.0,
       "domains": {
-        "code": 39.99,
+        "code": 39.31,
         "essays": 46.6,
         "news": 48.0,
         "papers": 41.0,
@@ -4201,29 +4201,29 @@
       },
       "v1_auc": 0.6738,
       "v1_top1": 27.6,
-      "x_dual": -0.1092,
-      "x_dual_t1": -0.1092,
-      "x_cloze": -0.6092,
+      "x_dual": -0.1024,
+      "x_dual_t1": -0.1024,
+      "x_cloze": -0.6066,
       "x_v1": -0.637,
-      "x_code": -0.5107,
+      "x_code": -0.4994,
       "code_scales": {
         "openai": {
-          "est": 0.8897,
+          "est": 0.8916,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8558,
-            0.925
+            0.8575,
+            0.9271
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2797,
+          "est": 0.2803,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2693,
-            0.2904
+            0.2699,
+            0.2912
           ],
           "interval_kind": "cross-lab"
         }
@@ -4235,8 +4235,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 44.7,
-      "code_acc_hard": 36.0,
-      "n_hard_ok": 70,
+      "code_acc_hard": 34.76,
+      "n_hard_ok": 82,
       "n_missing_v2": 14,
       "rank": 50
     },
@@ -4262,8 +4262,8 @@
       },
       "v1_auc": 0.6626,
       "v1_top1": 26.2,
-      "x_dual": -0.0908,
-      "x_dual_t1": -0.0908,
+      "x_dual": -0.091,
+      "x_dual_t1": -0.091,
       "x_cloze": -0.6315,
       "x_v1": -0.5934,
       "x_code": -0.4433,
@@ -4273,7 +4273,7 @@
           "pub": 0.902,
           "extrap": false,
           "interval": [
-            0.8812,
+            0.8813,
             0.9221
           ],
           "interval_kind": "within-openai"
@@ -4284,7 +4284,7 @@
           "extrap": true,
           "interval": [
             0.2728,
-            0.2943
+            0.2944
           ],
           "interval_kind": "cross-lab"
         }
@@ -4323,8 +4323,8 @@
       },
       "v1_auc": 0.6661,
       "v1_top1": 27.4,
-      "x_dual": -0.0784,
-      "x_dual_t1": -0.0784,
+      "x_dual": -0.0785,
+      "x_dual_t1": -0.0785,
       "x_cloze": -0.6018,
       "x_v1": -0.6069,
       "x_code": -0.4896,
@@ -4334,18 +4334,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8593,
-            0.9288
+            0.8592,
+            0.9289
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2808,
+          "est": 0.2809,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2704,
-            0.2916
+            0.2917
           ],
           "interval_kind": "cross-lab"
         }
@@ -4384,8 +4384,8 @@
       },
       "v1_auc": 0.6752,
       "v1_top1": 27.0,
-      "x_dual": -0.04,
-      "x_dual_t1": -0.04,
+      "x_dual": -0.0401,
+      "x_dual_t1": -0.0401,
       "x_cloze": -0.5958,
       "x_v1": -0.6425,
       "x_code": -0.4951,
@@ -4395,18 +4395,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8584,
-            0.9278
+            0.8582,
+            0.9279
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2805,
+          "est": 0.2806,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2701,
-            0.2913
+            0.2914
           ],
           "interval_kind": "cross-lab"
         }
@@ -4445,8 +4445,8 @@
       },
       "v1_auc": 0.6545,
       "v1_top1": 27.6,
-      "x_dual": -0.0326,
-      "x_dual_t1": -0.0326,
+      "x_dual": -0.0328,
+      "x_dual_t1": -0.0328,
       "x_cloze": -0.5807,
       "x_v1": -0.5621,
       "x_code": -0.5215,
@@ -4456,8 +4456,8 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.854,
-            0.923
+            0.8538,
+            0.9231
           ],
           "interval_kind": "cross-lab"
         },
@@ -4466,8 +4466,8 @@
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2687,
-            0.2898
+            0.2688,
+            0.2899
           ],
           "interval_kind": "cross-lab"
         }
@@ -4506,19 +4506,19 @@
       },
       "v1_auc": 0.6792,
       "v1_top1": 28.0,
-      "x_dual": -0.0203,
-      "x_dual_t1": -0.0203,
+      "x_dual": -0.0204,
+      "x_dual_t1": -0.0204,
       "x_cloze": -0.5679,
       "x_v1": -0.6583,
       "x_code": -0.5305,
       "code_scales": {
         "openai": {
-          "est": 0.8863,
+          "est": 0.8862,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8525,
-            0.9214
+            0.8524,
+            0.9215
           ],
           "interval_kind": "cross-lab"
         },
@@ -4528,7 +4528,7 @@
           "extrap": true,
           "interval": [
             0.2683,
-            0.2893
+            0.2894
           ],
           "interval_kind": "cross-lab"
         }
@@ -4567,8 +4567,8 @@
       },
       "v1_auc": 0.6518,
       "v1_top1": 27.0,
-      "x_dual": -0.0186,
-      "x_dual_t1": -0.0186,
+      "x_dual": -0.0187,
+      "x_dual_t1": -0.0187,
       "x_cloze": -0.5879,
       "x_v1": -0.5518,
       "x_code": -0.4471,
@@ -4578,7 +4578,7 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8664,
+            0.8663,
             0.9366
           ],
           "interval_kind": "cross-lab"
@@ -4589,7 +4589,7 @@
           "extrap": true,
           "interval": [
             0.2726,
-            0.2941
+            0.2942
           ],
           "interval_kind": "cross-lab"
         }
@@ -4628,8 +4628,8 @@
       },
       "v1_auc": 0.6713,
       "v1_top1": 26.3,
-      "x_dual": -0.0045,
-      "x_dual_t1": -0.0045,
+      "x_dual": -0.0046,
+      "x_dual_t1": -0.0046,
       "x_cloze": -0.5973,
       "x_v1": -0.6272,
       "x_code": -0.4871,
@@ -4639,7 +4639,7 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8597,
+            0.8596,
             0.9293
           ],
           "interval_kind": "cross-lab"
@@ -4650,7 +4650,7 @@
           "extrap": true,
           "interval": [
             0.2705,
-            0.2918
+            0.2919
           ],
           "interval_kind": "cross-lab"
         }
@@ -4689,29 +4689,29 @@
       },
       "v1_auc": 0.6622,
       "v1_top1": 25.7,
-      "x_dual": 0.0091,
-      "x_dual_t1": 0.0091,
+      "x_dual": 0.009,
+      "x_dual_t1": 0.009,
       "x_cloze": -0.605,
       "x_v1": -0.5918,
       "x_code": -0.5202,
       "code_scales": {
         "openai": {
-          "est": 0.8881,
+          "est": 0.888,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8542,
+            0.8541,
             0.9233
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2791,
+          "est": 0.2792,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2688,
-            0.2899
+            0.29
           ],
           "interval_kind": "cross-lab"
         }
@@ -4750,8 +4750,8 @@
       },
       "v1_auc": 0.6716,
       "v1_top1": 25.9,
-      "x_dual": 0.0227,
-      "x_dual_t1": 0.0227,
+      "x_dual": 0.0226,
+      "x_dual_t1": 0.0226,
       "x_cloze": -0.5957,
       "x_v1": -0.6284,
       "x_code": -0.501,
@@ -4761,18 +4761,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8574,
-            0.9267
+            0.8573,
+            0.9268
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2802,
+          "est": 0.2803,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2698,
-            0.291
+            0.2911
           ],
           "interval_kind": "cross-lab"
         }
@@ -4811,18 +4811,18 @@
       },
       "v1_auc": 0.6387,
       "v1_top1": 25.9,
-      "x_dual": 0.0305,
-      "x_dual_t1": 0.0305,
+      "x_dual": 0.0304,
+      "x_dual_t1": 0.0304,
       "x_cloze": -0.5928,
       "x_v1": -0.502,
       "x_code": -0.5179,
       "code_scales": {
         "openai": {
-          "est": 0.8885,
+          "est": 0.8884,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8546,
+            0.8545,
             0.9237
           ],
           "interval_kind": "cross-lab"
@@ -4833,7 +4833,7 @@
           "extrap": true,
           "interval": [
             0.2689,
-            0.29
+            0.2901
           ],
           "interval_kind": "cross-lab"
         }
@@ -4872,29 +4872,29 @@
       },
       "v1_auc": 0.6716,
       "v1_top1": 25.9,
-      "x_dual": 0.0339,
-      "x_dual_t1": 0.0339,
+      "x_dual": 0.0338,
+      "x_dual_t1": 0.0338,
       "x_cloze": -0.5915,
       "x_v1": -0.6284,
       "x_code": -0.5047,
       "code_scales": {
         "openai": {
-          "est": 0.8908,
+          "est": 0.8907,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8568,
+            0.8567,
             0.9261
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.28,
+          "est": 0.2801,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2696,
-            0.2908
+            0.2909
           ],
           "interval_kind": "cross-lab"
         }
@@ -4933,29 +4933,29 @@
       },
       "v1_auc": 0.6512,
       "v1_top1": 24.9,
-      "x_dual": 0.0716,
-      "x_dual_t1": 0.0716,
+      "x_dual": 0.0715,
+      "x_dual_t1": 0.0715,
       "x_cloze": -0.5989,
       "x_v1": -0.5495,
       "x_code": -0.5392,
       "code_scales": {
         "openai": {
-          "est": 0.8848,
+          "est": 0.8847,
           "pub": 0.884,
           "extrap": false,
           "interval": [
             0.865,
-            0.905
+            0.9049
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2781,
+          "est": 0.2782,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2678,
-            0.2888
+            0.2889
           ],
           "interval_kind": "cross-lab"
         }
@@ -4994,8 +4994,8 @@
       },
       "v1_auc": 0.6753,
       "v1_top1": 25.7,
-      "x_dual": 0.0739,
-      "x_dual_t1": 0.0739,
+      "x_dual": 0.0737,
+      "x_dual_t1": 0.0737,
       "x_cloze": -0.5809,
       "x_v1": -0.6429,
       "x_code": -0.4745,
@@ -5005,18 +5005,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8618,
+            0.8617,
             0.9316
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2816,
+          "est": 0.2817,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2712,
-            0.2925
+            0.2926
           ],
           "interval_kind": "cross-lab"
         }
@@ -5055,19 +5055,19 @@
       },
       "v1_auc": 0.6786,
       "v1_top1": 26.8,
-      "x_dual": 0.0859,
-      "x_dual_t1": 0.0859,
+      "x_dual": 0.0858,
+      "x_dual_t1": 0.0858,
       "x_cloze": -0.5532,
       "x_v1": -0.6559,
       "x_code": -0.5035,
       "code_scales": {
         "openai": {
-          "est": 0.891,
+          "est": 0.8909,
           "pub": null,
           "extrap": false,
           "interval": [
             0.871,
-            0.9113
+            0.9112
           ],
           "interval_kind": "within-openai"
         },
@@ -5077,7 +5077,7 @@
           "extrap": true,
           "interval": [
             0.2697,
-            0.2908
+            0.2909
           ],
           "interval_kind": "cross-lab"
         }
@@ -5116,8 +5116,8 @@
       },
       "v1_auc": 0.6466,
       "v1_top1": 26.3,
-      "x_dual": 0.0925,
-      "x_dual_t1": 0.0925,
+      "x_dual": 0.0924,
+      "x_dual_t1": 0.0924,
       "x_cloze": -0.5612,
       "x_v1": -0.532,
       "x_code": -0.4516,
@@ -5127,18 +5127,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8656,
-            0.9357
+            0.8655,
+            0.9358
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2829,
+          "est": 0.283,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2724,
-            0.2938
+            0.2939
           ],
           "interval_kind": "cross-lab"
         }
@@ -5177,8 +5177,8 @@
       },
       "v1_auc": 0.6451,
       "v1_top1": 26.2,
-      "x_dual": 0.1048,
-      "x_dual_t1": 0.1048,
+      "x_dual": 0.1047,
+      "x_dual_t1": 0.1047,
       "x_cloze": -0.5588,
       "x_v1": -0.5263,
       "x_code": -0.4689,
@@ -5188,8 +5188,8 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8627,
-            0.9326
+            0.8626,
+            0.9327
           ],
           "interval_kind": "cross-lab"
         },
@@ -5199,7 +5199,7 @@
           "extrap": true,
           "interval": [
             0.2715,
-            0.2928
+            0.2929
           ],
           "interval_kind": "cross-lab"
         }
@@ -5238,8 +5238,8 @@
       },
       "v1_auc": 0.6331,
       "v1_top1": 25.9,
-      "x_dual": 0.1791,
-      "x_dual_t1": 0.1791,
+      "x_dual": 0.179,
+      "x_dual_t1": 0.179,
       "x_cloze": -0.5375,
       "x_v1": -0.4809,
       "x_code": -0.4527,
@@ -5249,18 +5249,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8655,
-            0.9355
+            0.8654,
+            0.9356
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2828,
+          "est": 0.2829,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2723,
-            0.2938
+            0.2939
           ],
           "interval_kind": "cross-lab"
         }
@@ -5299,8 +5299,8 @@
       },
       "v1_auc": 0.6421,
       "v1_top1": 22.6,
-      "x_dual": 0.2087,
-      "x_dual_t1": 0.2087,
+      "x_dual": 0.2086,
+      "x_dual_t1": 0.2086,
       "x_cloze": -0.5991,
       "x_v1": -0.5149,
       "x_code": -0.479,
@@ -5310,18 +5310,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8611,
-            0.9307
+            0.8609,
+            0.9308
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2814,
+          "est": 0.2815,
           "pub": null,
           "extrap": true,
           "interval": [
             0.271,
-            0.2922
+            0.2924
           ],
           "interval_kind": "cross-lab"
         }
@@ -5344,15 +5344,15 @@
       "lab": "Qwen",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 581,
-      "n_scored_blanks": 5504,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 41.36,
-      "code_acc": 36.6,
+      "acc_ci": 41.33,
+      "code_acc": 36.46,
       "prose_acc": 42.5,
       "domains": {
-        "code": 36.6,
+        "code": 36.46,
         "essays": 38.4,
         "news": 42.4,
         "papers": 40.7,
@@ -5360,29 +5360,29 @@
       },
       "v1_auc": 0.6325,
       "v1_top1": 25.3,
-      "x_dual": 0.2237,
-      "x_dual_t1": 0.2237,
-      "x_cloze": -0.5338,
+      "x_dual": 0.225,
+      "x_dual_t1": 0.225,
+      "x_cloze": -0.5332,
       "x_v1": -0.4787,
-      "x_code": -0.4557,
+      "x_code": -0.4535,
       "code_scales": {
         "openai": {
-          "est": 0.8993,
+          "est": 0.8997,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.865,
-            0.935
+            0.8652,
+            0.9355
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2827,
+          "est": 0.2829,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2722,
-            0.2936
+            0.2723,
+            0.2938
           ],
           "interval_kind": "cross-lab"
         }
@@ -5394,8 +5394,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 42.8,
-      "code_acc_hard": 31.36,
-      "n_hard_ok": 81,
+      "code_acc_hard": 31.1,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 69
     },
@@ -5421,8 +5421,8 @@
       },
       "v1_auc": 0.6358,
       "v1_top1": 22.1,
-      "x_dual": 0.2387,
-      "x_dual_t1": 0.2387,
+      "x_dual": 0.2386,
+      "x_dual_t1": 0.2386,
       "x_cloze": -0.5995,
       "x_v1": -0.4911,
       "x_code": -0.3833,
@@ -5432,18 +5432,18 @@
           "pub": 0.904,
           "extrap": false,
           "interval": [
-            0.8915,
-            0.9331
+            0.8916,
+            0.933
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2867,
+          "est": 0.2868,
           "pub": null,
           "extrap": true,
           "interval": [
             0.276,
-            0.2978
+            0.2979
           ],
           "interval_kind": "cross-lab"
         }
@@ -5482,8 +5482,8 @@
       },
       "v1_auc": 0.649,
       "v1_top1": 25.7,
-      "x_dual": 0.2552,
-      "x_dual_t1": 0.2552,
+      "x_dual": 0.2551,
+      "x_dual_t1": 0.2551,
       "x_cloze": -0.5135,
       "x_v1": -0.5411,
       "x_code": -0.4507,
@@ -5493,8 +5493,8 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8658,
-            0.9359
+            0.8657,
+            0.936
           ],
           "interval_kind": "cross-lab"
         },
@@ -5503,8 +5503,8 @@
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2724,
-            0.2939
+            0.2725,
+            0.294
           ],
           "interval_kind": "cross-lab"
         }
@@ -5543,8 +5543,8 @@
       },
       "v1_auc": 0.6468,
       "v1_top1": 24.3,
-      "x_dual": 0.2628,
-      "x_dual_t1": 0.2628,
+      "x_dual": 0.2627,
+      "x_dual_t1": 0.2627,
       "x_cloze": -0.5409,
       "x_v1": -0.5327,
       "x_code": -0.3725,
@@ -5555,17 +5555,17 @@
           "extrap": false,
           "interval": [
             0.8934,
-            0.9351
+            0.935
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2873,
+          "est": 0.2874,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2766,
-            0.2984
+            0.2986
           ],
           "interval_kind": "cross-lab"
         }
@@ -5604,8 +5604,8 @@
       },
       "v1_auc": 0.6511,
       "v1_top1": 23.7,
-      "x_dual": 0.2772,
-      "x_dual_t1": 0.2772,
+      "x_dual": 0.2771,
+      "x_dual_t1": 0.2771,
       "x_cloze": -0.5489,
       "x_v1": -0.5491,
       "x_code": -0.4619,
@@ -5615,18 +5615,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8639,
+            0.8638,
             0.9339
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2823,
+          "est": 0.2824,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2718,
-            0.2932
+            0.2719,
+            0.2933
           ],
           "interval_kind": "cross-lab"
         }
@@ -5676,18 +5676,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8675,
-            0.9377
+            0.8674,
+            0.9378
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2835,
+          "est": 0.2836,
           "pub": null,
           "extrap": true,
           "interval": [
             0.273,
-            0.2945
+            0.2946
           ],
           "interval_kind": "cross-lab"
         }
@@ -5726,8 +5726,8 @@
       },
       "v1_auc": 0.6578,
       "v1_top1": 25.4,
-      "x_dual": 0.3175,
-      "x_dual_t1": 0.3175,
+      "x_dual": 0.3174,
+      "x_dual_t1": 0.3174,
       "x_cloze": -0.4968,
       "x_v1": -0.5748,
       "x_code": -0.4379,
@@ -5737,7 +5737,7 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.868,
+            0.8679,
             0.9383
           ],
           "interval_kind": "cross-lab"
@@ -5748,7 +5748,7 @@
           "extrap": true,
           "interval": [
             0.2778,
-            0.2896
+            0.2897
           ],
           "interval_kind": "within-anthropic"
         }
@@ -5787,8 +5787,8 @@
       },
       "v1_auc": 0.6493,
       "v1_top1": 22.4,
-      "x_dual": 0.345,
-      "x_dual_t1": 0.345,
+      "x_dual": 0.3449,
+      "x_dual_t1": 0.3449,
       "x_cloze": -0.553,
       "x_v1": -0.5423,
       "x_code": -0.4681,
@@ -5798,18 +5798,18 @@
           "pub": 0.889,
           "extrap": false,
           "interval": [
-            0.877,
-            0.9177
+            0.8771,
+            0.9176
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.282,
+          "est": 0.2821,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2715,
-            0.2929
+            0.293
           ],
           "interval_kind": "cross-lab"
         }
@@ -5848,8 +5848,8 @@
       },
       "v1_auc": 0.637,
       "v1_top1": 21.8,
-      "x_dual": 0.3584,
-      "x_dual_t1": 0.3584,
+      "x_dual": 0.3583,
+      "x_dual_t1": 0.3583,
       "x_cloze": -0.5619,
       "x_v1": -0.4956,
       "x_code": -0.4205,
@@ -5859,18 +5859,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8709,
-            0.9414
+            0.8708,
+            0.9415
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2846,
+          "est": 0.2847,
           "pub": null,
           "extrap": true,
           "interval": [
             0.274,
-            0.2956
+            0.2958
           ],
           "interval_kind": "cross-lab"
         }
@@ -5909,8 +5909,8 @@
       },
       "v1_auc": 0.6354,
       "v1_top1": 21.5,
-      "x_dual": 0.3905,
-      "x_dual_t1": 0.3905,
+      "x_dual": 0.3904,
+      "x_dual_t1": 0.3904,
       "x_cloze": -0.557,
       "x_v1": -0.4896,
       "x_code": -0.421,
@@ -5920,18 +5920,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8708,
-            0.9414
+            0.8707,
+            0.9415
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2846,
+          "est": 0.2847,
           "pub": null,
           "extrap": true,
           "interval": [
             0.274,
-            0.2956
+            0.2957
           ],
           "interval_kind": "cross-lab"
         }
@@ -5970,8 +5970,8 @@
       },
       "v1_auc": 0.6475,
       "v1_top1": 23.0,
-      "x_dual": 0.4241,
-      "x_dual_t1": 0.4241,
+      "x_dual": 0.424,
+      "x_dual_t1": 0.424,
       "x_cloze": -0.51,
       "x_v1": -0.5354,
       "x_code": -0.4205,
@@ -5981,18 +5981,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8709,
-            0.9414
+            0.8708,
+            0.9415
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2846,
+          "est": 0.2847,
           "pub": null,
           "extrap": true,
           "interval": [
             0.274,
-            0.2956
+            0.2958
           ],
           "interval_kind": "cross-lab"
         }
@@ -6038,22 +6038,22 @@
       "x_code": -0.3525,
       "code_scales": {
         "openai": {
-          "est": 0.9175,
+          "est": 0.9176,
           "pub": null,
           "extrap": false,
           "interval": [
             0.8824,
-            0.9541
+            0.9542
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2884,
+          "est": 0.2885,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2776,
-            0.2996
+            0.2777,
+            0.2998
           ],
           "interval_kind": "cross-lab"
         }
@@ -6099,22 +6099,22 @@
       "x_code": -0.298,
       "code_scales": {
         "openai": {
-          "est": 0.9273,
+          "est": 0.9274,
           "pub": null,
           "extrap": false,
           "interval": [
             0.8918,
-            0.9643
+            0.9645
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2915,
+          "est": 0.2916,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2805,
-            0.3029
+            0.2806,
+            0.303
           ],
           "interval_kind": "cross-lab"
         }
@@ -6153,29 +6153,29 @@
       },
       "v1_auc": 0.6363,
       "v1_top1": 20.6,
-      "x_dual": 0.5173,
-      "x_dual_t1": 0.5173,
+      "x_dual": 0.5172,
+      "x_dual_t1": 0.5172,
       "x_cloze": -0.5314,
       "x_v1": -0.493,
       "x_code": -0.3756,
       "code_scales": {
         "openai": {
-          "est": 0.9134,
+          "est": 0.9135,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8785,
-            0.9498
+            0.8784,
+            0.9499
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2871,
+          "est": 0.2872,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2764,
-            0.2983
+            0.2984
           ],
           "interval_kind": "cross-lab"
         }
@@ -6226,17 +6226,17 @@
           "extrap": false,
           "interval": [
             0.8851,
-            0.957
+            0.9572
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2893,
+          "est": 0.2894,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2785,
-            0.3006
+            0.3007
           ],
           "interval_kind": "cross-lab"
         }
@@ -6292,12 +6292,12 @@
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2892,
+          "est": 0.2893,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2784,
-            0.3005
+            0.3006
           ],
           "interval_kind": "cross-lab"
         }
@@ -6347,18 +6347,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8787,
-            0.9499
+            0.8786,
+            0.95
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2872,
+          "est": 0.2873,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2764,
-            0.2983
+            0.2765,
+            0.2984
           ],
           "interval_kind": "cross-lab"
         }
@@ -6397,19 +6397,19 @@
       },
       "v1_auc": 0.6074,
       "v1_top1": 17.8,
-      "x_dual": 0.6511,
-      "x_dual_t1": 0.6511,
+      "x_dual": 0.651,
+      "x_dual_t1": 0.651,
       "x_cloze": -0.5522,
       "x_v1": -0.3854,
       "x_code": -0.4502,
       "code_scales": {
         "openai": {
-          "est": 0.9003,
+          "est": 0.9002,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8659,
-            0.936
+            0.8658,
+            0.9361
           ],
           "interval_kind": "cross-lab"
         },
@@ -6419,7 +6419,7 @@
           "extrap": true,
           "interval": [
             0.2725,
-            0.2939
+            0.294
           ],
           "interval_kind": "cross-lab"
         }
@@ -6458,8 +6458,8 @@
       },
       "v1_auc": 0.6373,
       "v1_top1": 21.7,
-      "x_dual": 0.6519,
-      "x_dual_t1": 0.6519,
+      "x_dual": 0.6518,
+      "x_dual_t1": 0.6518,
       "x_cloze": -0.4552,
       "x_v1": -0.4967,
       "x_code": -0.5102,
@@ -6469,18 +6469,18 @@
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8559,
+            0.8557,
             0.9251
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2797,
+          "est": 0.2798,
           "pub": null,
           "extrap": true,
           "interval": [
             0.274,
-            0.2855
+            0.2856
           ],
           "interval_kind": "within-anthropic"
         }
@@ -6531,17 +6531,17 @@
           "extrap": false,
           "interval": [
             0.8916,
-            0.9641
+            0.9643
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2914,
+          "est": 0.2915,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2805,
-            0.3028
+            0.303
           ],
           "interval_kind": "cross-lab"
         }
@@ -6587,22 +6587,22 @@
       "x_code": -0.3014,
       "code_scales": {
         "openai": {
-          "est": 0.9267,
+          "est": 0.9268,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.9057,
+            0.9058,
             0.9482
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2913,
+          "est": 0.2914,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2804,
-            0.3027
+            0.3028
           ],
           "interval_kind": "cross-lab"
         }
@@ -6641,8 +6641,8 @@
       },
       "v1_auc": 0.5969,
       "v1_top1": 21.7,
-      "x_dual": 0.8556,
-      "x_dual_t1": 0.8556,
+      "x_dual": 0.8557,
+      "x_dual_t1": 0.8557,
       "x_cloze": -0.3795,
       "x_v1": -0.347,
       "x_code": -0.2456,
@@ -6653,17 +6653,17 @@
           "extrap": false,
           "interval": [
             0.9009,
-            0.9743
+            0.9744
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2945,
+          "est": 0.2946,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2834,
-            0.306
+            0.3062
           ],
           "interval_kind": "cross-lab"
         }
@@ -6709,22 +6709,22 @@
       "x_code": -0.2601,
       "code_scales": {
         "openai": {
-          "est": 0.9342,
+          "est": 0.9343,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.9129,
+            0.9131,
             0.956
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2937,
+          "est": 0.2938,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2826,
-            0.3052
+            0.3053
           ],
           "interval_kind": "cross-lab"
         }
@@ -6747,15 +6747,15 @@
       "lab": "Thinking Machines",
       "access": "open",
       "provider": "tinker",
-      "n_ok": 581,
-      "n_scored_blanks": 5504,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 29.87,
-      "code_acc": 25.96,
+      "acc_ci": 29.84,
+      "code_acc": 25.81,
       "prose_acc": 30.9,
       "domains": {
-        "code": 25.96,
+        "code": 25.81,
         "essays": 27.1,
         "news": 33.9,
         "papers": 30.0,
@@ -6763,29 +6763,29 @@
       },
       "v1_auc": 0.6153,
       "v1_top1": 19.2,
-      "x_dual": 1.0851,
-      "x_dual_t1": 1.0851,
-      "x_cloze": -0.3548,
+      "x_dual": 1.0863,
+      "x_dual_t1": 1.0863,
+      "x_cloze": -0.3544,
       "x_v1": -0.4146,
-      "x_code": -0.3006,
+      "x_code": -0.2985,
       "code_scales": {
         "openai": {
-          "est": 0.9269,
+          "est": 0.9273,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.8914,
-            0.9638
+            0.8917,
+            0.9644
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2914,
+          "est": 0.2916,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2804,
-            0.3027
+            0.2806,
+            0.303
           ],
           "interval_kind": "cross-lab"
         }
@@ -6797,8 +6797,8 @@
       "elie_bpb": 0.6082,
       "template_bypass": false,
       "code_acc_v2": 29.5,
-      "code_acc_hard": 22.96,
-      "n_hard_ok": 81,
+      "code_acc_hard": 22.68,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 92
     },
@@ -6824,29 +6824,29 @@
       },
       "v1_auc": 0.603,
       "v1_top1": 19.1,
-      "x_dual": 1.1018,
-      "x_dual_t1": 1.1018,
+      "x_dual": 1.1019,
+      "x_dual_t1": 1.1019,
       "x_cloze": -0.3511,
       "x_v1": -0.3693,
       "x_code": -0.1906,
       "code_scales": {
         "openai": {
-          "est": 0.947,
+          "est": 0.9471,
           "pub": null,
           "extrap": false,
           "interval": [
             0.9105,
-            0.9849
+            0.9851
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2977,
+          "est": 0.2978,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2864,
-            0.3094
+            0.3095
           ],
           "interval_kind": "cross-lab"
         }
@@ -6892,22 +6892,22 @@
       "x_code": -0.2579,
       "code_scales": {
         "openai": {
-          "est": 0.9346,
+          "est": 0.9347,
           "pub": null,
           "extrap": false,
           "interval": [
             0.8987,
-            0.9719
+            0.9721
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2938,
+          "est": 0.2939,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2827,
-            0.3053
+            0.2828,
+            0.3054
           ],
           "interval_kind": "cross-lab"
         }
@@ -6953,22 +6953,22 @@
       "x_code": -0.1509,
       "code_scales": {
         "openai": {
-          "est": 0.9543,
+          "est": 0.9544,
           "pub": 0.982,
           "extrap": false,
           "interval": [
-            0.9323,
-            0.9768
+            0.9324,
+            0.9769
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.3,
+          "est": 0.3001,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2886,
-            0.3118
+            0.312
           ],
           "interval_kind": "cross-lab"
         }
@@ -7007,8 +7007,8 @@
       },
       "v1_auc": 0.571,
       "v1_top1": 17.8,
-      "x_dual": 1.3649,
-      "x_dual_t1": 1.3649,
+      "x_dual": 1.365,
+      "x_dual_t1": 1.365,
       "x_cloze": -0.2869,
       "x_v1": -0.253,
       "x_code": -0.2483,
@@ -7018,18 +7018,18 @@
           "pub": 0.95,
           "extrap": false,
           "interval": [
-            0.915,
+            0.9151,
             0.9582
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.2943,
+          "est": 0.2944,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2832,
-            0.3059
+            0.2833,
+            0.306
           ],
           "interval_kind": "cross-lab"
         }
@@ -7052,15 +7052,15 @@
       "lab": "Microsoft",
       "access": "open",
       "provider": "openrouter",
-      "n_ok": 581,
-      "n_scored_blanks": 5504,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
       "acc_ci": 25.39,
-      "code_acc": 15.26,
+      "code_acc": 15.25,
       "prose_acc": 27.9,
       "domains": {
-        "code": 15.26,
+        "code": 15.25,
         "essays": 25.8,
         "news": 28.5,
         "papers": 24.0,
@@ -7068,29 +7068,29 @@
       },
       "v1_auc": 0.5928,
       "v1_top1": 16.8,
-      "x_dual": 1.421,
-      "x_dual_t1": 1.421,
+      "x_dual": 1.4211,
+      "x_dual_t1": 1.4211,
       "x_cloze": -0.2929,
       "x_v1": -0.332,
-      "x_code": -0.1656,
+      "x_code": -0.1655,
       "code_scales": {
         "openai": {
-          "est": 0.9516,
+          "est": 0.9517,
           "pub": null,
           "extrap": false,
           "interval": [
             0.9149,
-            0.9897
+            0.99
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.2991,
+          "est": 0.2992,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2878,
-            0.3109
+            0.3111
           ],
           "interval_kind": "cross-lab"
         }
@@ -7102,8 +7102,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 19.0,
-      "code_acc_hard": 12.1,
-      "n_hard_ok": 81,
+      "code_acc_hard": 12.07,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 97
     },
@@ -7113,15 +7113,15 @@
       "lab": "OpenAI",
       "access": "closed",
       "provider": "openrouter",
-      "n_ok": 576,
-      "n_scored_blanks": 5458,
+      "n_ok": 578,
+      "n_scored_blanks": 5478,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 20.48,
-      "code_acc": 11.22,
+      "acc_ci": 20.46,
+      "code_acc": 11.09,
       "prose_acc": 22.8,
       "domains": {
-        "code": 11.22,
+        "code": 11.09,
         "essays": 18.2,
         "news": 24.8,
         "papers": 18.2,
@@ -7129,29 +7129,29 @@
       },
       "v1_auc": 0.5517,
       "v1_top1": 17.5,
-      "x_dual": 1.5416,
-      "x_dual_t1": 1.5416,
-      "x_cloze": -0.2292,
+      "x_dual": 1.5424,
+      "x_dual_t1": 1.5424,
+      "x_cloze": -0.2289,
       "x_v1": -0.1838,
-      "x_code": -0.119,
+      "x_code": -0.1175,
       "code_scales": {
         "openai": {
-          "est": 0.9603,
+          "est": 0.9607,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.938,
-            0.983
+            0.9384,
+            0.9834
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.3018,
+          "est": 0.302,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2903,
-            0.3138
+            0.2905,
+            0.3141
           ],
           "interval_kind": "cross-lab"
         }
@@ -7163,8 +7163,8 @@
       "elie_bpb": null,
       "template_bypass": false,
       "code_acc_v2": 12.8,
-      "code_acc_hard": 9.88,
-      "n_hard_ok": 80,
+      "code_acc_hard": 9.63,
+      "n_hard_ok": 82,
       "n_missing_v2": 4,
       "rank": 98
     },
@@ -7190,29 +7190,29 @@
       },
       "v1_auc": 0.5677,
       "v1_top1": 16.5,
-      "x_dual": 1.5541,
-      "x_dual_t1": 1.5541,
+      "x_dual": 1.5542,
+      "x_dual_t1": 1.5542,
       "x_cloze": -0.2517,
       "x_v1": -0.2412,
       "x_code": -0.1363,
       "code_scales": {
         "openai": {
-          "est": 0.957,
+          "est": 0.9572,
           "pub": 0.945,
           "extrap": false,
           "interval": [
-            0.9349,
-            0.9797
+            0.9351,
+            0.9798
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.3008,
+          "est": 0.3009,
           "pub": null,
           "extrap": true,
           "interval": [
             0.2894,
-            0.3127
+            0.3129
           ],
           "interval_kind": "cross-lab"
         }
@@ -7251,29 +7251,29 @@
       },
       "v1_auc": 0.568,
       "v1_top1": 18.1,
-      "x_dual": 1.6404,
-      "x_dual_t1": 1.6404,
+      "x_dual": 1.6406,
+      "x_dual_t1": 1.6406,
       "x_cloze": -0.1766,
       "x_v1": -0.2422,
       "x_code": -0.1447,
       "code_scales": {
         "openai": {
-          "est": 0.9555,
+          "est": 0.9556,
           "pub": null,
           "extrap": false,
           "interval": [
-            0.9334,
+            0.9336,
             0.9781
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.3003,
+          "est": 0.3004,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2889,
-            0.3122
+            0.289,
+            0.3124
           ],
           "interval_kind": "cross-lab"
         }
@@ -7312,29 +7312,29 @@
       },
       "v1_auc": 0.547,
       "v1_top1": 15.6,
-      "x_dual": 1.6704,
-      "x_dual_t1": 1.6704,
+      "x_dual": 1.6705,
+      "x_dual_t1": 1.6705,
       "x_cloze": -0.2338,
       "x_v1": -0.167,
       "x_code": -0.0957,
       "code_scales": {
         "openai": {
-          "est": 0.9646,
+          "est": 0.9648,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.9273,
-            1.0034
+            0.9274,
+            1.0037
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.3032,
+          "est": 0.3033,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2916,
-            0.3153
+            0.2917,
+            0.3154
           ],
           "interval_kind": "cross-lab"
         }
@@ -7357,15 +7357,15 @@
       "lab": "NVIDIA",
       "access": "open",
       "provider": "openrouter",
-      "n_ok": 581,
-      "n_scored_blanks": 5504,
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
       "n_total": 582,
       "asl3_blocked": false,
-      "acc_ci": 16.0,
-      "code_acc": 5.98,
+      "acc_ci": 15.99,
+      "code_acc": 5.95,
       "prose_acc": 18.5,
       "domains": {
-        "code": 5.98,
+        "code": 5.95,
         "essays": 14.7,
         "news": 20.7,
         "papers": 14.2,
@@ -7373,29 +7373,29 @@
       },
       "v1_auc": 0.5388,
       "v1_top1": 15.2,
-      "x_dual": 1.8616,
-      "x_dual_t1": 1.8616,
-      "x_cloze": -0.1744,
+      "x_dual": 1.8621,
+      "x_dual_t1": 1.8621,
+      "x_cloze": -0.1742,
       "x_v1": -0.1378,
-      "x_code": -0.0617,
+      "x_code": -0.0613,
       "code_scales": {
         "openai": {
-          "est": 0.971,
+          "est": 0.9713,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.9334,
-            1.0102
+            0.9335,
+            1.0105
           ],
           "interval_kind": "cross-lab"
         },
         "anthropic": {
-          "est": 0.3052,
+          "est": 0.3054,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2935,
-            0.3174
+            0.2936,
+            0.3176
           ],
           "interval_kind": "cross-lab"
         }
@@ -7407,8 +7407,8 @@
       "elie_bpb": 0.6421,
       "template_bypass": false,
       "code_acc_v2": 7.5,
-      "code_acc_hard": 4.69,
-      "n_hard_ok": 81,
+      "code_acc_hard": 4.63,
+      "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 102
     },
@@ -7434,29 +7434,29 @@
       },
       "v1_auc": 0.5734,
       "v1_top1": 16.7,
-      "x_dual": 1.8758,
-      "x_dual_t1": 1.8758,
+      "x_dual": 1.8761,
+      "x_dual_t1": 1.8761,
       "x_cloze": -0.1266,
       "x_v1": -0.2617,
       "x_code": -0.0582,
       "code_scales": {
         "openai": {
-          "est": 0.9717,
+          "est": 0.9719,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.949,
-            0.995
+            0.9492,
+            0.9951
           ],
           "interval_kind": "within-openai"
         },
         "anthropic": {
-          "est": 0.3054,
+          "est": 0.3056,
           "pub": null,
           "extrap": true,
           "interval": [
-            0.2937,
-            0.3176
+            0.2938,
+            0.3178
           ],
           "interval_kind": "cross-lab"
         }

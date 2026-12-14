@@ -429,6 +429,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
             if h_nm in name_to_file:
                 name_to_file[v2_nm] = name_to_file[h_nm]
 
+        topups = set()
         for nm, m in v3_models.items():
             self.assertIn(nm, name_to_file, f"Model {nm} missing trace mapping")
             p = v3p.TRACE_DIR / name_to_file[nm]
@@ -440,6 +441,16 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
                 if not ln.strip():
                     continue
                 r = json.loads(ln)
+                if r.get("source") == "openrouter":
+                    self.assertTrue(r["ok"])
+                    self.assertIn(r["doc_id"], clean_dids)
+                    self.assertNotIn(r["doc_id"], seen)
+                    for token_field in ("raw_r_tok", "r_tok"):
+                        self.assertIs(type(r[token_field]), int)
+                        self.assertEqual(r[token_field], 0)
+                    self.assertEqual(r["n_parsed"], sum(bool(x) for x in r["preds"]))
+                    self.assertGreaterEqual(r["n_parsed"], 8)
+                    topups.add((nm, r["doc_id"]))
                 if r.get("ok") and r["doc_id"] in clean_dids:
                     if int(r.get("r_tok", 0) or 0) > max_r:
                         continue
@@ -517,10 +528,11 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
         from collections import Counter
 
         histogram = Counter(m["n_hard_ok"] for m in v3_models.values())
-        self.assertEqual(histogram, {82: 86, 81: 7, 80: 3, 79: 2, 78: 2, 77: 2, 70: 1})
+        self.assertEqual(len(topups), 45)
+        self.assertEqual(histogram, {82: 101, 81: 1, 79: 1})
         self.assertEqual(cal["meta"]["n_hard_complete"], histogram[82])
-        self.assertEqual(cal["meta"]["n_hard_accepted"], 8397)
-        self.assertEqual(cal["meta"]["n_complete"], 72)
+        self.assertEqual(cal["meta"]["n_hard_accepted"], 8442)
+        self.assertEqual(cal["meta"]["n_complete"], 84)
         self.assertEqual(cal["meta"]["presented_blanks_per_model"], 5820)
         for nm, m in v3_models.items():
             self.assertEqual(m["n_ok"], v2_models[nm]["n_ok"] + m["n_hard_ok"])

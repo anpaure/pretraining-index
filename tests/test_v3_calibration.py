@@ -94,20 +94,21 @@ class V3Validation(unittest.TestCase):
         ):
             self.assertNotIn(obsolete, page)
             self.assertNotIn(obsolete, v3.OUT_JSON.read_text())
-        self.assertIn("Code-Hard completion", page)
+        self.assertNotIn("Code-Hard completion", page)
+        self.assertNotIn("models with all 82 excerpts scored", page)
         self.assertEqual(h["general"]["elie"]["matched_v2_mape"], 1.84)
         self.assertEqual(h["general"]["tinker"]["matched_v2_mape"], 2.00)
         for phrase in [
             "1.80% on 13 Elie",
             "1.93% on the 10 Tinker",
             "23 lab-held-out comparisons across 17 distinct",
-            "86 of 103",
+            "101 of 103",
             "5,820",
             "m.n_missing_v2",
         ]:
             self.assertIn(phrase, page)
         self.assertEqual(self.by["Claude Fable 5"]["n_missing_v2"], 6)
-        self.assertEqual(self.by["Claude Fable 5"]["n_hard_ok"], 77)
+        self.assertEqual(self.by["Claude Fable 5"]["n_hard_ok"], 79)
         manifest = json.loads(v3.BENCH_PATH.read_text())
         docs = manifest["docs"]
         self.assertEqual(len({d["url"] for d in docs}), 67)
@@ -167,5 +168,5 @@ class V3Validation(unittest.TestCase):
             rms = math.sqrt(statistics.mean(v * v for v in residuals))
             self.assertAlmostEqual(h[sigma_key], rms, places=12)
         self.assertEqual(self.meta["code_shared_fit"]["sigma_x"], round(h["sigma_x_code"], 4))
-        self.assertAlmostEqual(h["sigma_x_code"], 0.082867003923835, places=12)
-        self.assertAlmostEqual(h["sigma_x"], 0.23271233435176888, places=12)
+        self.assertAlmostEqual(h["sigma_x_code"], 0.08309637602294004, places=12)
+        self.assertAlmostEqual(h["sigma_x"], 0.2325991571524741, places=12)

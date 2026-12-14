@@ -692,9 +692,11 @@ def render_html(data: dict) -> str:
         "SIGMA": '(H.sigma_x || 0.2408)',
         "WRITEUP_LABEL": 'Writeup',
         "TECHNICAL": 'Technical writeup',
-        "TRIAL": "Held-out test",
-        "TRIAL_VALUE": "%%BLIND_ALL%%%",
-        "TRIAL_DETAIL": "mean absolute percentage error on %%BLIND_N%% held-out open models",
+        "STAT_COLUMNS": "4",
+        "V2_TRIAL_CARD": (
+            '    <div class="stat"><div class="k">Held-out test</div><div class="v">%%BLIND_ALL%%%</div>'
+            '<div class="s">mean absolute percentage error on %%BLIND_N%% held-out open models</div></div>\n'
+        ),
         "V2_HOLDOUT": (Path(__file__).with_name("templates") / "v2_holdout.html").read_text(encoding="utf-8"),
         "V2_CHART": ', ["openHeldOutChart", "held-out"]',
         "CODE_COUNT": '694',

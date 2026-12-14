@@ -66,7 +66,7 @@
   .hero-links a { border-bottom: 1px solid var(--line-strong); padding-bottom: 2px; transition: border-color 0.15s; }
   .hero-links a:hover { border-color: var(--ink); }
 
-  .stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 0; margin-bottom: 42px; gap: 18px; }
+  .stat-strip { display: grid; grid-template-columns: repeat(%%STAT_COLUMNS%%, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 0; margin-bottom: 42px; gap: 18px; }
   .stat .k { font: 500 10.5px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin-bottom: 5px; }
   .stat .v { font: 400 26px/1.1 var(--serif); letter-spacing: -0.015em; }
   .stat .s { font: 400 12px/1.4 var(--sans); color: var(--ink-2); margin-top: 3px; }
@@ -191,8 +191,7 @@
     <div class="stat"><div class="k">Models ranked</div><div class="v">%%N_MODELS%%</div><div class="s">%%N_LABS%% labs &middot; %%N_SCALES%% published lab scales</div></div>
     <div class="stat" id="statWithin"><div class="k">Within-lab (OpenAI)</div><div class="v">&plusmn;%%W_OAI%%%</div><div class="s">95% interval for OpenAI models on the OpenAI scale</div></div>
     <div class="stat" id="statCross"><div class="k">Cross-lab (OpenAI)</div><div class="v">&plusmn;%%W_X%%%</div><div class="s">95% interval for other labs on the OpenAI scale</div></div>
-    <div class="stat"><div class="k">%%TRIAL%%</div><div class="v">%%TRIAL_VALUE%%</div><div class="s">%%TRIAL_DETAIL%%</div></div>
-  </div>
+%%V2_TRIAL_CARD%%  </div>
 
   <!-- SECTION 1: Leaderboard -->
   <section id="leaderboard">
