@@ -4,9 +4,27 @@
 
 The [v3 leaderboard](docs/v3.html) covers 103 models. General ANPI averages two standardized scores, five-domain cloze and first-choice continuation accuracy. The reference set stays fixed at 29 models. Two references without Code-Hard responses retain their v2 values for standardization only. Frontier Code combines the 694 retained v2 blanks with the [820 Code-Hard blanks](runs/anpi_code_hard_clean82.json). Each bank uses its observed accuracy with fixed weights of 694 and 820, even for incomplete runs.
 
-The [Code-Hard traces](runs/anpi_code_hard_traces/) yield 8,397 accepted responses across 82 excerpts from 67 commits. The replay requires a zero reasoning-token count in the saved row, with a one-token allowance for Step 5. Some collectors recorded absent provider telemetry as zero. The archived counts alone cannot rule out hidden reasoning. Of 103 models, 86 completed all 82 excerpts (83.5%) and 72 completed all 582 cloze documents.
+The [Code-Hard traces](runs/anpi_code_hard_traces/) yield 8,442 accepted responses across 82 excerpts from 67 commits. The replay requires a zero reasoning-token count in the saved row, with a one-token allowance for Step 5. Some collectors recorded absent provider telemetry as zero. The archived counts alone cannot rule out hidden reasoning. Of 103 models, 101 completed all 82 excerpts and 84 completed all 582 cloze documents.
 
-In the [v3 results](runs/anpi_v3_calibrated.json), `meta.honest.general` and `meta.honest.code` report separate leave-one-lab-out predictions for Elie (13 models) and Tinker (10 models). The 23 checks cover 17 distinct models. Cross-lab intervals use the corresponding score residuals as a proxy for uncertainty. Each General validation fold excludes the test lab from both standardization and the BPB fit. The matched v2 comparison uses the same target models and lab exclusions. The seven-model frozen trial and technical write-up describe v2. Only Nemotron 3.5 Super VL has matching Code-Hard responses among those seven. An independent v3 holdout error is unavailable. The [v2 results](runs/anpi_v2_calibrated.json) retain the older calibration fields.
+### V3 audit · 14 December 2026
+
+The [replay](anpi_v2/build_v3_page.py) uses 567,248 scored blank slots and 98,134 valid eight-choice rankings. The original 100 code excerpts contribute 694 scored blanks after excluding 306 visible answers. The 82 additional code excerpts contribute 820, giving 1,514 code blanks and up to 5,514 scored blanks overall. The 1,307 empty scored slots in accepted responses count as misses. Scores use the underlying counts and round only for display. Exact ties share a rank.
+
+| Target | Predictor | Held out | Mean absolute percentage error | Covered by 95% prediction interval |
+| --- | --- | --- | ---: | ---: |
+| [OpenAI](https://openai.com/index/perplexity-and-intelligence/) and [additional releases](https://x.com/_aidan_clark_/status/2129076217538367724) | Frontier Code | Model | 0.87% | 20/21 |
+| [Anthropic](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) | Frontier Code | Model | 0.61% | 10/11 |
+| Tinker, 82 unmasked Code-Hard excerpts | Frontier Code | Lab | 3.80% | 10/10 |
+| Tinker, 1,060 documents | General | Lab | 1.76% | 9/10 |
+| [Elie Bakouch, Uncheatable Eval](https://eliebak.com/pretraining-index) | General | Lab | 1.80% | 13/13 |
+
+The [v3 results](runs/anpi_v3_calibrated.json) store the four chart series and the separate Elie check. Each published model is excluded before re-estimating the lab weights, common slope and intercepts. Related releases can remain in training. General excludes the test lab from both the reference statistics and loss fit. These checks use known models and overlapping documents. They do not establish accuracy on new models or identify the offset between two private corpora.
+
+The [Tinker measurements](runs/anpi_v3_tinker_hard82.csv) include negative log likelihood in nats, scored bytes and a hash of the unmasked text for every excerpt and route. Divide total nats by ln(2) and total scored bytes. The General reference adds 60 excerpts to 1,000 original documents. Thirteen exact matches and nine prefixes already occur in the original 200 code documents. The uncertainty calculation uses these 1,060 documents for General and the 260 code documents for Frontier Code, alongside Elie's respective measurements. The 23 checks overlap across 17 leaderboard names. Checkpoint IDs can differ, notably for Nemotron Super and Ultra.
+
+The fixed ten-model panel spans six labs. Adding the earlier v2 holdout Nemotron 3.5 Super VL gives 2.02% General and 3.43% Code-Hard error. Including GPT-OSS 20B and 120B as well gives 23.47% and 5.87% across all 13 Tinker matches. Both GPT-OSS variants have high raw-text loss on the full corpus. The sensitivity runs are recorded under `meta.honest.tinker_sensitivity`. The seven-model frozen trial and technical write-up describe v2. There is no independent v3 holdout trial.
+
+The [Elie snapshot](runs/anpi_v3_elie.json) records the matched catalog's source means. To reproduce it from a saved [index page](https://eliebak.com/pretraining-index), run `python -m anpi_v2.elie_snapshot page.html output.json`. The extractor uses the publisher's default outlier filter and original code with comments. It pools bytes within each source, averages 57 code repositories for Code and gives each of five Uncheatable groups equal weight for General. The v2 snapshot stays frozen.
 
 The original Tinker candidate scorer omitted the space before prose choices. The [correction](WRITEUP.md#53-correction-to-the-white-box-continuation-analysis) withdraws statistics based on those candidate probabilities. Archived full-document BPB and chat rankings remain usable. Corrected runs use a separate `_joined.json` suffix and record their join convention. No replacement likelihoods have been collected.
 

@@ -20,7 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2.calibration import ANTHROPIC_LOSS, ANTHROPIC_SOURCE, OPENAI_LOSS, PUBLISHED_SCALES, anchor_scaling, score_axes, LIVE_MIX, MIXES, OAI_ASC, eval_open12, fit_ols_log, fit_shared_slope_wls, predict_ols_log, predict_shared_log, stress_suite
-from anpi_v2 import evidence
+from anpi_v2 import evidence, version_picker
 from pplx_protocol_a.rank_stats import spearman
 from anpi_v2.cloze_scoring import Score, clustered_se, domain_rates, score_rows, scoring_bank
 from anpi_v2.blind_validation import BASE_PAIR, INDEXED_MODEL_ID, load_blind_inputs
@@ -620,6 +620,7 @@ def build_data() -> dict:
             "interval_within_pct": cw_within,
             "interval_cross_pct": cw_cross,
         })
+    code_scales_meta[0]["additional_source"] = "https://x.com/_aidan_clark_/status/2129076217538367724"
     honest["interval_pct"] = {
         "within_openai": scales_meta[0]["interval_within_pct"],
         "cross_lab": scales_meta[0]["interval_cross_pct"],
@@ -685,8 +686,11 @@ def render_html(data: dict) -> str:
     fills = {
         "ICON": "",
         "VERSION": 'v2',
-        "V2_ACTIVE": ' class="active" aria-current="page"',
-        "V3_ACTIVE": '',
+        "FLOOR_MODELS": "o3, GPT-5.1 Codex and GPT-5.2 Codex",
+        "HARD_CHART": "",
+        "GENERAL_CORPUS": "the 1,000-document corpus",
+        "SENSITIVITY": "",
+        "RANK_COUNT": "",
         "DEFAULT_MODE": 'general',
         "SCALES": 'scales',
         "SIGMA": '(H.sigma_x || 0.2408)',
@@ -700,8 +704,8 @@ def render_html(data: dict) -> str:
         "V2_HOLDOUT": (Path(__file__).with_name("templates") / "v2_holdout.html").read_text(encoding="utf-8"),
         "V2_CHART": ', ["openHeldOutChart", "held-out"]',
         "CODE_COUNT": '694',
-        "CODE_METRIC": '&lt;1.0% LOO on both labs',
-        "LOLO_STAT": '1.6&ndash;2.1%',
+        "CODE_METRIC": " and ".join(f"{v['loo_mape']:.2f}% {v['label']}" for v in m["code_scales"]) + " leave-one-model-out error",
+        "LOLO_STAT": f"{nested[0]:.1f}&ndash;{nested[1]:.1f}%",
         "LOLO_COHORTS": 'Elie-14 &amp; Tinker-12',
         "CALIBRATION": 'On open-weight models whose general-text perplexity we can measure directly, holding out one entire lab at a time misses by %%NESTED_LO%%&ndash;%%NESTED_HI%%% on average.',
         "DOCS": '500 November 2026 documents. Score up to 4,694 of the 5,000 blank predictions.',
@@ -745,7 +749,7 @@ def render_html(data: dict) -> str:
 
 def render_template(fills: dict[str, str]) -> str:
     page = (Path(__file__).with_name("templates") / "leaderboard.html").read_text(encoding="utf-8")
-    for key, val in fills.items():
+    for key, val in (version_picker(fills["VERSION"]) | fills).items():
         page = page.replace(f"%%{key}%%", val)
     return page
 

@@ -51,10 +51,9 @@
   .nav-links a { font-size: 13px; color: var(--ink-2); padding: 5px 9px; border-radius: 7px; white-space: nowrap; transition: color 0.15s, background 0.15s; }
   .nav-links a:hover { color: var(--ink); background: var(--row-hover); }
   .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-  .ver-switch { display: inline-flex; align-items: center; padding: 2px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--line); gap: 2px; }
-  .ver-switch a { font: 500 11px/1 var(--mono); padding: 4px 8px; border-radius: 6px; color: var(--ink-2); transition: background 0.14s, color 0.14s; }
-  .ver-switch a:hover { color: var(--ink); }
-  .ver-switch a.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+%%VERSION_CSS%%
+  @media (max-width: 880px) { .nav-links { display: none; } }
+  @media (max-width: 380px) { .wordmark { font-size: 16px; } .nav-inner, .nav-right { gap: 6px; } }
   .theme-btn { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
   .theme-btn:hover { background: var(--row-hover); color: var(--ink); }
 
@@ -80,6 +79,7 @@
   .prose b { color: var(--ink); font-weight: 500; }
   .prose ol, .prose ul { margin: 0 0 12px; padding-left: 20px; }
   .prose li { margin-bottom: 6px; }
+  .prose summary { cursor: pointer; color: var(--ink-2); margin-bottom: 12px; }
   .prose a { border-bottom: 1px solid var(--line-strong); }
 
   .lb-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 0 0 14px; }
@@ -129,7 +129,7 @@
 
   .cap { font-size: 12.5px; color: var(--faint); max-width: 760px; margin: 0 0 22px; }
   .chart { overflow-x: auto; max-width: 760px; margin: 18px 0 6px; }
-  .chart svg { min-width: 610px; }
+  .chart svg { min-width: 610px; scroll-margin-top: 68px; }
   svg { display: block; width: 100%; height: auto; }
 
   @media (max-width: 760px) {
@@ -161,11 +161,7 @@
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
     <div class="nav-right">
-      <div class="ver-switch" role="navigation" aria-label="ANPI version">
-        <a href="./index.html"%%V3_ACTIVE%%>v3</a>
-        <a href="./v2.html"%%V2_ACTIVE%%>v2</a>
-        <a href="./v1.html">v1</a>
-      </div>
+%%VERSION_MENU%%
       <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
       </button>
@@ -177,7 +173,7 @@
   <header class="hero">
     <h1>Anpaure Pretraining Index (ANPI %%VERSION%%)</h1>
     <p class="lead">
-      Two direct-answer text-prediction tests measure overall pretraining power across %%N_MODELS%% models (<b>ANPI</b>, higher is better), with a dedicated <b>Frontier Code</b> mode calibrated directly to OpenAI&rsquo;s and Anthropic&rsquo;s published codebase losses.
+      Two direct-answer text-prediction tests estimate pretraining strength across %%N_MODELS%% models (<b>ANPI</b>, higher is better), with a dedicated <b>Frontier Code</b> mode calibrated directly to OpenAI&rsquo;s and Anthropic&rsquo;s published codebase losses.
     </p>
     <div class="hero-links">
       <a href="#accuracy">How accurate is this? &rarr;</a>
@@ -214,15 +210,17 @@
   <section id="accuracy">
     <h2 class="sec-title">How accurate is this?</h2>
     <div class="prose">
-      <p><b>Why two validation tracks.</b> OpenAI and Anthropic publish pretraining loss on internal <i>codebases</i>, so we validate those two series with <b>Frontier Code</b> (%%CODE_COUNT%% code blanks, %%CODE_METRIC%%). Open-weight models below are measured on general text (news, essays, reference, papers, code), so we validate them with <b>General ANPI</b> (all 5 domains + continuation) &mdash; code-only scoring misses labs that weight code differently, while General ANPI stays tight across diverse open-weight corpora.</p>
+      <p><b>What we compare.</b> Frontier Code uses %%CODE_COUNT%% code blanks to predict each lab&rsquo;s own codebase loss (%%CODE_METRIC%%). For open models, we compare estimates with measured bits per byte (BPB). General ANPI combines five-domain cloze accuracy with first-choice continuation accuracy.</p>
     </div>
     <div id="publishedAccuracy"></div>
+%%HARD_CHART%%
     <div class="prose">
       <p><b>Open-weight calibration models (General ANPI).</b> %%CALIBRATION%%</p>
     </div>
     <div class="chart"><svg id="openCalibrationChart" role="img" aria-label="Open-weight calibration models, measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
-    <p class="cap">Filled dots show measured bits per byte on the 1,000-document corpus. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
+    <p class="cap">Filled dots show measured bits per byte on %%GENERAL_CORPUS%%. Open diamonds and whiskers show predictions and 95% intervals with each model&rsquo;s entire lab held out.</p>
 %%V2_HOLDOUT%%    <div class="prose">
+%%SENSITIVITY%%
       <p><b>Reading the ranking.</b> %%READING%%</p>
     </div>
   </section>
@@ -232,23 +230,25 @@
     <h2 class="sec-title">How is this calculated?</h2>
     <div class="prose">
       <ol>
-        <li><b>Two direct-answer tests.</b> Fill in ten blanks in each of %%DOCS%% Separately, pick the real continuation of a passage out of eight candidates, 954 times. The runners check reasoning telemetry where available.</li>
+        <li><b>Two direct-answer tests.</b> Fill in ten blanks in each of %%DOCS%% Separately, pick the real continuation of a passage out of eight candidates, up to 954 times. The runners check reasoning telemetry where available.</li>
         <li><b>Scored blanks.</b> In code, exclude a blank if its answer appears elsewhere in the masked text as a whole word, ignoring case. %%BANK%%</li>
-        <li><b>One score.</b> Each test is put on a common scale using a fixed set of 29 reference models, and the two are averaged.</li>
-        <li><b>Published loss scales, one frontier slope.</b> Across %%N_SCALES%% published labs, the log-loss slopes agree within sampling noise, so we fit a shared-slope inverse-variance weighted line with one intercept per lab.</li>
+        <li><b>One score.</b> For General ANPI we standardize the log of the cloze error rate and the negative probit of first-choice accuracy against 29 reference models. The score gives the two equal weight. Frontier Code uses only the log of the code error rate.</li>
+        <li><b>Published loss scales, one frontier slope.</b> We fit log loss using one common slope and a separate intercept for each lab, weighting by inverse residual variance. The common slope is a modeling assumption.</li>
         <li><b>Error bars.</b> Each lab&rsquo;s own models get the fit&rsquo;s 95% prediction interval on that lab&rsquo;s scale. %%UNCERTAINTY%%</li>
       </ol>
       <p><b>What the estimate can miss.</b></p>
       <ul>
         <li>%%SERVED_LIMIT%%</li>
-        <li><span class="micro floor">FLOOR</span> &nbsp;o3, GPT-5.1 Codex and GPT-5.2 Codex always reason, so reasoning had to be forced off. Each scores below the sibling it most likely shares a base with, so read their estimates as a floor.</li>
-        <li>Within-lab frontier scatter and slope are verified on both OpenAI and Anthropic, but cross-lab intervals still borrow the inter-lab offset from open-weight models because the two labs evaluate on different corpora and units.</li>
+        <li><span class="micro floor">FLOOR</span> &nbsp;%%FLOOR_MODELS%% may underperform in direct-answer mode. The tag indicates a possible downward bias in the score.</li>
+        <li>Each lab uses its own corpus and units. The open-weight checks can only approximate how well scores transfer across labs.</li>
       </ul>
     </div>
   </section>
 </main>
 
 <script>
+%%VERSION_JS%%
+
 const DATA = %%DATA%%;
 const H = DATA.meta.honest;
 const LAB_VAR = {"Anthropic": "anthropic", "OpenAI": "openai", "Google": "google", "Moonshot": "moonshot", "DeepSeek": "deepseek", "NVIDIA": "nvidia", "Zhipu": "zhipu", "Qwen": "qwen", "Thinking Machines": "tm", "RicursiveAI": "ricursive", "Reflection": "reflection", "Meta": "meta", "xAI": "xai", "Mistral": "mistral", "MiniMax": "minimax", "Xiaomi": "xiaomi", "Tencent": "tencent", "StepFun": "stepfun", "Amazon": "amazon", "Microsoft": "microsoft", "Upstage": "upstage"};
@@ -281,16 +281,16 @@ const iconFor = (lab) => `<span class="lb-icon" style="color:${labColor(lab)}">$
 
 const MODES = [
   {key: "general", label: "General (ANPI)", scalesMeta: DATA.meta.%%SCALES%%, scaleField: "scales", xField: "x_dual", colLabel: "ANPI ↑",
-   sub: "Overall pretraining power across all 5 domains + continuation, anchored to GPT-4o\u00a0=\u00a0100 and Claude Opus\u00a04.5\u00a0=\u00a0125 (higher is better, 95% cross-lab CI)."},
+   sub: "Five-domain cloze and continuation score, anchored to GPT-4o\u00a0=\u00a0100 and Claude Opus\u00a04.5\u00a0=\u00a0125 (higher is better, approx. 95% cross-lab range)."},
   {key: "code", label: "Frontier Code", scalesMeta: DATA.meta.code_scales, scaleField: "code_scales", xField: "x_code", colLabel: "Code ↑",
-   sub: "Code-only fill-in-the-blank (%%CODE_COUNT%% code blanks), anchored to GPT-4o\u00a0=\u00a0100 / Opus\u00a04.5\u00a0=\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better)."},
+   sub: "Code accuracy (%%CODE_COUNT%% blanks), anchored to GPT-4o\u00a0=\u00a0100 / Opus\u00a04.5\u00a0=\u00a0125 and mapped onto OpenAI & Anthropic codebase losses (lower is better)."},
 ];
 let activeModeKey = "%%DEFAULT_MODE%%";
 const getMode = () => MODES.find(m => m.key === activeModeKey) || MODES[0];
 document.documentElement.style.setProperty("--n-scales", String(DATA.meta.%%SCALES%%.length));
 
 const posOn = (scale, v) => Math.max(0, Math.min(100, (scale.bar_weak - v) / (scale.bar_weak - scale.bar_strong) * 100));
-const posAnpi = (v) => Math.max(0, Math.min(100, (v - 65) / (155 - 65) * 100));
+
 
 function scaleCell(entry, digits) {
   return `<div class="scale-cell active"><span class="lb-val">${entry.est.toFixed(digits)}</span>
@@ -307,8 +307,8 @@ function updateStatStrip() {
     cross.innerHTML = `<div class="k">Direct ANPI scale</div><div class="v">100 / 125</div><div class="s">anchored to GPT-4o (100) and Claude Opus 4.5 (125)</div>`;
   } else {
     const oai = mode.scalesMeta[0], ant = mode.scalesMeta[1];
-    within.innerHTML = `<div class="k">OpenAI-21 LOO</div><div class="v">${oai.loo_mape.toFixed(2)}%</div><div class="s">${oai.loo_covered}/${oai.fit.n} covered &middot; &plusmn;${oai.interval_within_pct.toFixed(1)}% within-lab 95% CI</div>`;
-    cross.innerHTML = `<div class="k">Anthropic-11 LOO</div><div class="v">${ant.loo_mape.toFixed(2)}%</div><div class="s">${ant.loo_covered}/${ant.fit.n} covered &middot; &plusmn;${ant.interval_within_pct.toFixed(1)}% within-lab 95% CI</div>`;
+    within.innerHTML = `<div class="k">OpenAI-${oai.fit.n} LOO</div><div class="v">${oai.loo_mape.toFixed(2)}%</div><div class="s">${oai.loo_covered}/${oai.fit.n} covered &middot; &plusmn;${oai.interval_within_pct.toFixed(1)}% median 95% prediction half-width</div>`;
+    cross.innerHTML = `<div class="k">Anthropic-${ant.fit.n} LOO</div><div class="v">${ant.loo_mape.toFixed(2)}%</div><div class="s">${ant.loo_covered}/${ant.fit.n} covered &middot; &plusmn;${ant.interval_within_pct.toFixed(1)}% median 95% prediction half-width</div>`;
   }
 }
 
@@ -326,39 +326,49 @@ const ANPI_ANCHORS = {
   general: [DATA.models.find(m => m.name === "GPT-4o").x_dual, DATA.models.find(m => m.name === "Claude Opus 4.5").x_dual],
   code: [DATA.models.find(m => m.name === "GPT-4o").x_code, DATA.models.find(m => m.name === "Claude Opus 4.5").x_code],
 };
-function fmtAnpi(x, modeKey = activeModeKey) {
+function anpiScore(x, modeKey = activeModeKey) {
   const [a0, a1] = ANPI_ANCHORS[modeKey];
-  return (100 + 25 * (x - a0) / (a1 - a0)).toFixed(1);
+  return 100 + 25 * (x - a0) / (a1 - a0);
 }
 
 function renderLeaderboard() {
   const mode = getMode();
   const isCode = mode.key === "code";
   const SCALES = mode.scalesMeta;
-  const barScale = SCALES[0]; // consolidated proportional scale in Frontier Code mode
+  // Use one axis per mode and reserve space for every interval, including new leaders.
+  const barScale = {...DATA.meta.code_scales[0]};
+  const intervals = DATA.models.map(m => m.code_scales[barScale.key].interval);
+  barScale.bar_weak = Math.max(barScale.bar_weak, ...intervals.map(iv => iv[1] + 0.002));
+  barScale.bar_strong = Math.min(barScale.bar_strong, ...intervals.map(iv => iv[0] - 0.002));
+  const [ga0, ga1] = ANPI_ANCHORS.general;
+  const anpiHalf = Math.abs(1.96 * %%SIGMA%% * 25 / (ga1 - ga0));
+  const scores = DATA.models.map(m => anpiScore(m.x_dual, "general"));
+  const minScore = Math.min(65, 5 * Math.floor((Math.min(...scores) - anpiHalf - 1) / 5));
+  const maxScore = Math.max(155, 5 * Math.ceil((Math.max(...scores) + anpiHalf + 1) / 5));
+  const posAnpi = v => 100 * (v - minScore) / (maxScore - minScore);
   document.getElementById("leaderboard").classList.toggle("lb-code", isCode);
   document.getElementById("lbSub").textContent = mode.sub;
   updateStatStrip();
   document.getElementById("lbLegend").innerHTML = isCode
-    ? `<span><span class="micro pub">PUB</span> &nbsp;the lab&rsquo;s published codebase loss</span><span><span class="micro">EXTRAP</span> &nbsp;outside that column&rsquo;s calibration range</span><span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>`
+    ? `<span><span class="micro pub">PI</span> &nbsp;prediction interval</span><span><span class="micro pub">PUB</span> &nbsp;the lab&rsquo;s published codebase loss</span><span><span class="micro">EXTRAP</span> &nbsp;outside that column&rsquo;s calibration range</span><span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span>`
     : `<span><span class="micro floor">FLOOR</span> &nbsp;may understate the base model (see Method)</span><span>Click any row for the 5-domain breakdown &middot; Switch to <b>Frontier Code</b> for OpenAI &amp; Anthropic codebase-loss conversions</span>`;
   const openIds = new Set(Array.from(document.querySelectorAll(".lb-row.open")).map(r => r.dataset.id));
   document.getElementById("lbHead").innerHTML = isCode
-    ? `<div>#</div><div>Model</div><div>Codebase loss (95% CI)</div><div class="scale-label active" title="Direct Frontier Code score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better.">Code ↑</div>` + SCALES.map(s => `<div class="scale-label active">${s.label} ↓</div>`).join("")
-    : `<div>#</div><div>Model</div><div>ANPI score (95% CI)</div><div class="scale-label active" title="Direct ANPI score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better; 95% cross-lab uncertainty whisker.">ANPI ↑</div>`;
+    ? `<div>#</div><div>Model</div><div>OpenAI loss (95% PI)</div><div class="scale-label active" title="Direct Frontier Code score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better.">Code ↑</div>` + SCALES.map(s => `<div class="scale-label active">${s.label} ↓</div>`).join("")
+    : `<div>#</div><div>Model</div><div>ANPI (approx. 95% range)</div><div class="scale-label active" title="Direct ANPI score anchored to GPT-4o = 100 and Claude Opus 4.5 = 125. Higher is better; 95% cross-lab uncertainty whisker.">ANPI ↑</div>`;
   const body = document.getElementById("lbBody");
   const sorted = DATA.models.slice().sort((a, b) => (a[mode.xField] - b[mode.xField]) || (a.rank - b.rank));
   body.innerHTML = sorted.map((m, idx) => {
-    const dispRank = idx + 1;
+    const dispRank = m.code_rank == null ? idx + 1 : (isCode ? m.code_rank : m.rank);
     const col = labColor(m.lab);
     const tags = m.floor ? '<span class="micro floor">FLOOR</span>' : "";
     const isOpen = openIds.has(m.model_id);
     const notes = [
-      m.floor ? "Reasoning had to be forced off on this always-reasoning model, and it scores below the sibling it most likely shares a base with. Read the estimate as a floor." : "",
+      m.floor ? "Suppressing reasoning may lower this model’s score." : "",
       %%HARD_NOTE%%m.asl3_blocked ? `${%%BLOCKED%%} biology papers were blocked by the provider's content filter and are excluded.` : "",
     ].filter(Boolean).map(t => `<div class="note">${t}</div>`).join("");
     const xVal = m[mode.xField];
-    const anpiVal = Number(fmtAnpi(xVal));
+    const anpiVal = anpiScore(xVal);
     const vs4o = anpiVal - 100;
     const vs4oStr = `${vs4o >= 0 ? "+" : ""}${vs4o.toFixed(1)} vs GPT-4o`;
     const domStr = `Code ${m.domains.code.toFixed(1)} &middot; Papers ${m.domains.papers.toFixed(1)} &middot; Ref ${m.domains.reference.toFixed(1)} &middot; News ${m.domains.news.toFixed(1)} &middot; Essays ${m.domains.essays.toFixed(1)}`;
@@ -370,25 +380,23 @@ function renderLeaderboard() {
       barHtml = `<div class="lb-fill" style="width:${posOn(barScale, cur.est).toFixed(2)}%;background:${col}"></div>
         <div class="ci-line" style="left:${l.toFixed(2)}%;width:${(r - l).toFixed(2)}%"></div>
         <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>`;
-      rightCols = `<div class="anpi-cell" title="Direct ANPI-Code score (GPT-4o = 100, Claude Opus 4.5 = 125)"><span class="lb-val">${fmtAnpi(xVal)}</span></div>`
+      rightCols = `<div class="anpi-cell" title="Direct ANPI-Code score (GPT-4o = 100, Claude Opus 4.5 = 125)"><span class="lb-val">${anpiScore(xVal).toFixed(1)}</span></div>`
         + SCALES.map(s => scaleCell(mScales[s.key], s.digits)).join("");
       const scaleParts = SCALES.map(s => {
         const sc = mScales[s.key];
         const iv = sc.interval;
         const pubTag = sc.pub == null ? "" : ` &middot; <span class="micro pub">PUB ${sc.pub.toFixed(s.digits)}</span>`;
-        return `<span>${s.label} <span class="d-mono">${sc.est.toFixed(s.digits)}</span> <span class="d-meta">(95% CI ${iv[0].toFixed(s.digits)}&ndash;${iv[1].toFixed(s.digits)}${pubTag})</span></span>`;
+        return `<span>${s.label} <span class="d-mono">${sc.est.toFixed(s.digits)}</span> <span class="d-meta">(95% PI ${iv[0].toFixed(s.digits)}&ndash;${iv[1].toFixed(s.digits)}${pubTag})</span></span>`;
       }).join(' <span class="d-sep">&middot;</span> ');
-      step2 = `<span>ANPI-Code <span class="d-mono">${fmtAnpi(xVal)}</span> <span class="d-meta">(${vs4oStr})</span></span> <span class="d-sep">&rarr;</span> ${scaleParts}`;
+      step2 = `<span>ANPI-Code <span class="d-mono">${anpiScore(xVal).toFixed(1)}</span> <span class="d-meta">(${vs4oStr})</span></span> <span class="d-sep">&rarr;</span> ${scaleParts}`;
     } else {
-      const [ga0, ga1] = ANPI_ANCHORS.general;
-      const anpiHalf = Math.abs(1.96 * %%SIGMA%% * 25 / (ga1 - ga0));
       const aLo = anpiVal - anpiHalf, aHi = anpiVal + anpiHalf;
       const l = posAnpi(aLo), r = posAnpi(aHi);
       barHtml = `<div class="lb-fill" style="width:${posAnpi(anpiVal).toFixed(2)}%;background:${col}"></div>
         <div class="ci-line" style="left:${l.toFixed(2)}%;width:${Math.max(0, r - l).toFixed(2)}%"></div>
         <div class="ci-cap" style="left:${l.toFixed(2)}%"></div><div class="ci-cap" style="left:${r.toFixed(2)}%"></div>`;
-      rightCols = `<div class="anpi-cell" title="Direct ANPI score (GPT-4o = 100, Claude Opus 4.5 = 125), 95% cross-lab CI ±${anpiHalf.toFixed(1)}"><span class="lb-val">${fmtAnpi(xVal)}</span></div>`;
-      step2 = `<span>ANPI <span class="d-mono">${fmtAnpi(xVal)}</span> <span class="d-meta">(95% CI ${aLo.toFixed(1)}&ndash;${aHi.toFixed(1)} &middot; ${vs4oStr}, anchored GPT-4o = 100, Opus 4.5 = 125)</span></span>`;
+      rightCols = `<div class="anpi-cell" title="Direct ANPI score (GPT-4o = 100, Claude Opus 4.5 = 125), approx. 95% cross-lab range ±${anpiHalf.toFixed(1)}"><span class="lb-val">${anpiScore(xVal).toFixed(1)}</span></div>`;
+      step2 = `<span>ANPI <span class="d-mono">${anpiScore(xVal).toFixed(1)}</span> <span class="d-meta">(approx. 95% range ${aLo.toFixed(1)}&ndash;${aHi.toFixed(1)} &middot; ${vs4oStr}, anchored GPT-4o = 100, Opus 4.5 = 125)</span></span>`;
     }
     const step1 = isCode
       ? `Code fill-in-the-blank <span class="d-mono">${m.domains.code.toFixed(1)}%</span> <span class="d-doms">(${domStr})</span>`
@@ -402,7 +410,7 @@ function renderLeaderboard() {
     <div class="lb-detail${isOpen ? " open" : ""}" data-detail="${m.model_id}">
       <div class="d-step"><span class="d-tag">${isCode ? "1. Code Cloze" : "1. Tests (50/50)"}</span><span>${step1}</span></div>
       <div class="d-step"><span class="d-tag">${isCode ? "2. Code &rarr; Labs" : "2. Direct Score"}</span>${step2}</div>
-      <div class="d-meta">${m.lab} &middot; ${m.n_scored_blanks.toLocaleString("en-US")}/%%MAX_BLANKS%% blanks &middot; ${m.n_ok}/${m.n_total} clean docs</div>
+      <div class="d-meta">${m.lab} &middot; ${m.n_scored_blanks.toLocaleString("en-US")}/%%MAX_BLANKS%% blanks &middot; ${m.n_ok}/${m.n_total} cloze excerpts%%RANK_COUNT%%</div>
       ${notes}
     </div>`;
   }).join("");
@@ -415,7 +423,7 @@ function renderLeaderboard() {
 function renderLossChart(id, rows, {step, tick = step, scaleRows = rows, digits = 3, openWeight = false}) {
   const svg = document.getElementById(id);
   const {width, height} = svg.viewBox.baseVal;
-  const left = 46, right = 52, top = 14, bottom = openWeight ? 132 : 62;
+  const left = 46, right = openWeight ? 96 : 82, top = 14, bottom = openWeight ? 142 : 76;
   const values = scaleRows.flatMap(row => [row.measured, ...row.interval]);
   const low = Math.floor(Math.min(...values) / step) * step;
   const high = Math.ceil(Math.max(...values) / step) * step;
@@ -428,12 +436,14 @@ function renderLossChart(id, rows, {step, tick = step, scaleRows = rows, digits 
   rows.forEach((row, i) => {
     const x = left + (i + 0.5) * (width - left - right) / rows.length;
     const dx = x + 5, ey = y(row.predicted), labelY = height - bottom + 16;
-    const tip = `${row.name}: measured ${row.measured.toFixed(digits)}, estimate ${row.predicted.toFixed(digits)}, 95% interval ${row.interval.map(v => v.toFixed(digits)).join("–")}`;
+    const product = openWeight && H.tinker_routes?.[row.name];
+    const label = product ? row.name.replace(/ Base$/, "") : row.name;
+    const tip = `${product || row.name}: measured ${row.measured.toFixed(digits)}, estimate ${row.predicted.toFixed(digits)}, 95% interval ${row.interval.map(v => v.toFixed(digits)).join("–")}`;
     marks.push(`<g><title>${tip}</title>
       <line x1="${dx}" y1="${y(row.interval[0])}" x2="${dx}" y2="${y(row.interval[1])}" stroke="var(--ink-2)" stroke-width="1.3"/>
       <polygon points="${dx},${ey - 4.5} ${dx + 4.5},${ey} ${dx},${ey + 4.5} ${dx - 4.5},${ey}" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.4"/>
       <circle cx="${x - 5}" cy="${y(row.measured)}" r="4.6" fill="${labColor(row.lab)}"/>
-      <text x="${x}" y="${labelY}" transform="rotate(${openWeight ? 40 : 32} ${x} ${labelY})" font-family="var(--sans)" font-size="11.5" fill="var(--ink-2)">${row.name}</text>
+      <text x="${x}" y="${labelY}" transform="rotate(${openWeight ? 40 : 32} ${x} ${labelY})" font-family="var(--sans)" font-size="11.5" fill="var(--ink-2)">${label}</text>
     </g>`);
   });
   svg.innerHTML = marks.join("");
@@ -444,7 +454,7 @@ function renderPublishedAccuracy() {
   const pubWrap = document.getElementById("publishedAccuracy");
   pubWrap.innerHTML = SCALES.map(s => `
     <div class="prose">
-      <p><b>${s.label} models (Frontier Code).</b> We matched ${s.fit.n} models to <a href="${s.source}">${s.label}&rsquo;s published codebase losses</a>. Holding out one model at a time gave a mean absolute percentage error of ${s.loo_mape.toFixed(2)}%. The 95% prediction intervals covered ${s.loo_covered} of ${s.fit.n} published losses.</p>
+      <p><b>${s.label} models (Frontier Code).</b> We matched ${s.fit.n} models to <a href="${s.source}">${s.label}&rsquo;s published codebase losses</a>${s.additional_source ? ` and <a href="${s.additional_source}">additional releases</a>` : ""}. Holding out one model at a time gave a mean absolute percentage error of ${s.loo_mape.toFixed(2)}%. The 95% prediction intervals covered ${s.loo_covered} of ${s.fit.n} published losses.</p>
     </div>
     <div class="chart"><svg id="scaleChart_${s.key}" role="img" aria-label="${s.label} published codebase loss and held-out Frontier Code predictions with 95% prediction intervals" viewBox="0 0 760 320"></svg></div>
     <p class="cap">Each dot shows ${s.label}&rsquo;s published codebase loss. Each diamond shows the held-out Frontier Code estimate, with a whisker for its 95% prediction interval.</p>

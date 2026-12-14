@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import math
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +17,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from anpi_v2 import build_v2_page as v2p
-from anpi_v2 import evidence
+from anpi_v2 import V2_SUMMARY_PATH, V2_TRACE_DIR, evidence
+from anpi_v2 import elie_snapshot
+from anpi_v2.cloze_scoring import domain_rates, score_rows, scoring_bank
+from anpi_v2.run_code_hard_tinker import unmask_doc
 from anpi_v2.calibration import (
     ANTHROPIC_LOSS,
     OAI_ASC,
@@ -28,7 +33,7 @@ from anpi_v2.calibration import (
     score_axes,
 )
 from anpi_v2.writeup_numbers import WB_ANCHOR_DIR, WB_NAME
-from build_anpaure_index_v1 import MODEL_META
+from build_anpaure_index_v1 import BENCH_PATH as RANK_BANK, MODEL_META, load_traces, slug_for
 
 BENCH_PATH = ROOT / "runs" / "anpi_code_hard_clean82.json"
 TRACE_DIR = ROOT / "runs" / "anpi_code_hard_traces"
@@ -162,11 +167,11 @@ ALIAS_TO_HARD: dict[str, str] = {
 }
 
 
-def load_hard_accs() -> tuple[dict[str, float], dict[str, int]]:
+def load_hard_accs(empty_slots=None) -> tuple[dict[str, Fraction], dict[str, int]]:
     docs = json.loads(BENCH_PATH.read_text(encoding="utf-8"))["docs"]
-    dids = {d["doc_id"] for d in docs}
+    dids = {d["doc_id"]: d["answers"] for d in docs}
     assert len(docs) == len(dids) == 82, f"Expected 82 unique doc_ids, got {len(docs)} / {len(dids)}"
-    accs: dict[str, float] = {}
+    accs: dict[str, Fraction] = {}
     counts: dict[str, int] = {}
     for name, fname in HARD_FILES:
         p = TRACE_DIR / fname
@@ -181,9 +186,18 @@ def load_hard_accs() -> tuple[dict[str, float], dict[str, int]]:
             if r.get("ok") and r["doc_id"] in dids:
                 if type(r.get("r_tok")) is not int or not 0 <= r["r_tok"] <= max_r:
                     continue
-                by_d[r["doc_id"]] = r
+                key = r["doc_id"]
+                preds = r.get("preds")
+                if key in by_d or not isinstance(preds, list) or len(preds) != 10:
+                    raise ValueError(f"{name}: duplicate or malformed Code-Hard response for {key}")
+                hits = sum(a.strip().lower() == b.strip().lower() for a, b in zip(preds, dids[key], strict=True))
+                if hits != r["n_correct"]:
+                    raise ValueError(f"{name}: Code-Hard hit count mismatch for {key}")
+                by_d[key] = hits
+                if empty_slots is not None:
+                    empty_slots[name] = empty_slots.get(name, 0) + sum(not p.strip() for p in preds)
         if len(by_d) >= 70:
-            accs[name] = sum(r["n_correct"] for r in by_d.values()) / (len(by_d) * 10.0)
+            accs[name] = Fraction(sum(by_d.values()), len(by_d) * 10)
             counts[name] = len(by_d)
     return accs, counts
 
@@ -197,7 +211,7 @@ def leave_lab_out(scores_for_lab, targets, labs):
         train = [n for n in names if labs[n] != lab]
         fold = fit_ols_log(np.array([x[n] for n in train]), np.array([targets[n] for n in train]))
         for n in (n for n in names if labs[n] == lab):
-            est, iv = predict_ols_log(fold, x[n])
+            est, iv = predict_ols_log(fold, x[n], digits=None)
             residuals.append(math.log(est / targets[n]) / fold["b"])
             errors.append(100 * abs(est / targets[n] - 1))
             rows.append(
@@ -205,27 +219,50 @@ def leave_lab_out(scores_for_lab, targets, labs):
                     "name": n,
                     "lab": lab,
                     "measured": targets[n],
-                    "predicted": round(est, 4),
-                    "interval": [round(v, 4) for v in iv],
+                    "predicted": est,
+                    "interval": iv,
                 }
             )
-    return {"n": len(rows), "mape": round(float(np.mean(errors)), 2), "rows": rows}, residuals
+    return {
+        "n": len(rows),
+        "labs": len({r["lab"] for r in rows}),
+        "mape": float(np.mean(errors)),
+        "covered": sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in rows),
+        "rows": rows,
+    }, residuals
 
 
-def general_tinker_bpb(archives):
-    """Pool the original 1,000 documents with 60 non-overlapping Code-Hard excerpts."""
-    additions = {name: [] for name in archives}
-    with (ROOT / "runs/anpi_v3_general_code60.csv").open(encoding="utf-8") as source:
+def tinker_targets(archives):
+    """Match products, documents and byte denominators before pooling any log losses."""
+    original = {d["doc_id"]: d for d in evidence.rows(ROOT / "data/anpaure_v1_corpus_1000.jsonl")}
+    code = {k: d for k, d in original.items() if d["domain"] == "code"}
+    texts = {d["doc_id"]: unmask_doc(d) for d in json.loads(BENCH_PATH.read_text())["docs"]}
+    fresh = {k for k, text in texts.items() if not any(text in d["text"] for d in code.values())}
+    assert (len(original), len(code), len(texts), len(fresh)) == (1000, 200, 82, 60)
+    routes = {a["model_id"]: n for n, a in archives.items()}
+    hard = {name: {} for name in archives}
+    with (ROOT / "runs/anpi_v3_tinker_hard82.csv").open(encoding="utf-8") as source:
         for row in csv.DictReader(source):
-            additions[row["model"]].append(row)
-    targets = {}
-    for name, extra in additions.items():
-        assert len(extra) == len({row["doc_id"] for row in extra}) == 60
-        docs = archives[name]["per_doc"] + extra
-        assert len(docs) == 1060
-        bits = math.fsum(float(r["nll"]) for r in docs) / math.log(2)
-        targets[name] = bits / sum(int(r["bytes"]) for r in docs)
-    return targets
+            name, k = routes[row["route"]], row["doc_id"]
+            assert k not in hard[name] and row["sha256"] == hashlib.sha256(texts[k].encode()).hexdigest()
+            assert 0 <= len(texts[k].encode()) - int(row["bytes"]) <= 128
+            hard[name][k] = {"nll": float(row["nll"]), "bytes": int(row["bytes"])}
+
+    def bpb(rows):
+        assert all(0 < r["nll"] < math.inf and r["bytes"] > 0 for r in rows)
+        return math.fsum(r["nll"] for r in rows) / math.log(2) / sum(r["bytes"] for r in rows)
+
+    general, code260, hard82 = {}, {}, {}
+    for name, archive in archives.items():
+        base = archive["per_doc"]
+        assert len(base) == len(original) and {r["doc_id"] for r in base} == original.keys()
+        assert all(original[r["doc_id"]]["domain"] == r["domain"] for r in base)
+        assert hard[name].keys() == texts.keys()
+        extra = [hard[name][k] for k in sorted(fresh)]
+        general[name] = bpb(base + extra)
+        code260[name] = bpb([r for r in base if r["doc_id"] in code] + extra)
+        hard82[name] = bpb(list(hard[name].values()))
+    return general, code260, hard82
 
 
 def validate_open_weights(by_name, labs, anchors, features, v2_features):
@@ -239,16 +276,38 @@ def validate_open_weights(by_name, labs, anchors, features, v2_features):
             scores[n] = float(0.5 * (z[0] + z[2]))
         return scores
 
-    elie = {n: m["elie_bpb"] for n, m in by_name.items() if m["elie_bpb"] is not None}
+    parsed = json.loads(elie_snapshot.SNAPSHOT.read_text())["models"]
+    refs = {n: parsed[MODEL_META[m["model_id"]][-1]] for n, m in by_name.items() if m["elie_bpb"] is not None}
+    targets = {n: elie_snapshot.targets(r) for n, r in refs.items()}
+    elie = {n: t[1] for n, t in targets.items()}
+    elie_code = {n: t[0] for n, t in targets.items()}
     archives = {
         n: json.loads(evidence.text(WB_ANCHOR_DIR / f"{slug}__tinker.json"))
         for slug, n in WB_NAME.items() if n in by_name
     }
-    tinker = general_tinker_bpb(archives)
-    parsed = json.loads((ROOT / "runs/elie_pretraining_index_parsed.json").read_text())
-    elie_code = {n: parsed[MODEL_META[by_name[n]["model_id"]][-1]]["code_bpb"] for n in elie}
-    tinker_code = {n: values["summary"]["domains"]["code"]["bpb"] for n, values in archives.items()}
+    panel = set(archives)
+    # Preserve the original ten-model panel. Report the other available matches separately.
+    for name in ("gpt-oss-120b", "gpt-oss-20b"):
+        archives[name] = json.loads(evidence.text(WB_ANCHOR_DIR / f"openai__{name}__tinker.json"))
+    vl = "Nemotron 3.5 Super VL Base"
+    vl_file = "nvidia__NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16__tinker.json"
+    archives[vl] = json.loads(evidence.text(WB_ANCHOR_DIR.parent / "bpb_tinker_blind" / vl_file))
+    overall, code260, hard82 = tinker_targets(archives)
+    tinker = {n: v for n, v in overall.items() if n in panel}
+    tinker_code = {n: v for n, v in code260.items() if n in panel}
+    for n in refs:
+        by_name[n]["elie_bpb"] = elie[n]
+    for n in archives:
+        by_name[n]["anpi_bpb"] = overall[n]
+        by_name[n]["anpi_exact"] = True
     code_x = {n: x_code(m) for n, m in by_name.items()}
+    hard, _ = leave_lab_out(lambda lab: code_x, {n: hard82[n] for n in panel}, labs)
+    sensitivity = {}
+    for label, subset in [("plus_vl", panel | {vl}), ("all_matches", set(archives))]:
+        gen, _ = leave_lab_out(lambda lab: general_scores(features, lab),
+                               {n: overall[n] for n in subset}, labs)
+        ch, _ = leave_lab_out(lambda lab: code_x, {n: hard82[n] for n in subset}, labs)
+        sensitivity[label] = {"general": gen, "code_hard": ch}
     general, code = {}, {}
     gen_r, code_r = [], []
     for key, bpbs, code_bpbs in [("elie", elie, elie_code), ("tinker", tinker, tinker_code)]:
@@ -257,14 +316,14 @@ def validate_open_weights(by_name, labs, anchors, features, v2_features):
         baseline, _ = leave_lab_out(lambda lab: general_scores(v2_features, lab), bpbs, labs)
         general[key]["matched_v2_mape"] = baseline["mape"]
         code[key], rc = leave_lab_out(lambda lab: code_x, code_bpbs, labs)
-        if key == "tinker":
-            # Keep the leaderboard interval calibration on its original 1,000-document reference.
-            reference = {n: by_name[n]["anpi_bpb"] for n in tinker}
-            _, rg = leave_lab_out(lambda lab: general_scores(features, lab), reference, labs)
         gen_r.extend(rg)
         code_r.extend(rc)
     return {
         "general": general,
+        "code_hard": hard,
+        "tinker_sensitivity": sensitivity,
+        "tinker_routes": {n: a["model_id"] for n, a in archives.items()},
+        "elie_routes": {n: r["repo"] for n, r in refs.items()},
         "code": code,
         "sigma_x": float(np.sqrt(np.mean(np.square(gen_r)))),
         "sigma_x_code": float(np.sqrt(np.mean(np.square(code_r)))),
@@ -274,11 +333,12 @@ def validate_open_weights(by_name, labs, anchors, features, v2_features):
 
 
 def x_code(m):
-    return float(np.log(max(1e-4, 1.0 - m["code_acc"] / 100.0)))
+    return math.log1p(-m["code_acc"] / 100.0)
 
 
 def build_data() -> dict:
-    hard_accs, hard_counts = load_hard_accs()
+    hard_empty = {}
+    hard_accs, hard_counts = load_hard_accs(hard_empty)
     data = v2p.build_data()
     v1_raw = json.loads(v2p.V1_CAL_PATH.read_text(encoding="utf-8"))
     v1 = {m["name"]: m for m in v1_raw["models"]}
@@ -286,34 +346,51 @@ def build_data() -> dict:
     # Keep published bank weights fixed when a model has missing documents.
     all_by_nm = {m["name"]: m for m in data["models"]}
     labs = {n: m["lab"] for n, m in all_by_nm.items()}
+    # Compare against the actual v2 builder inputs, before v2 display rounding.
+    v2_raw = {m["model_id"]: m for m in json.loads(V2_SUMMARY_PATH.read_text())["models"]}
     v2_features = {
-        n: score_axes(m["acc_ci"] / 100, m["v1_auc"], m["v1_top1"] / 100) for n, m in all_by_nm.items()
+        n: score_axes(v2_raw[m["model_id"]]["acc_ci"], v1[n]["auc"], v1[n]["top1_pct"] / 100)
+        for n, m in all_by_nm.items()
     }
+    rank_ids = {r["item_id"] for r in json.loads(RANK_BANK.read_text())["items"]}
+    assert len(rank_ids) == 954
+    assert sum(len(r) for d, _, r in scoring_bank().values() if d == "code") == 694
     models_v3: list[dict] = []
     for m in data["models"]:
         hkey = m["name"] if m["name"] in hard_accs else ALIAS_TO_HARD.get(m["name"])
         if hkey is None or hkey not in hard_accs:
             continue
-        a_hard = hard_accs[hkey]
-        a_v2 = m["code_acc"] / 100.0
-        a_comb = (a_hard * 820.0 + a_v2 * 694.0) / 1514.0
-        m["n_missing_v2"] = m["n_total"] - m["n_ok"]
-        m["code_acc_v2"] = m["code_acc"]
-        m["code_acc_hard"] = round(a_hard * 100.0, 2)
+        # Reconstruct fractions from saved observations, never from a displayed percentage.
+        mid = m["model_id"]
+        responses = evidence.rows(V2_TRACE_DIR / f"{slug_for(mid)}.jsonl")
+        docs = score_rows(responses).values()
+        m["empty_scored_blanks"] = hard_empty[hkey] + sum(
+            not r["preds"][i].strip() for r in responses if r["ok"]
+            for i, _ in scoring_bank()[r["doc_id"]][2]
+        )
+        rates = domain_rates(docs)
+        code = [r for r in docs if r.domain == "code"]
+        old = Fraction(sum(r.hits for r in code), sum(r.blanks for r in code))
+        hard = hard_accs[hkey]
+        combined = (694 * old + 820 * hard) / 1514
+        ranks, _ = load_traces(mid, rank_ids)
+        first = sum(r["gold_rank"] == 1 for r in ranks)
+        assert len(rates) == 5 and len(docs) == m["n_ok"] and m["n_total"] == 500
+        m["n_ranked"], m["n_first"] = len(ranks), first
+        m["v1_top1"] = 100 * first / len(ranks)
+        m["v1_auc"] = sum(8 - r["gold_rank"] for r in ranks) / (7 * len(ranks))
+        m["n_missing_v2"] = 500 - len(docs)
+        m["code_acc_v2"] = float(100 * old)
+        m["code_acc_hard"] = float(100 * hard)
         m["n_hard_ok"] = hard_counts[hkey]
-        m["n_scored_blanks"] = int(m["n_scored_blanks"]) + hard_counts[hkey] * 10
-        m["n_ok"] = int(m["n_ok"]) + hard_counts[hkey]
-        m["n_total"] = int(m["n_total"]) + 82
-        m["code_acc"] = round(a_comb * 100.0, 2)
+        m["n_scored_blanks"] = sum(r.blanks for r in docs) + hard_counts[hkey] * 10
+        m["n_ok"] = len(docs) + hard_counts[hkey]
+        m["n_total"] = 582
+        m["code_acc"] = float(100 * combined)
+        m["domains"] = {k: 100 * rates[k] for k in sorted(rates)}
         m["domains"]["code"] = m["code_acc"]
-        acc_5dom = (
-            m["domains"]["code"]
-            + m["domains"]["essays"]
-            + m["domains"]["news"]
-            + m["domains"]["papers"]
-            + m["domains"]["reference"]
-        ) / 5.0
-        m["acc_ci"] = round(acc_5dom, 2)
+        m["prose_acc"] = math.fsum(v for k, v in m["domains"].items() if k != "code") / 4
+        m["acc_ci"] = math.fsum(m["domains"].values()) / 5
         models_v3.append(m)
 
     # Standardize cloze and first choice separately on the same 29 references as v2.
@@ -331,22 +408,18 @@ def build_data() -> dict:
         }
     )
     v3_by_nm = {m["name"]: m for m in models_v3}
-    # Use upgraded acc_ci where available in v3, else v2 acc_ci for the 2 non-v3 anchors (Inkling / Ripple 65B Base)
-    feat_all = {}
-    for nm in set(anch29) | set(v3_by_nm):
-        m_ref = v3_by_nm.get(nm) or all_by_nm[nm]
-        feat_all[nm] = score_axes(m_ref["acc_ci"] / 100.0, m_ref["v1_auc"], m_ref["v1_top1"] / 100.0)
-    mu_cl = float(np.mean([feat_all[n][0] for n in anch29]))
-    sd_cl = float(np.std([feat_all[n][0] for n in anch29], ddof=1))
-    mu_t1 = float(np.mean([feat_all[n][2] for n in anch29]))
-    sd_t1 = float(np.std([feat_all[n][2] for n in anch29], ddof=1))
-
+    assert len(anch29) == 29
+    assert set(OPENAI_LOSS) | set(ANTHROPIC_LOSS) <= v3_by_nm.keys()
+    assert len(models_v3) == len(v3_by_nm) == len({m["model_id"] for m in models_v3})
+    feat_all = dict(v2_features)
     for m in models_v3:
-        rc, _rv, rt = feat_all[m["name"]]
-        xd = 0.5 * ((rc - mu_cl) / sd_cl) + 0.5 * ((rt - mu_t1) / sd_t1)
-        m["x_cloze"] = round(float(rc), 4)
-        m["x_dual"] = round(float(xd), 4)
-        m["x_dual_t1"] = round(float(xd), 4)
+        feat_all[m["name"]] = score_axes(m["acc_ci"] / 100, m["v1_auc"], m["n_first"] / m["n_ranked"])
+    mu, sd = anchor_scaling(feat_all, anch29, labs)
+    for m in models_v3:
+        axes = feat_all[m["name"]]
+        z = (axes - mu) / sd
+        m["x_cloze"], m["x_v1"] = float(axes[0]), float(axes[1])
+        m["x_dual"] = m["x_dual_t1"] = float((z[0] + z[2]) / 2)
 
     validation = validate_open_weights(v3_by_nm, labs, anch29, feat_all, v2_features)
     sigma_x_code = validation["sigma_x_code"]
@@ -367,7 +440,7 @@ def build_data() -> dict:
             ),
         }
     )
-    code_shared_fit["sigma_x"] = round(sigma_x_code, 4)
+    code_shared_fit["sigma_x"] = sigma_x_code
 
     oai_lo = min(x_code(m) for m in oai_code_m)
     oai_hi = max(x_code(m) for m in oai_code_m)
@@ -376,7 +449,7 @@ def build_data() -> dict:
 
     for m in models_v3:
         xc = x_code(m)
-        m["x_code"] = round(xc, 4)
+        m["x_code"] = xc
         m["code_scales"] = {}
         for key, lab_name, lo, hi in [
             ("openai", "OpenAI", oai_lo, oai_hi),
@@ -384,10 +457,10 @@ def build_data() -> dict:
         ]:
             fit_k = code_shared_fit["labs"][key]
             same_lab = m["lab"] == lab_name
-            est, iv = predict_shared_log(fit_k, xc, None if same_lab else sigma_x_code)
+            est, iv = predict_shared_log(fit_k, xc, None if same_lab else sigma_x_code, digits=None)
             pub = OPENAI_LOSS.get(m["name"]) if key == "openai" else ANTHROPIC_LOSS.get(m["name"])
             m["code_scales"][key] = {
-                "est": round(est, 4),
+                "est": est,
                 "pub": pub,
                 "extrap": bool(xc < lo - 1e-9 or xc > hi + 1e-9),
                 "interval": iv,
@@ -412,15 +485,15 @@ def build_data() -> dict:
                 sf = fit_shared_slope_wls({"openai": (sub_x, sub_y), "anthropic": (other_x, other_y)})
             else:
                 sf = fit_shared_slope_wls({"openai": (other_x, other_y), "anthropic": (sub_x, sub_y)})
-            est, (ilo, ihi) = predict_shared_log(sf["labs"][lab_key], x_code(m), None)
+            est, (ilo, ihi) = predict_shared_log(sf["labs"][lab_key], x_code(m), digits=None)
             meas = loss_map[m["name"]]
             rows.append(
                 {
                     "name": m["name"],
                     "measured": meas,
-                    "predicted": round(est, 4),
-                    "interval": [round(ilo, 4), round(ihi, 4)],
-                    "error_pct": round(100.0 * (est - meas) / meas, 2),
+                    "predicted": est,
+                    "interval": [ilo, ihi],
+                    "error_pct": 100.0 * (est - meas) / meas,
                 }
             )
         return rows
@@ -441,7 +514,7 @@ def build_data() -> dict:
         sm["fit"] = code_shared_fit["labs"][key]
         sm["fit_ols"] = code_shared_fit["ols"][key]
         sm["n_anchors"] = len(ch_rows)
-        sm["loo_mape"] = round(float(np.mean([abs(r["error_pct"]) for r in ch_rows])), 2)
+        sm["loo_mape"] = float(np.mean([abs(r["error_pct"]) for r in ch_rows]))
         sm["loo_covered"] = sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in ch_rows)
         sm["holdouts"] = ch_rows
         within_w = [
@@ -479,6 +552,9 @@ def build_data() -> dict:
         "provider",
         "n_ok",
         "n_scored_blanks",
+        "empty_scored_blanks",
+        "n_first",
+        "n_ranked",
         "n_total",
         "asl3_blocked",
         "acc_ci",
@@ -505,8 +581,10 @@ def build_data() -> dict:
         "n_missing_v2",
     ]
     models = [{k: m[k] for k in fields} for m in sorted(models_v3, key=lambda m: m["x_dual"])]
-    for i, m in enumerate(models, 1):
-        m["rank"] = i
+    for axis, field in [("x_dual", "rank"), ("x_code", "code_rank")]:
+        order = sorted(models, key=lambda m: m[axis])
+        for i, m in enumerate(order):
+            m[field] = order[i - 1][field] if i and m[axis] == order[i - 1][axis] else i + 1
     meta = {
         "version": "ANPI v3",
         "n_models": len(models),
@@ -528,37 +606,16 @@ def build_data() -> dict:
     return {"meta": meta, "models": models}
 
 
-# Tinker, 2026-12-14. Byte-weighted BPB on the 82 unmasked Clean-82 excerpts.
-# These targets are for the chart only. The code calibration uses the original 200 documents.
-CODE_HARD_BPB = {
-    "Kimi K3.1 Pro": 0.32191822,
-    "DeepSeek V4.1 Flash (1017)": 0.36686295,
-    "Kimi K2.6": 0.39012083,
-    "GLM-5.3": 0.39375753,
-    "GLM-5.3 Flash": 0.39557477,
-    "Nemotron 3 Ultra Base": 0.40223731,
-    "Qwen3.8-27B": 0.41784289,
-    "Inkling 2 Mini": 0.425108,
-    "Nemotron 3 Super Base": 0.44698582,
-    "Nemotron 3.5 Lightning": 0.52126855
-}
-
-
 def render_code_hard_chart(data):
-    labs = {r["name"]: r["lab"] for r in data["meta"]["honest"]["general"]["tinker"]["rows"]}
-    assert labs.keys() == CODE_HARD_BPB.keys()
-    scores = {m["name"]: x_code(m) for m in data["models"] if m["name"] in labs}
-    result, _ = leave_lab_out(lambda lab: scores, CODE_HARD_BPB, labs)
-    rows = sorted(result["rows"], key=lambda row: -row["measured"])
-    covered = sum(r["interval"][0] <= r["measured"] <= r["interval"][1] for r in rows)
+    result = data["meta"]["honest"]["code_hard"]
     return f"""    <div class="prose">
-      <p><b>Open-weight models (Frontier Code).</b> We compared ANPI v3 with Tinker’s measured BPB on 82 Code‑Hard excerpts. Holding out one lab at a time gave a mean absolute percentage error of {result['mape']:.2f}%. The 95% prediction intervals covered {covered} of {len(rows)} measured losses.</p>
+      <p><b>Open-weight models (Frontier Code).</b> We used the full 1,514-blank Frontier Code score to predict Tinker’s BPB on the 82 unmasked Code-Hard excerpts. Holding out one lab at a time gave a mean absolute percentage error of {result['mape']:.2f}%. The 95% prediction intervals covered {result['covered']} of {result['n']} measured losses.</p>
     </div>
     <div class="chart"><svg id="codeHardChart" role="img" aria-label="Code-Hard measured and lab-held-out bits per byte with 95% prediction intervals" viewBox="0 0 760 360"></svg></div>
     <p class="cap">Filled dots show measured bits per byte. Open diamonds show ANPI estimates with the model’s entire lab held out. Whiskers show 95% prediction intervals.</p>
     <script>
       document.addEventListener("DOMContentLoaded", () => {{
-        renderLossChart("codeHardChart", {json.dumps(rows)}, {{step: 0.05, openWeight: true}});
+        renderLossChart("codeHardChart", H.code_hard.rows.slice().sort((a, b) => b.measured - a.measured), {{step: 0.05, openWeight: true}});
       }});
     </script>
 """
@@ -570,12 +627,28 @@ def render_html(data):
     oai, ant = m["code_scales"]
     elie, tinker = h["general"]["elie"], h["general"]["tinker"]
     lo, hi = sorted((elie["mape"], tinker["mape"]))
-    page = v2p.render_template(
+    extra = h["tinker_sensitivity"]["plus_vl"]
+    all_matches = h["tinker_sensitivity"]["all_matches"]
+    return v2p.render_template(
         {
             "ICON": '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23232627%22/%3E%3Cpath d=%22M6 25L15 6H17L26 25H22L20 20H12L10 25ZM13.3 17H18.7L16 10Z%22 fill=%22%23fff%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E"/>\n',
             "VERSION": "v3",
-            "V2_ACTIVE": "",
-            "V3_ACTIVE": ' class="active" aria-current="page"',
+            "FLOOR_MODELS": "GPT-5.1 Codex and GPT-5.2 Codex",
+            "HARD_CHART": render_code_hard_chart(data),
+            "GENERAL_CORPUS": (
+                "1,060 documents. We added 60 Code-Hard excerpts to the original 1,000 documents "
+                "and counted the 22 overlapping excerpts only once"
+            ),
+            "RANK_COUNT": " &middot; ${m.n_first} first choices in ${m.n_ranked} rankings",
+            "SENSITIVITY": (
+                '      <details><summary>How much does the choice of Tinker models matter?</summary>'
+                f'<p>Both plots use the same {tinker["n"]} models from {tinker["labs"]} labs. Adding the earlier '
+                f'v2 holdout Nemotron 3.5 Super VL gives {extra["general"]["mape"]:.2f}% General error and '
+                f'{extra["code_hard"]["mape"]:.2f}% Code-Hard error. Including GPT-OSS 20B and 120B as well '
+                f'gives {all_matches["general"]["mape"]:.2f}% and {all_matches["code_hard"]["mape"]:.2f}% '
+                f'across all {all_matches["general"]["n"]} matches. The two GPT-OSS endpoints have unusually high '
+                'raw-text BPB on the full corpus. Each comparison refits the model with one lab held out.</p></details>'
+            ),
             "DEFAULT_MODE": "code",
             "SCALES": "code_scales",
             "SIGMA": "H.sigma_x",
@@ -597,16 +670,18 @@ def render_html(data):
             "LOLO_COHORTS": f"Elie-{elie['n']} &amp; Tinker-{tinker['n']}",
             "CALIBRATION": (
                 f"Holding out each lab in turn gives mean absolute percentage errors of {elie['mape']:.2f}% "
-                f"on {elie['n']} Elie models (down from {elie['matched_v2_mape']:.2f}% in v2) and "
+                f"on {elie['n']} Elie models (v2 scored {elie['matched_v2_mape']:.2f}%) and "
                 f"{tinker['mape']:.2f}% on the {tinker['n']} Tinker models plotted below "
                 f"(v2 scored {tinker['matched_v2_mape']:.2f}% on the same corpus). "
+                f"The 95% prediction intervals covered {tinker['covered']} of {tinker['n']} Tinker measurements. "
+                '<a href="https://eliebak.com/pretraining-index">Elie Bakouch’s Uncheatable Eval</a> uses a separate corpus. '
                 "We exclude the test lab from both score standardization and the BPB fit. "
                 "These are cross-validation results on known models."
             ),
             "DOCS": "582 documents from November and December 2026. Score up to 5,514 of the 5,820 blank predictions.",
             "BANK": (
-                "Code contributes 20% of the five-domain cloze score. Combine the two code accuracies with fixed "
-                "weights of 694 and 820 blanks even when responses are missing. The 82 new excerpts come from "
+                "The original 100 code excerpts contribute 694 scored blanks. Code-Hard adds 82 excerpts with ten blanks each. "
+                "We combine bank accuracies with fixed weights of 694 and 820 even when responses are missing. Each of the five domains has 20% weight. The new excerpts come from "
                 "67 commits (22 excerpts from November and 60 from December). The replay accepts a saved reasoning "
                 "count of zero, with a one-token allowance for Step 5. Some collectors also recorded missing telemetry as zero. "
                 f"{m['n_hard_complete']} of {m['n_models']} models completed all 82 excerpts "
@@ -616,33 +691,30 @@ def render_html(data):
             ),
             "UNCERTAINTY": (
                 f"We estimate cross-lab scatter separately for Code and General from {h['sigma_x_n']} "
-                f"lab-held-out comparisons across {h['n_distinct']} distinct open models. Code uses code bits per byte "
-                "and General uses overall bits per byte. The 95% intervals are approximate and coverage on new labs may differ."
+                f"lab-held-out comparisons across {h['n_distinct']} distinct leaderboard entries. Tinker contributes 260 code documents for Code and "
+                "1,060 documents for General. For Elie we use repository code and the five-domain Uncheatable Eval. The intervals are approximate. The observations overlap across panels and coverage on new labs may differ."
             ),
             "BLOCKED": "m.n_missing_v2",
             "HARD_NOTE": (
+                'm.empty_scored_blanks ? `${m.empty_scored_blanks} empty answer slots counted as misses.` : "",\n      '
                 'm.n_hard_ok < 82 ? `Code-Hard excludes ${82 - m.n_hard_ok} of 82 excerpts.` : "",\n      '
             ),
-            "READING": "Small score gaps are uncertain, especially when comparing different labs.",
+            "READING": (
+                "A model held out of the published-loss fit can have a sibling in training. Small gaps are uncertain, "
+                "especially across labs. Some names refer to a model family. "
+                "For example, Elie measures base weights for Nemotron Super and Ultra while Tinker measures served "
+                "checkpoints. Hover over a Tinker point to see the route. The checks hold out labs. The scored documents can overlap with the cloze bank."
+            ),
             "THEME_JS": (ROOT / "docs/theme.js").read_text().rstrip(),
             "SERVED_LIMIT": "The tests measure the served model. Post-training can affect both cloze and continuation answers.",
             "DATA": json.dumps(data, ensure_ascii=False),
         }
     )
-    page = page.replace(
-        "on the 1,000-document corpus.",
-        "on 1,060 documents. We added 60 Code-Hard excerpts to the original 1,000 documents "
-        "and counted the 22 overlapping excerpts only once.",
-    )
-    after_published = '    <div id="publishedAccuracy"></div>\n'
-    assert page.count(after_published) == 1
-    return page.replace(after_published, after_published + render_code_hard_chart(data))
-
 
 def main() -> None:
     data = build_data()
     page = render_html(data)
-    OUT_JSON.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    OUT_JSON.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     OUT_V3.write_text(page, encoding="utf-8")
     OUT_IDX.write_text(page, encoding="utf-8")
     m = data["meta"]
@@ -651,6 +723,8 @@ def main() -> None:
         print(
             f"{scale['label']} LOO: {scale['loo_mape']:.2f}% ({scale['loo_covered']}/{scale['n_anchors']} covered)"
         )
+    hard = m["honest"]["code_hard"]
+    print(f"Tinker Code-Hard LOLO: {hard['mape']:.2f}% on {hard['n']} models")
     for corpus, series in m["honest"]["general"].items():
         print(f"{corpus} General LOLO: {series['mape']:.2f}% on {series['n']} models")
 

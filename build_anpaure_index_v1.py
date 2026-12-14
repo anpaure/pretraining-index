@@ -39,7 +39,7 @@ from statistics import NormalDist
 
 import numpy as np
 
-from anpi_v2 import evidence
+from anpi_v2 import evidence, version_picker
 from pplx_protocol_a.rank_stats import spearman
 
 from pplx_protocol_a.nce_bpb import CLEAN_RE, is_strict_ranking as is_strict_valid
@@ -944,6 +944,7 @@ def build() -> None:
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
+    picker = version_picker("v1")
     html = f"""<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -1103,6 +1104,9 @@ def build() -> None:
     .nav-links {{ display: none; }}
     .nav-mob {{ display: inline-flex; }}
   }}
+{picker["VERSION_CSS"]}
+  @media (max-width: 490px) {{ .nav-mob {{ display: none; }} .nav-inner {{ gap: 6px; }} }}
+  @media (max-width: 380px) {{ .wordmark {{ font-size: 16px; }} }}
   .theme-btn {{
     width: 30px; height: 30px; border: 0; border-radius: 7px;
     background: transparent; color: var(--ink-2);
@@ -1579,6 +1583,7 @@ def build() -> None:
         </a>
       </div>
       <span class="upd">28 Nov 2026</span>
+{picker["VERSION_MENU"]}
       <button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>
@@ -1587,6 +1592,9 @@ def build() -> None:
     </div>
   </div>
 </nav>
+<script>
+{picker["VERSION_JS"]}
+</script>
 
 <main class="wrap">
   <header class="hero">

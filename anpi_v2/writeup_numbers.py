@@ -137,10 +137,12 @@ def compute() -> dict:
         b_af, a_af = np.polyfit(ax[:-5], ant_ly[:-5], 1)
         b_t, a_t = np.polyfit([xval(feat[n], w) for n in open12], [math.log(y_open[n]) for n in open12], 1)
         be = {b["name"]: (math.exp(a_t + b_t * xval(b["feat"], w)) / b["wb_bpb"] - 1.0) * 100.0 for b in blind}
+        residuals = _loo(ox, oai_ly)
         mixes[mix] = {
             "weights": list(w),
             "oai_r": round(float(np.corrcoef(ox, oai_ly)[0, 1]), 4),
-            "oai_loo": round(_mape(_loo(ox, oai_ly), 0), 2),
+            "oai_loo": round(_mape(residuals, 0), 2),
+            "oai_max": round(float(np.max(np.abs(np.expm1(residuals)))) * 100, 2),
             "oai_up2": round(_mape(a_u + b_u * ox[8:], oai_ly[8:]), 2),
             "ant_r": round(float(np.corrcoef(ax, ant_ly)[0, 1]), 4),
             "ant_rho": round(spearman(ax, ant_ly), 3),

@@ -4,12 +4,12 @@
 
 ## Summary
 
-OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. Anthropic has also published pretraining loss on its own codebase for eleven matched releases. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto both labs' published loss scales via a shared-slope log-linear fit. Lower is better within each column.
+OpenAI has published base-model log-perplexity for 21 matched models across the [original chart](https://openai.com/index/perplexity-and-intelligence/) and [additional releases](https://x.com/_aidan_clark_/status/2129076217538367724). Anthropic has also published pretraining loss on its own codebase for eleven matched releases. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto both labs' published loss scales via a shared-slope log-linear fit. Lower is better within each column.
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
 - **Coverage.** 115 models from 21 labs (74 closed, 41 open-weight).
-- **OpenAI models.** With each published value held out in turn, standalone calibration is off by 1.38% on average (3.60% at worst), and the shared-slope fit is off by 1.41%. Predicting the two strongest models from the other eight gives 2.69%.
+- **OpenAI models.** With each published value held out in turn, standalone calibration is off by 1.38% on average (3.60% at worst), and the shared-slope fit is off by 1.41%. Predicting the two strongest models from the other 19 gives 2.69%.
 - **Anthropic models (post-freeze).** Published after v2 was frozen, eleven matched Claude releases give 1.37% standalone leave-one-out error and 1.36% under the shared-slope fit (11 of 11 inside their 95% intervals). Predicting the two strongest from the other nine gives 0.76% (0.70% shared-slope).
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives 1.7% to 2.1% for the published metric, and 2.2% to 2.5% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is 2.1% for the four inside the calibrated range and 4.3% overall, because the two smallest were under-predicted by 6% and 12%.
@@ -50,7 +50,7 @@ GPT-6.3 Astra ran on OpenAI's Chat Completions API at low reasoning effort and t
 
 For each model, let c = ln(1 − blank accuracy) and r = −Φ⁻¹(share ranked first), where Φ⁻¹ is the inverse normal distribution function. Each is standardized using the mean and standard deviation of a fixed set of 29 reference models (OpenAI's ten and 19 open-weight models), and the two are averaged into one score x. The reference set is frozen so that adding a model never moves another model's score.
 
-A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's ten models (b = 0.0582 ± 0.0031) and [Anthropic's eleven matched Claude releases](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) (b = 0.0686 ± 0.0075) share the same slope within sampling noise (ratio 1.180, Welch t = +1.29). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = 0.0597 ± 0.0028, with a_OpenAI = −0.1184 and a_Anthropic = −1.2712). Dropping the redundant fourth parameter improves leave-one-out error on both labs (1.38% to 1.41% on OpenAI; 1.37% to 1.36% on Anthropic) and stabilizes lower-range Anthropic estimates. Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and Anthropic's anchors cover the top of the leaderboard (#1 Claude Fable 5.2 through #32 Claude Sonnet 4.5 are in-range).
+A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's 21 models (b = 0.0582 ± 0.0031) and [Anthropic's eleven matched Claude releases](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) (b = 0.0686 ± 0.0075) share the same slope within sampling noise (ratio 1.180, Welch t = +1.29). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = 0.0597 ± 0.0028, with a_OpenAI = −0.1184 and a_Anthropic = −1.2712). The shared slope changes leave-one-out error (1.38% to 1.41% on OpenAI; 1.37% to 1.36% on Anthropic). Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and the common slope does not establish a common loss scale.
 
 ### 2.4 Error bars
 
@@ -60,24 +60,24 @@ On each lab's scale, that lab's own models get the fit's 95% prediction interval
 
 ### 3.1 OpenAI's published values
 
-The score correlates with the log of OpenAI's ten published values at r = +0.992 (Spearman +0.960).
+The score correlates with the log of OpenAI's 21 published values at r = +0.975 (Spearman +0.953). The table fits OpenAI alone and orders releases by measured loss.
 
-| Hold-out test on OpenAI's ten published values | v2 | v1 ranking score |
+| Hold-out test on OpenAI's 21 published values | v2 | v1 ranking score |
 | --- | ---: | ---: |
 | Each value held out in turn (worst case) | 1.38% (3.60%) | 1.35% (4.26%) |
 | Every pair held out (worst case) | 1.38% (4.13%) | 1.35% (4.39%) |
 | Every triple held out (worst case) | 1.39% (4.63%) | 1.35% (4.54%) |
-| Two strongest predicted from the other eight | 2.69% | 2.24% |
-| Three strongest predicted from the other seven | 2.16% | 1.66% |
-| Two weakest predicted from the other eight | 2.10% | 2.15% |
-| Middle four predicted from the outer six | 1.41% | 1.09% |
-| Five newest predicted from the five oldest | 2.14% | 1.43% |
+| Two strongest predicted from the other 19 | 2.69% | 2.24% |
+| Three strongest predicted from the other 18 | 2.16% | 1.66% |
+| Two weakest predicted from the other 19 | 2.10% | 2.15% |
+| Middle four predicted from the other 17 | 1.03% | 1.38% |
+| Five strongest predicted from the other 16 | 2.14% | 1.43% |
 
-21 of the ten published values fall inside their interval (19 when each is held out). The last row is the exception to the pattern: a line fitted to the five oldest models, which sit close together, cannot be extended across the whole range, and misses the newest model by 2.7%.
+The shared-slope intervals cover 21 of 21 values in sample and 19 of 21 with each model held out. The last row tests extrapolation to lower losses. Its split uses measured loss order, so it cannot measure forecasting performance.
 
 ### 3.1b Anthropic's published values (post-freeze)
 
-Anthropic published pretraining losses on its own codebase for eleven matched Claude releases after ANPI v2 was frozen, providing a closed-frontier validation set with zero metric-selection bias. The v2 score correlates with the log of Anthropic's eleven values at r = +0.951 (Spearman +0.916) and beats v1 on every hold-out split below.
+Anthropic published pretraining losses on its own codebase for eleven matched Claude releases after ANPI v2 was frozen, providing a post-freeze check of the v2 score. The v2 score correlates with the log of Anthropic's eleven values at r = +0.951 (Spearman +0.916) and beats v1 on every hold-out split below.
 
 | Hold-out test on Anthropic's eleven published values (post-freeze) | v2 | v1 ranking score |
 | --- | ---: | ---: |
@@ -88,9 +88,9 @@ Anthropic published pretraining losses on its own codebase for eleven matched Cl
 | Three strongest predicted from the other eight | 1.54% | 1.43% |
 | Two weakest predicted from the other nine | 1.82% | 2.81% |
 | Middle four predicted from the outer seven | 1.75% | 2.12% |
-| Five newest predicted from the six oldest | 1.46% | 4.45% |
+| Five strongest predicted from the other six | 1.46% | 4.45% |
 
-The table above fits Anthropic alone by least squares. Transferring OpenAI's frozen slope directly to Anthropic with only a one-parameter intercept shift gives 1.37% leave-one-out error, and the shared-slope weighted fit cuts Anthropic leave-one-out error from 1.37% to 1.36% (11 of 11 inside their 95% intervals), two-strongest extrapolation to 0.70%, and five-newest extrapolation from 1.46% to 0.99%.
+The table above fits Anthropic alone by least squares. Transferring the original ten-model OpenAI slope directly to Anthropic with only a one-parameter intercept shift gives 1.37% leave-one-out error, and the shared-slope fit with 21 OpenAI anchors changes Anthropic leave-one-out error from 1.37% to 1.36% (11 of 11 inside their 95% intervals). With the original ten OpenAI anchors, the shared fit gives two-strongest extrapolation error of 0.70%, and five-strongest extrapolation from 1.46% to 0.99%.
 
 ### 3.2 Open-weight models, with a whole lab held out
 
@@ -138,7 +138,7 @@ A positive gap means the second model of the pair is estimated weaker. The three
 
 ### 4.1 Other ways to combine the same two tests
 
-Six scores can be built from the two tests. All were evaluated on identical data.
+The six candidate scores use the same data. For comparability with the original benchmark results, Sections 4.1 and 4.2 use the original ten OpenAI references unless otherwise stated.
 
 | Score built from the two tests | OpenAI, each held out | OpenAI, two strongest | Anthropic, each held out | Anthropic, two strongest | Elie, lab held out | Ours, lab held out | Held-out, in range | Held-out, all seven |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -158,9 +158,9 @@ The same tests applied to three public proxies. The ANPI columns are computed fr
 | Test | ANPI v2 | ANPI v1 | AA-Omniscience | SimpleQA-Verified | Mercor, six exams |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | OpenAI's ten values: Pearson / Spearman correlation | +0.992 / +0.960 | +0.990 / +0.997 | +0.880 / +0.997 | +0.913 / +0.900 | +0.852 / +0.930 |
-| OpenAI, each held out (worst case) | 1.38% (3.6%) | 1.35% (4.3%) | 3.27% (6.4%) | 2.69% (6.0%) | 3.61% (7.0%) |
+| OpenAI, each held out (worst case) | 0.79% (1.4%) | 0.85% (1.8%) | 3.27% (6.4%) | 2.69% (6.0%) | 3.61% (7.0%) |
 | OpenAI with o3 as an eleventh value, each held out | 0.78% (1.5%) | 0.88% (1.9%) | 3.14% (6.5%) | 2.95% (6.4%) | 3.73% (7.6%) |
-| OpenAI, two strongest predicted from the rest | 2.69% | 2.24% | 8.55% | 7.27% | 8.68% |
+| OpenAI, two strongest predicted from the rest | 0.74% | 1.43% | 8.55% | 7.27% | 8.68% |
 | o3 against GPT-4.1, which share a base | 0.29% | 0.77% | 3.44% | 5.18% | 6.89% |
 | Elie's open-weight BPB, lab held out | 1.68% | 3.41% | 4.72% | too few shared | not tested |
 | Score change when reasoning is allowed | not measured | not measured | 8 to 10 points | o3 +18 points | o3 +21 points |
@@ -203,7 +203,7 @@ We withdrew the estimated error floor and comparisons that used these continuati
 
 - **One direct measurement.** On the full documents, Qwen3.5-9B had 2.7% higher BPB than Qwen3.5-9B Base. A single pair cannot establish a general post-training effect.
 - **Some served weights break on raw text.** gpt-oss-120b and gpt-oss-20b measure 1.36 and 1.40 BPB, and Inkling Small 1.02, while their black-box scores look ordinary. For these models it is the white-box number that is unusable.
-- **Two open-weight rulers are not the same thing as OpenAI's.** OpenAI's ten values are for base models. The open-weight BPB we measure is mostly on post-trained weights.
+- **Two open-weight rulers are not the same thing as OpenAI's.** OpenAI reports base-model losses. The open-weight BPB we measure is mostly on post-trained weights.
 
 ## 6. Reasoning-off protocols and what they cost
 

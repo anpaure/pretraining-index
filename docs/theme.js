@@ -3,7 +3,7 @@
   const root = document.documentElement;
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
   const site = new URL("./", location.href);
-  const pagePath = /^(?:(?:index|v1|v2|writeup|anpaure_pretraining_index)(?:\.html)?)?$/;
+  const pagePath = /^(?:(?:index|v1|v2|v3|writeup|anpaure_pretraining_index)(?:\.html)?)?$/;
   const valid = value => value === "light" || value === "dark";
 
   function savedTheme() {

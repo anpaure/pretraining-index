@@ -1,0 +1,9 @@
+  .ver-switch { position: relative; flex: none; font: 500 12px/1 var(--mono); }
+  .ver-button { color: var(--ink); font: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 7px; }
+  .ver-button svg { width: 10px; }
+  .ver-button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .ver-list { position: absolute; top: calc(100% + 6px); right: 0; width: 104px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  .ver-list a { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-radius: 5px; }
+  .ver-list[hidden] { display: none; }
+  .ver-list a.active::after { content: "✓"; }
+  .ver-button:hover, .ver-list a:hover, .ver-list a:focus-visible { background: var(--subtle); }

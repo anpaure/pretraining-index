@@ -184,16 +184,14 @@ def fit_ols_log(xs: np.ndarray, ys: np.ndarray) -> dict:
     }
 
 
-def predict_ols_log(fit: dict, x: float) -> tuple[float, list[float]]:
+def predict_ols_log(fit: dict, x: float, *, digits: int | None = 4) -> tuple[float, list[float]]:
     ly_hat = fit["a"] + fit["b"] * x
     se = math.sqrt(
         fit["s2"] * (1.0 + 1.0 / fit["n"] + ((x - fit["xbar"]) ** 2) / fit["sxx"])
     )
     half = fit["tcrit"] * se
-    return math.exp(ly_hat), [
-        round(math.exp(ly_hat - half), 4),
-        round(math.exp(ly_hat + half), 4),
-    ]
+    interval = [math.exp(ly_hat - half), math.exp(ly_hat + half)]
+    return math.exp(ly_hat), interval if digits is None else [round(v, digits) for v in interval]
 
 
 def fit_shared_slope_wls(
@@ -265,7 +263,7 @@ def fit_shared_slope_wls(
 
 
 def predict_shared_log(
-    lab_fit: dict, x: float, sigma_x: float | None = None
+    lab_fit: dict, x: float, sigma_x: float | None = None, *, digits: int | None = 4
 ) -> tuple[float, list[float]]:
     """Predict on one lab's shared-slope scale, with within-lab or cross-lab 95% interval."""
     ly_hat = lab_fit["a"] + lab_fit["b"] * x
@@ -277,10 +275,8 @@ def predict_shared_log(
             (lab_fit["tcrit"] ** 2) * (lab_fit["s2"] + fit_var)
             + (1.96 * lab_fit["b"] * sigma_x) ** 2
         )
-    return math.exp(ly_hat), [
-        round(math.exp(ly_hat - half), 4),
-        round(math.exp(ly_hat + half), 4),
-    ]
+    interval = [math.exp(ly_hat - half), math.exp(ly_hat + half)]
+    return math.exp(ly_hat), interval if digits is None else [round(v, digits) for v in interval]
 
 
 def stress_suite(xs: np.ndarray, ys: np.ndarray) -> dict:
@@ -309,8 +305,8 @@ def stress_suite(xs: np.ndarray, ys: np.ndarray) -> dict:
     up3, up3_s = eval_split(idx[:-3], idx[-3:])
     dn2, dn2_s = eval_split(idx[2:], idx[:2])
     dn3, dn3_s = eval_split(idx[3:], idx[:3])
-    mid4_te = [3, 4, 5, 6]
-    mid3_te = [4, 5, 6]
+    mid4_te = idx[(n - 4) // 2 : (n - 4) // 2 + 4]
+    mid3_te = idx[(n - 3) // 2 : (n - 3) // 2 + 3]
     mid4, mid4_s = eval_split([j for j in idx if j not in mid4_te], mid4_te)
     mid3, mid3_s = eval_split([j for j in idx if j not in mid3_te], mid3_te)
     fwd5, fwd5_s = eval_split(idx[:-5], idx[-5:])

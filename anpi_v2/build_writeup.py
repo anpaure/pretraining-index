@@ -116,20 +116,21 @@ def render_markdown() -> str:
     winners = "; ".join(f"{label[k]} is best on {' and '.join(v)}" for k, v in wins.items())
     pub = [r for r in cal["models"] if r["oai_exact"]]
     n_in = sum(r["interval"][0] <= r["oai_pub"] <= r["interval"][1] for r in pub)
-    cover = (f"All ten published values fall inside their interval, and {'all ten' if h['oai_loo_covered'] == 10 else str(h['oai_loo_covered'])} still do when each is held out."
-             if n_in == 10 else f"{n_in} of the ten published values fall inside their interval ({h['oai_loo_covered']} when each is held out).")
+    n_pub = len(pub)
+    cover = (f"The shared-slope intervals cover {n_in} of {n_pub} values in sample "
+             f"and {h['oai_loo_covered']} of {n_pub} with each model held out.")
 
     oai_tbl = _table(
-        ["Hold-out test on OpenAI's ten published values", "v2", "v1 ranking score"],
+        [f"Hold-out test on OpenAI's {n_pub} published values", "v2", "v1 ranking score"],
         [
             ["Each value held out in turn (worst case)", f"{st['loo_mean']:.2f}% ({st['loo_max']:.2f}%)", f"{sv['loo_mean']:.2f}% ({sv['loo_max']:.2f}%)"],
             ["Every pair held out (worst case)", f"{st['l2o_mean']:.2f}% ({st['l2o_max']:.2f}%)", f"{sv['l2o_mean']:.2f}% ({sv['l2o_max']:.2f}%)"],
             ["Every triple held out (worst case)", f"{st['l3o_mean']:.2f}% ({st['l3o_max']:.2f}%)", f"{sv['l3o_mean']:.2f}% ({sv['l3o_max']:.2f}%)"],
-            ["Two strongest predicted from the other eight", f"{st['up2_mean']:.2f}%", f"{sv['up2_mean']:.2f}%"],
-            ["Three strongest predicted from the other seven", f"{st['up3_mean']:.2f}%", f"{sv['up3_mean']:.2f}%"],
-            ["Two weakest predicted from the other eight", f"{st['dn2_mean']:.2f}%", f"{sv['dn2_mean']:.2f}%"],
-            ["Middle four predicted from the outer six", f"{st['mid4_mean']:.2f}%", f"{sv['mid4_mean']:.2f}%"],
-            ["Five newest predicted from the five oldest", f"{st['fwd5_mean']:.2f}%", f"{sv['fwd5_mean']:.2f}%"],
+            [f"Two strongest predicted from the other {n_pub - 2}", f"{st['up2_mean']:.2f}%", f"{sv['up2_mean']:.2f}%"],
+            [f"Three strongest predicted from the other {n_pub - 3}", f"{st['up3_mean']:.2f}%", f"{sv['up3_mean']:.2f}%"],
+            [f"Two weakest predicted from the other {n_pub - 2}", f"{st['dn2_mean']:.2f}%", f"{sv['dn2_mean']:.2f}%"],
+            [f"Middle four predicted from the other {n_pub - 4}", f"{st['mid4_mean']:.2f}%", f"{sv['mid4_mean']:.2f}%"],
+            [f"Five strongest predicted from the other {n_pub - 5}", f"{st['fwd5_mean']:.2f}%", f"{sv['fwd5_mean']:.2f}%"],
         ],
     )
     ant_tbl = _table(
@@ -142,7 +143,7 @@ def render_markdown() -> str:
             ["Three strongest predicted from the other eight", f"{ant_st['up3_mean']:.2f}%", f"{ant_sv['up3_mean']:.2f}%"],
             ["Two weakest predicted from the other nine", f"{ant_st['dn2_mean']:.2f}%", f"{ant_sv['dn2_mean']:.2f}%"],
             ["Middle four predicted from the outer seven", f"{ant_st['mid4_mean']:.2f}%", f"{ant_sv['mid4_mean']:.2f}%"],
-            ["Five newest predicted from the six oldest", f"{ant_st['fwd5_mean']:.2f}%", f"{ant_sv['fwd5_mean']:.2f}%"],
+            ["Five strongest predicted from the other six", f"{ant_st['fwd5_mean']:.2f}%", f"{ant_sv['fwd5_mean']:.2f}%"],
         ],
     )
     open_tbl = _table(
@@ -173,15 +174,15 @@ def render_markdown() -> str:
     )
     ext_cols = ["ANPI v2", "ANPI v1"] + list(EXTERNAL)
     v2c = {
-        "oai_r": f"{live['oai_r']:+.3f} / {live['oai_rho']:+.3f}", "loo": f"{st['loo_mean']:.2f}% ({st['loo_max']:.1f}%)",
-        "loo11": f"{x['oai11']['Dual-T1']['loo']:.2f}% ({x['oai11']['Dual-T1']['max']:.1f}%)", "up2": f"{st['up2_mean']:.2f}%", "o3": f"{abs(o3['dual']):.2f}%",
+        "oai_r": f"{live['oai_r']:+.3f} / {live['oai_rho']:+.3f}", "loo": f"{live['oai_loo']:.2f}% ({live['oai_max']:.1f}%)",
+        "loo11": f"{x['oai11']['Dual-T1']['loo']:.2f}% ({x['oai11']['Dual-T1']['max']:.1f}%)", "up2": f"{live['oai_up2']:.2f}%", "o3": f"{abs(o3['dual']):.2f}%",
         "elie": f"{h['fixed']['elie14']:.2f}%",
         "reasoning": "not measured", "top": f"{f52['acc_ci']:.1f}% / {f52['v1_top1']:.1f}%",
         "cost": f"${1 + t['cloze_cost_top12_usd'][0]:.0f} to ${3 + t['cloze_cost_top12_usd'][1]:.0f}",
     }
     v1c = {
-        "oai_r": f"{v1m['oai_r']:+.3f} / {v1m['oai_rho']:+.3f}", "loo": f"{sv['loo_mean']:.2f}% ({sv['loo_max']:.1f}%)",
-        "loo11": f"{x['oai11']['v1 AUC']['loo']:.2f}% ({x['oai11']['v1 AUC']['max']:.1f}%)", "up2": f"{sv['up2_mean']:.2f}%", "o3": f"{abs(o3['v1']):.2f}%",
+        "oai_r": f"{v1m['oai_r']:+.3f} / {v1m['oai_rho']:+.3f}", "loo": f"{v1m['oai_loo']:.2f}% ({v1m['oai_max']:.1f}%)",
+        "loo11": f"{x['oai11']['v1 AUC']['loo']:.2f}% ({x['oai11']['v1 AUC']['max']:.1f}%)", "up2": f"{v1m['oai_up2']:.2f}%", "o3": f"{abs(o3['v1']):.2f}%",
         "elie": f"{v1m['elie_lolo']:.2f}%", "reasoning": "not measured",
         "top": f"{rank_leader['v1_top1']:.1f}%", "cost": V1_RANKING_COST,
     }
@@ -219,12 +220,12 @@ def render_markdown() -> str:
 
 ## Summary
 
-OpenAI has published base-model log-perplexity for ten of its models and argued that it is the cleanest single measure of pretraining progress. Anthropic has also published pretraining loss on its own codebase for eleven matched releases. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto both labs' published loss scales via a shared-slope log-linear fit. Lower is better within each column.
+OpenAI has published base-model log-perplexity for {n_pub} matched models across the [original chart](https://openai.com/index/perplexity-and-intelligence/) and [additional releases](https://x.com/_aidan_clark_/status/2129076217538367724). Anthropic has also published pretraining loss on its own codebase for eleven matched releases. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto both labs' published loss scales via a shared-slope log-linear fit. Lower is better within each column.
 
 This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.
 
 - **Coverage.** {t['n_models']} models from {t['n_labs']} labs ({t['n_closed']} closed, {t['n_open']} open-weight).
-- **OpenAI models.** With each published value held out in turn, standalone calibration is off by {st['loo_mean']:.2f}% on average ({st['loo_max']:.2f}% at worst), and the shared-slope fit is off by {h['oai_loo_mape_shared']:.2f}%. Predicting the two strongest models from the other eight gives {st['up2_mean']:.2f}%.
+- **OpenAI models.** With each published value held out in turn, standalone calibration is off by {st['loo_mean']:.2f}% on average ({st['loo_max']:.2f}% at worst), and the shared-slope fit is off by {h['oai_loo_mape_shared']:.2f}%. Predicting the two strongest models from the other {n_pub - 2} gives {st['up2_mean']:.2f}%.
 - **Anthropic models (post-freeze).** Published after v2 was frozen, eleven matched Claude releases give {ant['loo_mape_ols']:.2f}% standalone leave-one-out error and {ant['loo_mape']:.2f}% under the shared-slope fit ({ant_cov} of {ant['fit']['n']} inside their 95% intervals). Predicting the two strongest from the other nine gives {ant_st['up2_mean']:.2f}% ({ad['shared_ant_up2']:.2f}% shared-slope).
 - **Other labs.** On open-weight models whose perplexity can be measured directly, holding out one lab at a time gives {h['fixed']['elie14']:.1f}% to {h['fixed']['open12']:.1f}% for the published metric, and {nest_e['lolo_mean']:.1f}% to {nest_t['lolo_mean']:.1f}% when the choice of metric is also made without the held-out lab.
 - **Held-out test.** Seven open-weight models were measured after the method was frozen. The error is {bl['mean_abs_in_range']:.1f}% for the {_word(bl['n_in_range'])} inside the calibrated range and {bl['mean_abs_all']:.1f}% overall, because the two smallest were under-predicted by {abs(small[1]['err_pct']):.0f}% and {abs(small[0]['err_pct']):.0f}%.
@@ -265,7 +266,7 @@ GPT-6.3 Astra ran on OpenAI's Chat Completions API at low reasoning effort and t
 
 For each model, let c = ln(1 − blank accuracy) and r = −Φ⁻¹(share ranked first), where Φ⁻¹ is the inverse normal distribution function. Each is standardized using the mean and standard deviation of a fixed set of 29 reference models (OpenAI's ten and 19 open-weight models), and the two are averaged into one score x. The reference set is frozen so that adding a model never moves another model's score.
 
-A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's ten models (b = {m['oai_fits']['dual']['b']:.4f} ± {sh['se_b_oai']:.4f}) and [Anthropic's eleven matched Claude releases]({ant['source']}) (b = {ant['fit_ols']['b']:.4f} ± {sh['se_b_ant']:.4f}) share the same slope within sampling noise (ratio {sh['slope_ratio']:.3f}, Welch t = {sh['slope_welch_t']:+.2f}). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = {sh['b']:.4f} ± {sh['se_b']:.4f}, with a_OpenAI = {str(round(t['oai_fit']['a'], 4)).replace('-', '−')} and a_Anthropic = {str(round(t['ant_fit']['a'], 4)).replace('-', '−')}). Dropping the redundant fourth parameter improves leave-one-out error on both labs ({st['loo_mean']:.2f}% to {h['oai_loo_mape_shared']:.2f}% on OpenAI; {ant['loo_mape_ols']:.2f}% to {ant['loo_mape']:.2f}% on Anthropic) and stabilizes lower-range Anthropic estimates. Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and Anthropic's anchors cover the top of the leaderboard (#1 Claude Fable 5.2 through #32 Claude Sonnet 4.5 are in-range).
+A straight line maps the score onto each published scale: ln(estimate) = a_lab + b·x. Fitted separately by least squares, OpenAI's {n_pub} models (b = {m['oai_fits']['dual']['b']:.4f} ± {sh['se_b_oai']:.4f}) and [Anthropic's eleven matched Claude releases]({ant['source']}) (b = {ant['fit_ols']['b']:.4f} ± {sh['se_b_ant']:.4f}) share the same slope within sampling noise (ratio {sh['slope_ratio']:.3f}, Welch t = {sh['slope_welch_t']:+.2f}). Because two labs give statistically indistinguishable frontier slopes, the leaderboard fits a two-step inverse-variance weighted shared slope (b = {sh['b']:.4f} ± {sh['se_b']:.4f}, with a_OpenAI = {str(round(t['oai_fit']['a'], 4)).replace('-', '−')} and a_Anthropic = {str(round(t['ant_fit']['a'], 4)).replace('-', '−')}). The shared slope changes leave-one-out error ({st['loo_mean']:.2f}% to {h['oai_loo_mape_shared']:.2f}% on OpenAI; {ant['loo_mape_ols']:.2f}% to {ant['loo_mape']:.2f}% on Anthropic). Every model, including the anchors, is ranked on this fitted estimate. The two columns use different evaluation datasets and units, and the common slope does not establish a common loss scale.
 
 ### 2.4 Error bars
 
@@ -275,19 +276,19 @@ On each lab's scale, that lab's own models get the fit's 95% prediction interval
 
 ### 3.1 OpenAI's published values
 
-The score correlates with the log of OpenAI's ten published values at r = {live['oai_r']:+.3f} (Spearman {live['oai_rho']:+.3f}).
+The score correlates with the log of OpenAI's {n_pub} published values at r = {m['oai_fits']['dual']['r']:+.3f} (Spearman {m['oai_fits']['dual']['rho']:+.3f}). The table fits OpenAI alone and orders releases by measured loss.
 
 {oai_tbl}
 
-{cover} The last row is the exception to the pattern: a line fitted to the five oldest models, which sit close together, cannot be extended across the whole range, and misses the newest model by {abs(st['fwd5_signed'][-1]):.1f}%.
+{cover} The last row tests extrapolation to lower losses. Its split uses measured loss order, so it cannot measure forecasting performance.
 
 ### 3.1b Anthropic's published values (post-freeze)
 
-Anthropic published pretraining losses on its own codebase for eleven matched Claude releases after ANPI v2 was frozen, providing a closed-frontier validation set with zero metric-selection bias. The v2 score correlates with the log of Anthropic's eleven values at r = {live['ant_r']:+.3f} (Spearman {live['ant_rho']:+.3f}) and beats v1 on every hold-out split below.
+Anthropic published pretraining losses on its own codebase for eleven matched Claude releases after ANPI v2 was frozen, providing a post-freeze check of the v2 score. The v2 score correlates with the log of Anthropic's eleven values at r = {live['ant_r']:+.3f} (Spearman {live['ant_rho']:+.3f}) and beats v1 on every hold-out split below.
 
 {ant_tbl}
 
-The table above fits Anthropic alone by least squares. Transferring OpenAI's frozen slope directly to Anthropic with only a one-parameter intercept shift gives {ad['one_param_transfer_loo']:.2f}% leave-one-out error, and the shared-slope weighted fit cuts Anthropic leave-one-out error from {ant['loo_mape_ols']:.2f}% to {ant['loo_mape']:.2f}% ({ant_cov} of {ant['fit']['n']} inside their 95% intervals), two-strongest extrapolation to {ad['shared_ant_up2']:.2f}%, and five-newest extrapolation from {ant_st['fwd5_mean']:.2f}% to {ad['shared_ant_fwd5']:.2f}%.
+The table above fits Anthropic alone by least squares. Transferring the original ten-model OpenAI slope directly to Anthropic with only a one-parameter intercept shift gives {ad['one_param_transfer_loo']:.2f}% leave-one-out error, and the shared-slope fit with {n_pub} OpenAI anchors changes Anthropic leave-one-out error from {ant['loo_mape_ols']:.2f}% to {ant['loo_mape']:.2f}% ({ant_cov} of {ant['fit']['n']} inside their 95% intervals). With the original ten OpenAI anchors, the shared fit gives two-strongest extrapolation error of {ad['shared_ant_up2']:.2f}%, and five-strongest extrapolation from {ant_st['fwd5_mean']:.2f}% to {ad['shared_ant_fwd5']:.2f}%.
 
 ### 3.2 Open-weight models, with a whole lab held out
 
@@ -317,7 +318,7 @@ A positive gap means the second model of the pair is estimated weaker. The three
 
 ### 4.1 Other ways to combine the same two tests
 
-Six scores can be built from the two tests. All were evaluated on identical data.
+The six candidate scores use the same data. For comparability with the original benchmark results, Sections 4.1 and 4.2 use the original ten OpenAI references unless otherwise stated.
 
 {mix_tbl}
 
@@ -365,7 +366,7 @@ We withdrew the estimated error floor and comparisons that used these continuati
 
 - **One direct measurement.** On the full documents, {h['base_pair']['served']} had {h['base_pair']['bpb_tax_pct']:.1f}% higher BPB than {h['base_pair']['base']}. A single pair cannot establish a general post-training effect.
 - **Some served weights break on raw text.** gpt-oss-120b and gpt-oss-20b measure {gss[0]['anpi_bpb']:.2f} and {gss[1]['anpi_bpb']:.2f} BPB, and {collapse['name']} {collapse['measured']:.2f}, while their black-box scores look ordinary. For these models it is the white-box number that is unusable.
-- **Two open-weight rulers are not the same thing as OpenAI's.** OpenAI's ten values are for base models. The open-weight BPB we measure is mostly on post-trained weights.
+- **Two open-weight rulers are not the same thing as OpenAI's.** OpenAI reports base-model losses. The open-weight BPB we measure is mostly on post-trained weights.
 
 ## 6. Reasoning-off protocols and what they cost
 
