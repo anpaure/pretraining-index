@@ -187,6 +187,21 @@ class TestTraceAnswerHealth(unittest.TestCase):
         self.assertEqual(totals["v1_runner_models"], len(runner_ids))
         self.assertEqual(totals["v1_ranking_models"], len(self.health))
 
+    def test_v3_only_answer_patterns(self) -> None:
+        # These releases are absent from the frozen v1 registry used by setUpClass.
+        from anpi_v2.build_v3_page import V3_ONLY
+
+        for mid in V3_ONLY:
+            with self.subTest(model=mid):
+                h = compute_model_health(mid, self.items_by_id)
+                self.assertIsNotNone(h)
+                self.assertEqual(h["n"], len(self.items_by_id))
+                for metric, limit in THRESHOLDS.items():
+                    self.assertLess(h[metric], limit, metric)
+                for metric in ("auc", "tail_auc", "min_dom_auc"):
+                    self.assertGreater(h[metric], 0.5, metric)
+                self.assertGreaterEqual(h["uniq_perm_pct"], 50)
+
     def test_all_live_models_above_chance_overall_and_tail(self) -> None:
         """No model may exhibit inverted ranking overall (AUC <= 0.50) or in the tail (ranks 2..8 <= 0.50)."""
         self.assertGreaterEqual(len(self.health), 80)

@@ -44,7 +44,7 @@ class V3Validation(unittest.TestCase):
                 first += position == 1
             self.assertEqual((first, len(ranks)), (m["n_first"], m["n_ranked"]), name)
             self.assertAlmostEqual(100 * first / len(ranks), m["v1_top1"], places=12)
-        self.assertEqual(accepted, 99088)
+        self.assertEqual(accepted, 100042)
         for name, pct in [("GPT-6.3 Astra", 59.7), ("GPT-5.1", 29.5), ("Nemotron 3.5 Super VL Base", 22.7)]:
             self.assertEqual(round(self.by[name]["v1_top1"], 1), pct)
 
@@ -54,8 +54,8 @@ class V3Validation(unittest.TestCase):
                 d["domain"] != "code" or not re.search(r"\b" + re.escape(a) + r"\b", d["masked_text"], re.I)]
                 for d in bank}
         self.assertEqual(sum(map(len, keep.values())), 4694)
-        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 572762)
-        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1316)
+        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 578276)
+        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1327)
         for name, row in self.by.items():
             directory = v3.V3_CLOZE_DIR if row["model_id"] in v3.V3_ONLY else V2_TRACE_DIR
             path = directory / (row["model_id"].replace("/", "__").replace(":", "_") + ".jsonl")
@@ -115,6 +115,47 @@ class V3Validation(unittest.TestCase):
                         {"provider": "other"}, {"model_id": self.by["DeepSeek V4.1 Flash (1017)"]["model_id"]}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 v3.check_live_rows(mid, [dict(row, **invalid)], {row["doc_id"]})
+
+    def test_mistral_flash_prefill_and_telemetry(self):
+        from anpi_v2.run_cloze_v2 import parse_cloze_output
+        from anpi_v2.run_code_hard_openai import parse_10
+
+        mid = "mistralai/mistral-5-flash"
+        m = self.by["Mistral 5 Flash"]
+        self.assertEqual((m["model_id"], m["lab"], m["access"]), (mid, "Mistral", "open"))
+        self.assertFalse(m["anpi_exact"] or m["is_elie"])
+        self.assertIsNone(m["anpi_bpb"])
+        self.assertIsNone(m["elie_bpb"])
+        self.assertNotIn(m["name"], self.meta["honest"]["standardization_anchors"])
+        requests = set()
+        for folder, count in [(v3.RANK_TRACE_DIR, 954), (v3.V3_CLOZE_DIR, 500), (v3.TRACE_DIR, 82)]:
+            rows = evidence.rows(folder / (v3.slug_for(mid) + ".jsonl"))
+            self.assertEqual(len(rows), count)
+            for r in rows:
+                self.assertEqual((r["model_id"], r["provider"]), (mid, "Mistral"))
+                self.assertIs(r["cot_leak"], False)
+                self.assertEqual(r["finish_reason"], "stop")
+                self.assertEqual(r["zero_cot_mode"], "assistant_prefill")
+                self.assertEqual(r["reasoning_effort"], "low")
+                for field in ("r_tok", "raw_r_tok"):
+                    self.assertIs(type(r[field]), int)
+                    self.assertEqual(r[field], 0)
+                self.assertRegex(r["request_sha256"], r"^[0-9a-f]{64}$")
+                requests.add(r["request_sha256"])
+                prefix = "Ranking:" if folder == v3.RANK_TRACE_DIR else "1:"
+                self.assertEqual(r["assistant_prefill"].rstrip(), prefix)
+                self.assertTrue(r["provider_content"].startswith(prefix))
+                if folder == v3.RANK_TRACE_DIR:
+                    self.assertEqual(r["raw"], r["provider_content"].removeprefix(prefix).strip())
+                    self.assertRegex(r["raw"], r"^[A-H](?:\s*,\s*[A-H]){7}$")
+                else:
+                    self.assertEqual(r["raw"], r["provider_content"].strip())
+                    if folder == v3.TRACE_DIR:
+                        self.assertEqual(parse_10(r["raw"]), r["preds"])
+                    else:
+                        parsed = parse_cloze_output(r["raw"])
+                        self.assertEqual([parsed.get(i, "") for i in range(1, 11)], r["preds"])
+        self.assertEqual(len(requests), 1536)
 
     def test_telemetry_and_minimum_sample(self):
         docs = json.loads(v3.BENCH_PATH.read_text())["docs"]
@@ -189,7 +230,7 @@ class V3Validation(unittest.TestCase):
             'id="versionList" hidden',
             "3.80%",
             "23 lab-held-out comparisons across 17 distinct",
-            "102 of 104",
+            "103 of 105",
             "5,820",
             "m.n_missing_v2",
         ]:
