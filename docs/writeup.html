@@ -167,7 +167,7 @@
 <article>
   <div class="kicker">Technical report &middot; ANPI v2 &middot; December 5, 2026</div>
   <h1>Measuring Pretraining Perplexity Through a Black Box</h1>
-<p><strong>Leaderboard:</strong> <a href="./">anpaure.github.io/pretraining-index</a> · <strong>Code and raw traces:</strong> <a href="https://github.com/anpaure/pretraining-index">github.com/anpaure/pretraining-index</a> · Technical report for ANPI v2, corrected December 13, 2026</p>
+<p><strong>Leaderboard:</strong> <a href="./">pretraining-index.github.io</a> · <strong>Code and raw traces:</strong> <a href="https://github.com/anpaure/pretraining-index">github.com/anpaure/pretraining-index</a> · Technical report for ANPI v2, corrected December 13, 2026</p>
 <h2>Summary</h2>
 <p>OpenAI has published base-model log-perplexity for 21 matched models across the <a href="https://openai.com/index/perplexity-and-intelligence/">original chart</a> and <a href="https://x.com/_aidan_clark_/status/2129076217538367724">additional releases</a>. Anthropic has also published pretraining loss on its own codebase for eleven matched releases. Frontier APIs generally omit the token probabilities needed to measure base-model loss directly. The Anpaure Pretraining Index (ANPI) estimates it from behaviour alone. Each model takes two text-prediction tests with reasoning switched off, and the leaderboard maps its combined score onto both labs' published loss scales via a shared-slope log-linear fit. Lower is better within each column.</p>
 <p>This report describes version 2 of the method, how accurate it is, what limits that accuracy, and how it compares with other proxies.</p>

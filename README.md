@@ -1,6 +1,8 @@
 # Anpaure Pretraining Index (ANPI) & Black-Box Perplexity Harness
 
-**Live Interactive Leaderboard:** https://anpaure.github.io/pretraining-index/ · **Technical Writeup:** https://anpaure.github.io/pretraining-index/writeup.html (`WRITEUP.md`)
+**Live Interactive Leaderboard:** https://pretraining-index.github.io/ · **Technical Writeup:** https://pretraining-index.github.io/writeup.html (`WRITEUP.md`)
+
+Publish the contents of `docs/` and `anpaure_pretraining_index.html` (as `v1.html`) to the root of [the Pages repository](https://github.com/pretraining-index/pretraining-index.github.io) on `main`. This repository’s `gh-pages` branch forwards existing links to the new site.
 
 The [v3 leaderboard](docs/v3.html) covers 105 models. General ANPI averages two standardized scores, five-domain cloze and first-choice continuation accuracy. The reference set stays fixed at 29 models. Two references without Code-Hard responses retain their v2 values for standardization only. Frontier Code combines the 694 retained v2 blanks with the [820 Code-Hard blanks](runs/anpi_code_hard_clean82.json). Each bank uses its observed accuracy with fixed weights of 694 and 820, even for incomplete runs.
 

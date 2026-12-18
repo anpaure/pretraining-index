@@ -25,7 +25,7 @@ NUM_PATH = ROOT / "runs" / "anpi_v2_writeup_numbers.json"
 OUT_MD = ROOT / "WRITEUP.md"
 OUT_HTML = ROOT / "docs" / "writeup.html"
 
-SITE = "https://anpaure.github.io/pretraining-index"
+SITE = "https://pretraining-index.github.io"
 REPO = "https://github.com/anpaure/pretraining-index"
 
 # External proxies, computed on November 27, 2026 from each benchmark's public results.
@@ -216,7 +216,7 @@ def render_markdown() -> str:
 
     return f"""# Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, corrected December 13, 2026
+**Leaderboard:** [pretraining-index.github.io]({SITE}/) · **Code and raw traces:** [github.com/anpaure/pretraining-index]({REPO}) · Technical report for ANPI v2, corrected December 13, 2026
 
 ## Summary
 

@@ -232,7 +232,7 @@ class V3Validation(unittest.TestCase):
             '<section id="citation"',
             '<pre id="citationText">@misc{anpaure2026anpi,',
             '{{Anpaure Pretraining Index (ANPI)}}',
-            '{https://anpaure.github.io/pretraining-index/}',
+            '{https://pretraining-index.github.io/}',
             'Copy BibTeX</button>',
             "3.80%",
             "23 lab-held-out comparisons across 17 distinct",

@@ -1,6 +1,6 @@
 # Measuring Pretraining Perplexity Through a Black Box
 
-**Leaderboard:** [anpaure.github.io/pretraining-index](https://anpaure.github.io/pretraining-index/) · **Code and raw traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index) · Technical report for ANPI v2, corrected December 13, 2026
+**Leaderboard:** [pretraining-index.github.io](https://pretraining-index.github.io/) · **Code and raw traces:** [github.com/anpaure/pretraining-index](https://github.com/anpaure/pretraining-index) · Technical report for ANPI v2, corrected December 13, 2026
 
 ## Summary
 
@@ -282,4 +282,4 @@ python3 -m unittest discover -s tests
 
 ## Earlier version
 
-Version 1 used the ranking test alone, scored by the whole ranking. Its analysis, including the derivation of the ranking score and the variance decomposition, is kept unchanged in [WRITEUP_V1.md](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP_V1.md), and its leaderboard at [v1.html](https://anpaure.github.io/pretraining-index/v1.html).
+Version 1 used the ranking test alone, scored by the whole ranking. Its analysis, including the derivation of the ranking score and the variance decomposition, is kept unchanged in [WRITEUP_V1.md](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP_V1.md), and its leaderboard at [v1.html](https://pretraining-index.github.io/v1.html).
