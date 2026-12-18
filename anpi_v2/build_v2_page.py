@@ -686,6 +686,9 @@ def render_html(data: dict) -> str:
     fills = {
         "ICON": "",
         "VERSION": 'v2',
+        "CITE_CSS": "",
+        "CITE_LINK": "",
+        "CITATION": "",
         "FLOOR_MODELS": "o3, GPT-5.1 Codex and GPT-5.2 Codex",
         "HARD_CHART": "",
         "GENERAL_CORPUS": "the 1,000-document corpus",

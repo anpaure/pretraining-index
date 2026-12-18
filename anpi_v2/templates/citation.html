@@ -1,0 +1,33 @@
+
+  <section id="citation" aria-labelledby="citationTitle">
+    <div class="citation-head">
+      <h2 class="sec-title" id="citationTitle">Citation</h2>
+      <button class="ver-button cite-btn" type="button" id="copyCitation" aria-live="polite" hidden>Copy BibTeX</button>
+    </div>
+    <pre id="citationText">@misc{anpaure2026anpiv3,
+  author = {{anpaure}},
+  title  = {{Anpaure Pretraining Index (ANPI v3)}},
+  year   = {2026},
+  url    = {https://anpaure.github.io/pretraining-index/v3.html}
+}</pre>
+    <script>
+      (() => {
+        const button = document.getElementById("copyCitation");
+        const citation = document.getElementById("citationText");
+        const label = button.textContent;
+        button.hidden = false;
+        let reset;
+        button.addEventListener("click", async () => {
+          clearTimeout(reset);
+          try {
+            await navigator.clipboard.writeText(citation.textContent.trim());
+            button.textContent = "Copied";
+          } catch {
+            window.getSelection().selectAllChildren(citation);
+            button.textContent = "Text selected";
+          }
+          reset = setTimeout(() => { button.textContent = label; }, 2000);
+        });
+      })();
+    </script>
+  </section>

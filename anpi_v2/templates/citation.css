@@ -1,0 +1,16 @@
+
+  .cite-btn { font: 500 13px/1 var(--sans); }
+  .cite-btn[hidden] { display: none; }
+  #citation { max-width: 760px; }
+  .citation-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .citation-head .sec-title { margin: 0; }
+  #citationText {
+    margin: 0; padding: 16px; font: 400 13px/1.6 var(--mono);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--subtle); border: 1px solid var(--line); border-radius: 8px;
+  }
+  @media (max-width: 440px) {
+    .wordmark { white-space: normal; text-wrap: balance; font-size: 16px; line-height: 1.08; }
+    .nav-inner, .nav-right { gap: 6px; }
+    #citationText { font-size: 12px; padding: 12px; }
+  }

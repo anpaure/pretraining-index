@@ -125,6 +125,21 @@
   .ver-list[hidden] { display: none; }
   .ver-list a.active::after { content: "✓"; }
   .ver-button:hover, .ver-list a:hover, .ver-list a:focus-visible { background: var(--subtle); }
+  .cite-btn { font: 500 13px/1 var(--sans); }
+  .cite-btn[hidden] { display: none; }
+  #citation { max-width: 760px; }
+  .citation-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .citation-head .sec-title { margin: 0; }
+  #citationText {
+    margin: 0; padding: 16px; font: 400 13px/1.6 var(--mono);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--subtle); border: 1px solid var(--line); border-radius: 8px;
+  }
+  @media (max-width: 440px) {
+    .wordmark { white-space: normal; text-wrap: balance; font-size: 16px; line-height: 1.08; }
+    .nav-inner, .nav-right { gap: 6px; }
+    #citationText { font-size: 12px; padding: 12px; }
+  }
   @media (max-width: 880px) { .nav-links { display: none; } }
   @media (max-width: 380px) { .wordmark { font-size: 16px; } .nav-inner, .nav-right { gap: 6px; } }
   .theme-btn { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
@@ -234,6 +249,7 @@
       <a href="https://github.com/anpaure/pretraining-index" target="_blank" rel="noopener">GitHub</a>
     </div>
     <div class="nav-right">
+      <a class="ver-button cite-btn" href="#citation">Cite</a>
       <div class="ver-switch" id="versionPicker">
         <button type="button" class="ver-button" id="versionBtn" aria-expanded="false" aria-controls="versionList" aria-label="Select ANPI version, current v3">
           v3 <svg aria-hidden="true" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1.5 6 6.5 11 1.5"/></svg>
@@ -335,6 +351,39 @@
         <li>Each lab uses its own corpus and units. The open-weight checks can only approximate how well scores transfer across labs.</li>
       </ul>
     </div>
+  </section>
+
+  <section id="citation" aria-labelledby="citationTitle">
+    <div class="citation-head">
+      <h2 class="sec-title" id="citationTitle">Citation</h2>
+      <button class="ver-button cite-btn" type="button" id="copyCitation" aria-live="polite" hidden>Copy BibTeX</button>
+    </div>
+    <pre id="citationText">@misc{anpaure2026anpiv3,
+  author = {{anpaure}},
+  title  = {{Anpaure Pretraining Index (ANPI v3)}},
+  year   = {2026},
+  url    = {https://anpaure.github.io/pretraining-index/v3.html}
+}</pre>
+    <script>
+      (() => {
+        const button = document.getElementById("copyCitation");
+        const citation = document.getElementById("citationText");
+        const label = button.textContent;
+        button.hidden = false;
+        let reset;
+        button.addEventListener("click", async () => {
+          clearTimeout(reset);
+          try {
+            await navigator.clipboard.writeText(citation.textContent.trim());
+            button.textContent = "Copied";
+          } catch {
+            window.getSelection().selectAllChildren(citation);
+            button.textContent = "Text selected";
+          }
+          reset = setTimeout(() => { button.textContent = label; }, 2000);
+        });
+      })();
+    </script>
   </section>
 </main>
 

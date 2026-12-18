@@ -674,6 +674,9 @@ def render_html(data):
         {
             "ICON": '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23232627%22/%3E%3Cpath d=%22M6 25L15 6H17L26 25H22L20 20H12L10 25ZM13.3 17H18.7L16 10Z%22 fill=%22%23fff%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E"/>\n',
             "VERSION": "v3",
+            "CITE_CSS": (Path(__file__).with_name("templates") / "citation.css").read_text(encoding="utf-8").rstrip(),
+            "CITE_LINK": '      <a class="ver-button cite-btn" href="#citation">Cite</a>\n',
+            "CITATION": (Path(__file__).with_name("templates") / "citation.html").read_text(encoding="utf-8"),
             "FLOOR_MODELS": "GPT-5.1 Codex and GPT-5.2 Codex",
             "HARD_CHART": render_code_hard_chart(data),
             "GENERAL_CORPUS": (
