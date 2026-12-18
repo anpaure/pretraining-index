@@ -1,17 +1,17 @@
 {
   "meta": {
     "version": "ANPI v3",
-    "n_models": 105,
-    "n_labs": 18,
+    "n_models": 106,
+    "n_labs": 19,
     "scoring_rule": "Average five domains equally. Combine observed code bank accuracies with fixed weights 694:820.",
     "n_docs": 582,
     "presented_blanks_per_doc": 10,
     "blanks_per_doc": 10,
     "presented_blanks_per_model": 5820,
     "total_blanks_per_model": 5514,
-    "n_complete": 86,
-    "n_hard_complete": 103,
-    "n_hard_accepted": 8606,
+    "n_complete": 87,
+    "n_hard_complete": 104,
+    "n_hard_accepted": 8688,
     "code_scales": [
       {
         "key": "openai",
@@ -7183,7 +7183,7 @@
       "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 82,
-      "code_rank": 86
+      "code_rank": 87
     },
     {
       "name": "Gemma 4 31B",
@@ -7248,7 +7248,7 @@
       "n_hard_ok": 82,
       "n_missing_v2": 0,
       "rank": 83,
-      "code_rank": 92
+      "code_rank": 93
     },
     {
       "name": "Mistral Medium 3.5",
@@ -7316,6 +7316,71 @@
       "code_rank": 83
     },
     {
+      "name": "ERNIE 5.5 Flash Preview",
+      "model_id": "baidu/ernie-5.5-flash-preview",
+      "lab": "Baidu",
+      "access": "open",
+      "provider": "openrouter",
+      "n_ok": 582,
+      "n_scored_blanks": 5514,
+      "empty_scored_blanks": 13,
+      "n_first": 215,
+      "n_ranked": 954,
+      "n_total": 582,
+      "asl3_blocked": false,
+      "acc_ci": 37.623778071334215,
+      "code_acc": 30.11889035667107,
+      "prose_acc": 39.5,
+      "domains": {
+        "code": 30.11889035667107,
+        "essays": 37.1,
+        "news": 41.699999999999996,
+        "papers": 36.6,
+        "reference": 42.6
+      },
+      "v1_auc": 0.637915543575921,
+      "v1_top1": 22.536687631027252,
+      "x_dual": 0.5541909228762125,
+      "x_dual_t1": 0.5541909228762125,
+      "x_cloze": -0.4719860420695609,
+      "x_v1": -0.49906558754492863,
+      "x_code": -0.35837482157914935,
+      "code_scales": {
+        "openai": {
+          "est": 0.9165118812166563,
+          "pub": null,
+          "extrap": false,
+          "interval": [
+            0.8817089558788701,
+            0.9526885519428627
+          ],
+          "interval_kind": "cross-lab"
+        },
+        "anthropic": {
+          "est": 0.28816905212228305,
+          "pub": null,
+          "extrap": true,
+          "interval": [
+            0.2774629042417076,
+            0.29928830604582307
+          ],
+          "interval_kind": "cross-lab"
+        }
+      },
+      "floor": false,
+      "anpi_exact": false,
+      "anpi_bpb": null,
+      "is_elie": false,
+      "elie_bpb": null,
+      "template_bypass": false,
+      "code_acc_v2": 35.59077809798271,
+      "code_acc_hard": 25.48780487804878,
+      "n_hard_ok": 82,
+      "n_missing_v2": 0,
+      "rank": 85,
+      "code_rank": 86
+    },
+    {
       "name": "Qwen3.8-27B",
       "model_id": "qwen/qwen3.8-27b",
       "lab": "Qwen",
@@ -7377,8 +7442,8 @@
       "code_acc_hard": 23.170731707317074,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 85,
-      "code_rank": 88
+      "rank": 86,
+      "code_rank": 89
     },
     {
       "name": "GPT-5.4 Mini",
@@ -7442,8 +7507,8 @@
       "code_acc_hard": 27.804878048780488,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 86,
-      "code_rank": 87
+      "rank": 87,
+      "code_rank": 88
     },
     {
       "name": "Llama 4 Maverick",
@@ -7507,7 +7572,7 @@
       "code_acc_hard": 29.26829268292683,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 87,
+      "rank": 88,
       "code_rank": 84
     },
     {
@@ -7572,7 +7637,7 @@
       "code_acc_hard": 33.41463414634146,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 88,
+      "rank": 89,
       "code_rank": 73
     },
     {
@@ -7637,7 +7702,7 @@
       "code_acc_hard": 39.75609756097561,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 89,
+      "rank": 90,
       "code_rank": 53
     },
     {
@@ -7702,8 +7767,8 @@
       "code_acc_hard": 22.317073170731707,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 90,
-      "code_rank": 90
+      "rank": 91,
+      "code_rank": 91
     },
     {
       "name": "GPT-4.1 Mini",
@@ -7767,8 +7832,8 @@
       "code_acc_hard": 23.658536585365855,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 91,
-      "code_rank": 89
+      "rank": 92,
+      "code_rank": 90
     },
     {
       "name": "Nemotron 3 Super Base",
@@ -7832,8 +7897,8 @@
       "code_acc_hard": 18.29268292682927,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 92,
-      "code_rank": 96
+      "rank": 93,
+      "code_rank": 97
     },
     {
       "name": "GPT-5 Mini",
@@ -7897,8 +7962,8 @@
       "code_acc_hard": 19.26829268292683,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 93,
-      "code_rank": 93
+      "rank": 94,
+      "code_rank": 94
     },
     {
       "name": "Inkling 2 Mini",
@@ -7962,8 +8027,8 @@
       "code_acc_hard": 22.682926829268293,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 94,
-      "code_rank": 90
+      "rank": 95,
+      "code_rank": 91
     },
     {
       "name": "Gemma 4 26B-A4B",
@@ -8027,8 +8092,8 @@
       "code_acc_hard": 13.414634146341463,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 95,
-      "code_rank": 97
+      "rank": 96,
+      "code_rank": 98
     },
     {
       "name": "Mistral Small 4",
@@ -8092,8 +8157,8 @@
       "code_acc_hard": 18.78048780487805,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 96,
-      "code_rank": 94
+      "rank": 97,
+      "code_rank": 95
     },
     {
       "name": "GPT-4o-mini",
@@ -8157,8 +8222,8 @@
       "code_acc_hard": 9.024390243902438,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 97,
-      "code_rank": 99
+      "rank": 98,
+      "code_rank": 100
     },
     {
       "name": "gpt-oss-120b",
@@ -8222,8 +8287,8 @@
       "code_acc_hard": 19.26829268292683,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 98,
-      "code_rank": 95
+      "rank": 99,
+      "code_rank": 96
     },
     {
       "name": "Phi 4",
@@ -8287,8 +8352,8 @@
       "code_acc_hard": 12.073170731707316,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 99,
-      "code_rank": 98
+      "rank": 100,
+      "code_rank": 99
     },
     {
       "name": "GPT-4.1 Nano",
@@ -8352,8 +8417,8 @@
       "code_acc_hard": 9.634146341463415,
       "n_hard_ok": 82,
       "n_missing_v2": 4,
-      "rank": 100,
-      "code_rank": 102
+      "rank": 101,
+      "code_rank": 103
     },
     {
       "name": "GPT-5.4 Nano",
@@ -8417,8 +8482,8 @@
       "code_acc_hard": 10.487804878048781,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 101,
-      "code_rank": 101
+      "rank": 102,
+      "code_rank": 102
     },
     {
       "name": "gpt-oss-20b",
@@ -8482,8 +8547,8 @@
       "code_acc_hard": 11.829268292682928,
       "n_hard_ok": 82,
       "n_missing_v2": 1,
-      "rank": 102,
-      "code_rank": 100
+      "rank": 103,
+      "code_rank": 101
     },
     {
       "name": "Nemotron 3.5 Lightning",
@@ -8547,8 +8612,8 @@
       "code_acc_hard": 7.804878048780488,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 103,
-      "code_rank": 103
+      "rank": 104,
+      "code_rank": 104
     },
     {
       "name": "Nemotron 3 Nano Base",
@@ -8612,8 +8677,8 @@
       "code_acc_hard": 4.634146341463414,
       "n_hard_ok": 82,
       "n_missing_v2": 0,
-      "rank": 104,
-      "code_rank": 104
+      "rank": 105,
+      "code_rank": 105
     },
     {
       "name": "GPT-5 Nano",
@@ -8677,8 +8742,8 @@
       "code_acc_hard": 4.512195121951219,
       "n_hard_ok": 82,
       "n_missing_v2": 1,
-      "rank": 105,
-      "code_rank": 105
+      "rank": 106,
+      "code_rank": 106
     }
   ]
 }
