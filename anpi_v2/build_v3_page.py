@@ -47,6 +47,7 @@ OUT_JSON = ROOT / "runs" / "anpi_v3_calibrated.json"
 V3_CLOZE_DIR = ROOT / "runs" / "anpi_v3_cloze_traces"
 V3_ONLY = {
     # OpenRouter ID -> display name, lab, weight access, serving provider
+    "prime-intellect/intellect-4": ("INTELLECT-4", "Prime Intellect", "open", "PrimeIntellect"),
     "google/gemini-helium": ("Gemini Helium", "Google", "closed", "Google"),
     "baidu/ernie-5.5-flash-preview": ("ERNIE 5.5 Flash Preview", "Baidu", "open", "Baidu"),
     "mistralai/mistral-5-flash": ("Mistral 5 Flash", "Mistral", "open", "Mistral"),

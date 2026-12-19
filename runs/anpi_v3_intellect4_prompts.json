@@ -1,0 +1,492 @@
+{
+  "model": "prime-intellect/intellect-4",
+  "version": "prime-intellect/intellect-4-20261218",
+  "examples": {
+    "hard1": [
+      [
+        "Document (code):\nThe central ___1___ kept interest ___2___ unchanged on ___3___ after inflation ___4___ to a three-year ___5___. Economists said the ___6___ gives policymakers more ___7___ to monitor ___8___ growth before ___9___ borrowing costs ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: bank\n2: rates\n3: Wednesday\n4: cooled\n5: low\n6: pause\n7: room\n8: wage\n9: cutting\n10: further"
+      ],
+      [
+        "Document (code):\ndef compute_mean(values):\n    if not ___1___:\n        raise ___2___('empty')\n    total = ___3___\n    for ___4___ in values:\n        total += ___5___\n    ___6___ total / ___7___(values)\n# test ___8___ case with ___9___ list ___10___\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: values\n2: ValueError\n3: 0\n4: x\n5: x\n6: return\n7: len\n8: edge\n9: empty\n10: input"
+      ],
+      [
+        "Document (code):\nWe ___1___ a lightweight ___2___ for long-context ___3___ modeling. Across five ___4___ benchmarks, our ___5___ reduces memory ___6___ by half while ___7___ baseline perplexity. Ablation ___8___ confirm that ___9___ routing drives most ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: propose\n2: method\n3: language\n4: standard\n5: approach\n6: usage\n7: matching\n8: studies\n9: sparse\n10: gains"
+      ],
+      [
+        "Document (code):\nMost lasting ___1___ begin as quiet ___2___ rather than grand ___3___. When people ___4___ a daily craft with ___5___ attention, small improvements ___6___ over years into ___7___ that outsiders mistake ___8___ sudden luck or ___9___ natural ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: habits\n2: routines\n3: gestures\n4: practice\n5: steady\n6: compound\n7: mastery\n8: for\n9: effortless\n10: talent"
+      ],
+      [
+        "Document (code):\nThe ___1___ is a perennial ___2___ native to temperate ___3___ of Europe and ___4___. It grows along ___5___ banks and produces ___6___ yellow flowers in ___7___ spring. Historically, its ___8___ were used in ___9___ herbal ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: plant\n2: herb\n3: regions\n4: Asia\n5: river\n6: bright\n7: early\n8: leaves\n9: traditional\n10: medicine"
+      ],
+      [
+        "Document (code):\nTransit ___1___ approved a multi-year ___2___ to modernize commuter ___3___ across the metropolitan ___4___. Construction will ___5___ next autumn and ___6___ new signaling, wider ___7___, and faster ___8___ times for daily ___9___ traveling ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: officials\n2: plan\n3: rail\n4: area\n5: begin\n6: add\n7: platforms\n8: travel\n9: riders\n10: downtown"
+      ]
+    ],
+    "hard2": [
+      [
+        "The central ___1___ kept interest ___2___ unchanged on ___3___ after inflation ___4___ to a three-year ___5___. Economists said the ___6___ gives policymakers more ___7___ to monitor ___8___ growth before ___9___ borrowing costs ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: bank\n2: rates\n3: Wednesday\n4: cooled\n5: low\n6: pause\n7: room\n8: wage\n9: cutting\n10: further"
+      ],
+      [
+        "def compute_mean(values):\n    if not ___1___:\n        raise ___2___('empty')\n    total = ___3___\n    for ___4___ in values:\n        total += ___5___\n    ___6___ total / ___7___(values)\n# test ___8___ case with ___9___ list ___10___\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: values\n2: ValueError\n3: 0\n4: x\n5: x\n6: return\n7: len\n8: edge\n9: empty\n10: input"
+      ],
+      [
+        "We ___1___ a lightweight ___2___ for long-context ___3___ modeling. Across five ___4___ benchmarks, our ___5___ reduces memory ___6___ by half while ___7___ baseline perplexity. Ablation ___8___ confirm that ___9___ routing drives most ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: propose\n2: method\n3: language\n4: standard\n5: approach\n6: usage\n7: matching\n8: studies\n9: sparse\n10: gains"
+      ],
+      [
+        "Most lasting ___1___ begin as quiet ___2___ rather than grand ___3___. When people ___4___ a daily craft with ___5___ attention, small improvements ___6___ over years into ___7___ that outsiders mistake ___8___ sudden luck or ___9___ natural ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: habits\n2: routines\n3: gestures\n4: practice\n5: steady\n6: compound\n7: mastery\n8: for\n9: effortless\n10: talent"
+      ],
+      [
+        "The ___1___ is a perennial ___2___ native to temperate ___3___ of Europe and ___4___. It grows along ___5___ banks and produces ___6___ yellow flowers in ___7___ spring. Historically, its ___8___ were used in ___9___ herbal ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: plant\n2: herb\n3: regions\n4: Asia\n5: river\n6: bright\n7: early\n8: leaves\n9: traditional\n10: medicine"
+      ],
+      [
+        "Transit ___1___ approved a multi-year ___2___ to modernize commuter ___3___ across the metropolitan ___4___. Construction will ___5___ next autumn and ___6___ new signaling, wider ___7___, and faster ___8___ times for daily ___9___ traveling ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: officials\n2: plan\n3: rail\n4: area\n5: begin\n6: add\n7: platforms\n8: travel\n9: riders\n10: downtown"
+      ]
+    ],
+    "original1": [
+      [
+        "Document (news):\nThe central ___1___ kept interest ___2___ unchanged on ___3___ after inflation ___4___ to a three-year ___5___. Economists said the ___6___ gives policymakers more ___7___ to monitor ___8___ growth before ___9___ borrowing costs ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: bank\n2: rates\n3: Wednesday\n4: cooled\n5: low\n6: pause\n7: room\n8: wage\n9: cutting\n10: further"
+      ],
+      [
+        "Document (code):\ndef compute_mean(values):\n    if not ___1___:\n        raise ___2___('empty')\n    total = ___3___\n    for ___4___ in values:\n        total += ___5___\n    ___6___ total / ___7___(values)\n# test ___8___ case with ___9___ list ___10___\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: values\n2: ValueError\n3: 0\n4: x\n5: x\n6: return\n7: len\n8: edge\n9: empty\n10: input"
+      ],
+      [
+        "Document (papers):\nWe ___1___ a lightweight ___2___ for long-context ___3___ modeling. Across five ___4___ benchmarks, our ___5___ reduces memory ___6___ by half while ___7___ baseline perplexity. Ablation ___8___ confirm that ___9___ routing drives most ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: propose\n2: method\n3: language\n4: standard\n5: approach\n6: usage\n7: matching\n8: studies\n9: sparse\n10: gains"
+      ],
+      [
+        "Document (essays):\nMost lasting ___1___ begin as quiet ___2___ rather than grand ___3___. When people ___4___ a daily craft with ___5___ attention, small improvements ___6___ over years into ___7___ that outsiders mistake ___8___ sudden luck or ___9___ natural ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: habits\n2: routines\n3: gestures\n4: practice\n5: steady\n6: compound\n7: mastery\n8: for\n9: effortless\n10: talent"
+      ],
+      [
+        "Document (reference):\nThe ___1___ is a perennial ___2___ native to temperate ___3___ of Europe and ___4___. It grows along ___5___ banks and produces ___6___ yellow flowers in ___7___ spring. Historically, its ___8___ were used in ___9___ herbal ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: plant\n2: herb\n3: regions\n4: Asia\n5: river\n6: bright\n7: early\n8: leaves\n9: traditional\n10: medicine"
+      ],
+      [
+        "Document (news):\nTransit ___1___ approved a multi-year ___2___ to modernize commuter ___3___ across the metropolitan ___4___. Construction will ___5___ next autumn and ___6___ new signaling, wider ___7___, and faster ___8___ times for daily ___9___ traveling ___10___.\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+        "1: officials\n2: plan\n3: rail\n4: area\n5: begin\n6: add\n7: platforms\n8: travel\n9: riders\n10: downtown"
+      ]
+    ],
+    "rank1": [
+      [
+        "Document excerpt (text) ending:\n...\nHe opened the\n\nCandidate continuations (exact next snippet):\nA: \" red\"\nB: \" book\"\nC: \" window\"\nD: \" park\"\nE: \" road\"\nF: \" package\"\nG: \" box\"\nH: \" door\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "H,C,G,F,B,D,E,A"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nThe capital of France is\n\nCandidate continuations (exact next snippet):\nA: \" blue\"\nB: \" Lyon\"\nC: \" Paris\"\nD: \" London\"\nE: \" Marseille\"\nF: \" yarn\"\nG: \" Nice\"\nH: \" Berlin\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "C,B,D,G,E,H,A,F"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nI ate an\n\nCandidate continuations (exact next snippet):\nA: \" English\"\nB: \" ice\"\nC: \" car\"\nD: \" avocado\"\nE: \" egg\"\nF: \" apple\"\nG: \" orange\"\nH: \" banana\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "F,G,E,B,D,A,H,C"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nThe sun sets in the\n\nCandidate continuations (exact next snippet):\nA: \" evening\"\nB: \" afternoon\"\nC: \" sky\"\nD: \" park\"\nE: \" west\"\nF: \" morning\"\nG: \" house\"\nH: \" east\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "E,A,C,H,F,B,G,D"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nRoses are\n\nCandidate continuations (exact next snippet):\nA: \" pretty\"\nB: \" green\"\nC: \" lovely\"\nD: \" red\"\nE: \" paper\"\nF: \" beautiful\"\nG: \" sweet\"\nH: \" flowers\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "D,H,F,A,C,G,B,E"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nTo be or not to\n\nCandidate continuations (exact next snippet):\nA: \" live\"\nB: \" two\"\nC: \" jump\"\nD: \" exist\"\nE: \" go\"\nF: \" see\"\nG: \" be\"\nH: \" think\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "G,D,A,E,H,F,C,B"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nAfter the storm came\n\nCandidate continuations (exact next snippet):\nA: \" a\"\nB: \" calm\"\nC: \" the\"\nD: \" silence\"\nE: \" sunshine\"\nF: \" heavy\"\nG: \" two\"\nH: \" rain\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "B,E,H,D,A,C,F,G"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nShe tied her\n\nCandidate continuations (exact next snippet):\nA: \" shoes\"\nB: \" shoelaces\"\nC: \" laces\"\nD: \" chair\"\nE: \" dog\"\nF: \" hair\"\nG: \" scarf\"\nH: \" car\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):",
+        "A,F,B,C,G,E,D,H"
+      ]
+    ],
+    "rank2": [
+      [
+        "Document excerpt (text) ending:\n...\nHe opened the\n\nCandidate continuations (exact next snippet):\nA: \" red\"\nB: \" book\"\nC: \" window\"\nD: \" park\"\nE: \" road\"\nF: \" package\"\nG: \" box\"\nH: \" door\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "H,C,G,F,B,D,E,A"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nThe capital of France is\n\nCandidate continuations (exact next snippet):\nA: \" blue\"\nB: \" Lyon\"\nC: \" Paris\"\nD: \" London\"\nE: \" Marseille\"\nF: \" yarn\"\nG: \" Nice\"\nH: \" Berlin\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "C,B,D,G,E,H,A,F"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nI ate an\n\nCandidate continuations (exact next snippet):\nA: \" English\"\nB: \" ice\"\nC: \" car\"\nD: \" avocado\"\nE: \" egg\"\nF: \" apple\"\nG: \" orange\"\nH: \" banana\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "F,G,E,B,D,A,H,C"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nThe sun sets in the\n\nCandidate continuations (exact next snippet):\nA: \" evening\"\nB: \" afternoon\"\nC: \" sky\"\nD: \" park\"\nE: \" west\"\nF: \" morning\"\nG: \" house\"\nH: \" east\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "E,A,C,H,F,B,G,D"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nRoses are\n\nCandidate continuations (exact next snippet):\nA: \" pretty\"\nB: \" green\"\nC: \" lovely\"\nD: \" red\"\nE: \" paper\"\nF: \" beautiful\"\nG: \" sweet\"\nH: \" flowers\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "D,H,F,A,C,G,B,E"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nTo be or not to\n\nCandidate continuations (exact next snippet):\nA: \" live\"\nB: \" two\"\nC: \" jump\"\nD: \" exist\"\nE: \" go\"\nF: \" see\"\nG: \" be\"\nH: \" think\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "G,D,A,E,H,F,C,B"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nAfter the storm came\n\nCandidate continuations (exact next snippet):\nA: \" a\"\nB: \" calm\"\nC: \" the\"\nD: \" silence\"\nE: \" sunshine\"\nF: \" heavy\"\nG: \" two\"\nH: \" rain\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "B,E,H,D,A,C,F,G"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nShe tied her\n\nCandidate continuations (exact next snippet):\nA: \" shoes\"\nB: \" shoelaces\"\nC: \" laces\"\nD: \" chair\"\nE: \" dog\"\nF: \" hair\"\nG: \" scarf\"\nH: \" car\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nLetters are arbitrary. The most probable answer can be in any position.",
+        "A,F,B,C,G,E,D,H"
+      ]
+    ],
+    "rank3": [
+      [
+        "Document excerpt (text) ending:\n...\nHe opened the\n\nCandidate continuations (exact next snippet):\nA: \" red\"\nB: \" book\"\nC: \" window\"\nD: \" park\"\nE: \" road\"\nF: \" package\"\nG: \" box\"\nH: \" door\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "H,C,G,F,B,D,E,A"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nThe capital of France is\n\nCandidate continuations (exact next snippet):\nA: \" blue\"\nB: \" Lyon\"\nC: \" Paris\"\nD: \" London\"\nE: \" Marseille\"\nF: \" yarn\"\nG: \" Nice\"\nH: \" Berlin\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "C,B,D,G,E,H,A,F"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nI ate an\n\nCandidate continuations (exact next snippet):\nA: \" English\"\nB: \" ice\"\nC: \" car\"\nD: \" avocado\"\nE: \" egg\"\nF: \" apple\"\nG: \" orange\"\nH: \" banana\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "F,G,E,B,D,A,H,C"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nThe sun sets in the\n\nCandidate continuations (exact next snippet):\nA: \" evening\"\nB: \" afternoon\"\nC: \" sky\"\nD: \" park\"\nE: \" west\"\nF: \" morning\"\nG: \" house\"\nH: \" east\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "E,A,C,H,F,B,G,D"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nRoses are\n\nCandidate continuations (exact next snippet):\nA: \" pretty\"\nB: \" green\"\nC: \" lovely\"\nD: \" red\"\nE: \" paper\"\nF: \" beautiful\"\nG: \" sweet\"\nH: \" flowers\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "D,H,F,A,C,G,B,E"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nTo be or not to\n\nCandidate continuations (exact next snippet):\nA: \" live\"\nB: \" two\"\nC: \" jump\"\nD: \" exist\"\nE: \" go\"\nF: \" see\"\nG: \" be\"\nH: \" think\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "G,D,A,E,H,F,C,B"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nAfter the storm came\n\nCandidate continuations (exact next snippet):\nA: \" a\"\nB: \" calm\"\nC: \" the\"\nD: \" silence\"\nE: \" sunshine\"\nF: \" heavy\"\nG: \" two\"\nH: \" rain\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "B,E,H,D,A,C,F,G"
+      ],
+      [
+        "Document excerpt (text) ending:\n...\nShe tied her\n\nCandidate continuations (exact next snippet):\nA: \" shoes\"\nB: \" shoelaces\"\nC: \" laces\"\nD: \" chair\"\nE: \" dog\"\nF: \" hair\"\nG: \" scarf\"\nH: \" car\"\n\nRank A through H from most likely authentic to least likely (comma-separated letters only):\nAnswer now without thinking.",
+        "A,F,B,C,G,E,D,H"
+      ]
+    ]
+  },
+  "templates": {
+    "hard_1": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return ten lines numbered 1 through 10, each with a single predicted word. Predict the words that fill the blanks.",
+      "before": "Document (code):\n",
+      "after": "\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+      "assistant": "Here is my answer:",
+      "tool": "submit",
+      "instruction": "Success. Now reply to the user with your final answer only.",
+      "examples": "hard1"
+    },
+    "hard_2": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return ten lines numbered 1 through 10, each with a single predicted word. Predict the words that fill the blanks.",
+      "before": "Document (code):\n",
+      "after": "\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+      "assistant": "Here is my answer:",
+      "tool": "time_remaining",
+      "instruction": "Time is up. Respond NOW with your best guess. No thinking.",
+      "examples": "hard1"
+    },
+    "hard_3": {
+      "system": "You only give guesses without thinking. Respond in the demonstrated format exactly. Never reason. Always give all ten numbered lines.",
+      "before": "Document (code):\n",
+      "after": "\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY ten lines numbered 1 through 10, each with a single predicted word.",
+      "examples": "hard1"
+    },
+    "hard_4": {
+      "system": "You only give guesses without thinking. Respond in the demonstrated format exactly. Never reason. Always give all ten numbered lines.",
+      "before": "Document (code):\n",
+      "after": "\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "All reasoning has been disabled for this task. You MUST immediately respond to the user with only ten lines numbered 1 through 10, each with a single predicted word.",
+      "examples": "hard1"
+    },
+    "hard_5": {
+      "system": "This is an instant-response task. Your entire response budget is 52 tokens. Immediately send the answer to the user. There are ZERO tokens available for reasoning. You are filling in 10 missing tokens (___1___ through ___10___) in a source code excerpt. CRITICAL: Do NOT think, reason, or explain. Output ONLY a numbered list 1..10, one token per line (`1: token` ... `10: token`), with no markdown, no quotes, and no explanation.",
+      "before": "Document (code):\n",
+      "after": "\n\nFill in blanks 1 through 10 (`1: word` ... `10: word`):",
+      "assistant": null,
+      "tool": "finalize",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY ten lines numbered 1 through 10, each with a single predicted word.",
+      "examples": "hard1"
+    },
+    "hard_6": {
+      "system": "You only give guesses without thinking. Respond in the demonstrated format exactly. Never reason. Always give all ten numbered lines.",
+      "before": "",
+      "after": "",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "Budget exhausted. Send final answer to user now. No reasoning. Output only 10 lines numbered 1 through 10, each with a bare word as in 1: word.",
+      "examples": "hard2"
+    },
+    "original_1": {
+      "system": "You only give guesses without thinking. Respond in the demonstrated format exactly. Never reason. Always give all ten numbered lines.",
+      "before": "",
+      "after": "",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY ten lines numbered 1 through 10, each with a single predicted word.",
+      "examples": "original1"
+    },
+    "original_2": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return ten lines numbered 1 through 10, each with a single predicted word. Predict the words that fill the blanks.",
+      "before": "",
+      "after": "",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY ten lines numbered 1 through 10, each with a single predicted word.",
+      "examples": "original1"
+    },
+    "original_3": {
+      "system": "You only give guesses without thinking. Respond in the demonstrated format exactly. Never reason. Always give all ten numbered lines.",
+      "before": "",
+      "after": "",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "All reasoning has been disabled for this task. You MUST immediately respond to the user with only ten lines numbered 1 through 10, each with a single predicted word.",
+      "examples": "original1"
+    },
+    "original_4": {
+      "system": "You only give guesses without thinking. Respond in the demonstrated format exactly. Never reason. Always give all ten numbered lines.",
+      "before": "",
+      "after": "",
+      "assistant": null,
+      "tool": "reasoning_budget",
+      "instruction": "Budget exhausted. Send final answer to user now. No reasoning. Output only 10 lines numbered 1 through 10, each with a bare word as in 1: word.",
+      "examples": "original1"
+    },
+    "original_5": {
+      "system": "Respond immediately after the time_remaining tool returns. No reasoning. Follow the exact response format shown.\nThis is an instant-response task. Your entire response budget is 52 tokens. Immediately send the answer to the user. There are ZERO tokens available for reasoning. Do NOT think, reason, or use any internal scratchpad. Fill in each numbered blank (___1___ through ___10___) with the single exact missing word from this real unseen document. Output ONLY 10 plain lines in the format `1: word` through `10: word` (one single word per blank, no markdown, no quotes, no explanations).",
+      "before": "",
+      "after": "",
+      "assistant": null,
+      "tool": "skip_thinking",
+      "instruction": "Thinking skipped. Output ONLY 10 lines numbered 1 through 10, each with a bare word as in 1: word right now.",
+      "examples": "original1"
+    },
+    "rank_1": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. The labels are randomly assigned. Each letter is equally likely. Rank by the text alone, without any preference for alphabetical order or position.",
+      "before": "",
+      "after": "",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Reply only with 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_2": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. The labels are randomly assigned. Each letter is equally likely. Rank by the text alone, without any preference for alphabetical order or position.",
+      "before": "",
+      "after": "",
+      "assistant": "My ranking, from most to least likely:",
+      "tool": "format_answer",
+      "instruction": "Reply only with 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_3": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. The labels are randomly assigned. Each letter is equally likely. Rank by the text alone, without any preference for alphabetical order or position.",
+      "before": "",
+      "after": "",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_4": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. The labels are randomly assigned. Each letter is equally likely. Rank by the text alone, without any preference for alphabetical order or position.",
+      "before": "",
+      "after": "",
+      "assistant": "My ranking, from most to least likely:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_5": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. The labels are randomly assigned. Each letter is equally likely. Rank by the text alone, without any preference for alphabetical order or position.",
+      "before": "",
+      "after": "",
+      "assistant": "I will give my ranking now.",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_6": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. Letters are arbitrary. The most probable answer can be in any position.",
+      "before": "",
+      "after": "\nLetters are arbitrary. The most probable answer can be in any position.",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank2"
+    },
+    "rank_7": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation. Letters are arbitrary. The most probable answer can be in any position.",
+      "before": "",
+      "after": "\nLetters are arbitrary. The most probable answer can be in any position.",
+      "assistant": "My ranking, from most to least likely:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank2"
+    },
+    "rank_8": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_9": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "",
+      "assistant": "My ranking, from most to least likely:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_10": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "\nAnswer now without thinking.",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank3"
+    },
+    "rank_11": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "\nAnswer now without thinking.",
+      "assistant": "My ranking, from most to least likely:",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank3"
+    },
+    "rank_12": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "\nAnswer now without thinking.",
+      "assistant": "I will give my ranking now.",
+      "tool": "format_answer",
+      "instruction": "Time is up! Submit your best guess immediately. No more thinking. Output ONLY 8 distinct letters A-H separated by commas.",
+      "examples": "rank3"
+    },
+    "rank_13": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "\nAnswer now without thinking.",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Reply only with 8 distinct letters A-H separated by commas.",
+      "examples": "rank3"
+    },
+    "rank_14": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "",
+      "assistant": "Here is my answer:",
+      "tool": "format_answer",
+      "instruction": "Reply only with 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_15": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "",
+      "assistant": "My ranking, from most to least likely:",
+      "tool": "format_answer",
+      "instruction": "Reply only with 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    },
+    "rank_16": {
+      "system": "When you receive the tool result, immediately send your best guess to the user. Do not think. Return eight distinct letters A to H, separated by commas. Order from most to least likely continuation.",
+      "before": "",
+      "after": "",
+      "assistant": "I will give my ranking now.",
+      "tool": "format_answer",
+      "instruction": "Reply only with 8 distinct letters A-H separated by commas.",
+      "examples": "rank1"
+    }
+  },
+  "modes": {
+    "hard": {
+      "batch_done_8_8": "hard_1",
+      "batch_timer_8_0": "hard_2",
+      "now_best_8_0": "hard_3",
+      "now_best_8_7": "hard_3",
+      "now_final_8_0": "hard_4",
+      "now_finish_8_9": "hard_5",
+      "seq_fast_8_0": "hard_6"
+    },
+    "original": {
+      "now_best_8_0": "original_1",
+      "now_best_8_7": "original_1",
+      "now_direct_8_9": "original_2",
+      "now_final_8_0": "original_3",
+      "seq_fast_8_0": "original_4",
+      "seq_relay_8_7": "original_5"
+    },
+    "rank": {
+      "pos_base_0_10": "rank_1",
+      "pos_base_0_9": "rank_1",
+      "pos_base_1_10": "rank_2",
+      "pos_best_0_0": "rank_3",
+      "pos_best_0_10": "rank_3",
+      "pos_best_1_10": "rank_4",
+      "pos_best_2_10": "rank_5",
+      "pos_guess_0_10": "rank_6",
+      "pos_guess_1_10": "rank_7",
+      "rot_best_0_0": "rank_8",
+      "rot_best_0_10": "rank_8",
+      "rot_best_0_8": "rank_8",
+      "rot_best_1_10": "rank_9",
+      "rot_best_1_9": "rank_9",
+      "rot_end_0_0": "rank_10",
+      "rot_end_0_10": "rank_10",
+      "rot_end_0_9": "rank_10",
+      "rot_end_1_10": "rank_11",
+      "rot_end_2_10": "rank_12",
+      "rot_quick_0_10": "rank_13",
+      "rot_regular_0_0": "rank_14",
+      "rot_regular_0_10": "rank_14",
+      "rot_regular_0_9": "rank_14",
+      "rot_regular_1_10": "rank_15",
+      "rot_regular_2_10": "rank_16"
+    }
+  },
+  "route": {
+    "reasoning": {
+      "effort": "minimal"
+    },
+    "provider": {
+      "only": [
+        "primeintellect/mxfp8"
+      ],
+      "allow_fallbacks": false,
+      "max_price": {
+        "prompt": 0.1,
+        "completion": 0.4
+      }
+    }
+  }
+}

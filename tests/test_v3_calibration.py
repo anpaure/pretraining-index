@@ -21,6 +21,30 @@ from anpi_v2.writeup_numbers import WB_ANCHOR_DIR, WB_NAME
 from build_anpaure_index_v1 import MODEL_META, load_traces
 
 
+def intellect4_prompt(data, bank, i, prompt, row):
+    """Reconstruct a request from synthetic examples, format cues and a single masked test item."""
+    params = data["templates"][data["modes"][bank][row["mode"]]]
+    name = params["tool"]
+    turns = []
+    for j, (q, answer) in enumerate(data["examples"][params["examples"]]):
+        turns.append((q, answer, f"call_{2 * j + 1}"))
+    if bank == "rank":
+        start = i % 8
+        turns = turns[start:] + turns[:start]
+    turns.append((params["before"] + prompt + params["after"], None, f"call_{2 * len(turns) + 1}"))
+    messages = [dict(role="system", content=params["system"])]
+    for question, answer, call_id in turns:
+        call = dict(id=call_id, type="function", function=dict(name=name, arguments="{}"))
+        messages.append(dict(role="user", content=question))
+        messages.append(dict(role="assistant", content=params["assistant"], tool_calls=[call]))
+        messages.append(dict(role="tool", tool_call_id=call_id, name=name, content=params["instruction"]))
+        if answer is not None:
+            messages.append(dict(role="assistant", content=answer))
+    tool = dict(type="function", function=dict(name=name, parameters=dict(type="object", properties={})))
+    return dict(**data["route"], model=data["model"], temperature=row["temperature"],
+                max_tokens=48 if bank == "rank" else 160, messages=messages, tools=[tool])
+
+
 class V3Validation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -44,7 +68,7 @@ class V3Validation(unittest.TestCase):
                 first += position == 1
             self.assertEqual((first, len(ranks)), (m["n_first"], m["n_ranked"]), name)
             self.assertAlmostEqual(100 * first / len(ranks), m["v1_top1"], places=12)
-        self.assertEqual(accepted, 101950)
+        self.assertEqual(accepted, 102904)
         for name, pct in [("GPT-6.3 Astra", 59.7), ("GPT-5.1", 29.5), ("Nemotron 3.5 Super VL Base", 22.7)]:
             self.assertEqual(round(self.by[name]["v1_top1"], 1), pct)
 
@@ -54,8 +78,8 @@ class V3Validation(unittest.TestCase):
                 d["domain"] != "code" or not re.search(r"\b" + re.escape(a) + r"\b", d["masked_text"], re.I)]
                 for d in bank}
         self.assertEqual(sum(map(len, keep.values())), 4694)
-        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 589304)
-        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1343)
+        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 594818)
+        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1351)
         for name, row in self.by.items():
             directory = v3.V3_CLOZE_DIR if row["model_id"] in v3.V3_ONLY else V2_TRACE_DIR
             path = directory / (row["model_id"].replace("/", "__").replace(":", "_") + ".jsonl")
@@ -77,7 +101,7 @@ class V3Validation(unittest.TestCase):
             self.assertAlmostEqual(row["acc_ci"], statistics.mean(row["domains"].values()), places=12)
             for axis, field in [("x_code", "code_rank"), ("x_dual", "rank")]:
                 self.assertEqual(row[field], 1 + sum(m[axis] < row[axis] for m in self.by.values()), name)
-        self.assertEqual(len({r["code_rank"] for r in self.by.values()}), 97)
+        self.assertEqual(len({r["code_rank"] for r in self.by.values()}), 98)
 
     def test_december_flash_is_an_independent_black_box_measurement(self):
         from anpi_v2.run_cloze_v2 import parse_cloze_output
@@ -115,6 +139,68 @@ class V3Validation(unittest.TestCase):
                         {"provider": "other"}, {"model_id": self.by["DeepSeek V4.1 Flash (1017)"]["model_id"]}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 v3.check_live_rows(mid, [dict(row, **invalid)], {row["doc_id"]})
+
+    def test_intellect4_accepted_responses_and_prompt_replay(self):
+        import hashlib
+        import run_anpaure_v1 as ranking
+        from anpi_v2 import run_cloze_v2 as cloze
+        from anpi_v2.run_code_hard_openai import parse_10
+
+        mid = "prime-intellect/intellect-4"
+        model = self.by["INTELLECT-4"]
+        self.assertEqual((model["model_id"], model["lab"], model["access"]), (mid, "Prime Intellect", "open"))
+        self.assertNotIn(model["name"], self.meta["honest"]["standardization_anchors"])
+        self.assertFalse(model["anpi_exact"] or model["is_elie"])
+        self.assertIsNone(model["anpi_bpb"])
+        self.assertIsNone(model["elie_bpb"])
+        self.assertEqual((model["n_first"], model["empty_scored_blanks"]), (232, 8))
+        self.assertAlmostEqual(model["code_acc"], 100 * 487 / 1514)
+        self.assertAlmostEqual(model["code_acc_hard"], 100 * 223 / 820)
+        config = json.loads((v3.ROOT / "runs/anpi_v3_intellect4_prompts.json").read_text())
+        self.assertEqual(config["model"], mid)
+        self.assertEqual(config["route"]["provider"]["only"], ["primeintellect/mxfp8"])
+        self.assertFalse(config["route"]["provider"]["allow_fallbacks"])
+        self.assertEqual(config["route"]["reasoning"], {"effort": "minimal"})
+        # The eight examples place each letter in each rank exactly once.
+        for name in set(config["modes"]["rank"].values()):
+            examples = config["examples"][config["templates"][name]["examples"]]
+            columns = list(zip(*(answer.split(",") for _, answer in examples), strict=True))
+            self.assertEqual(len(columns), 8)
+            for column in columns:
+                self.assertEqual(sorted(column), list("ABCDEFGH"))
+        requests = set()
+        for bank, folder, corpus, count in [
+            ("rank", v3.RANK_TRACE_DIR, v3.RANK_BANK, 954),
+            ("original", v3.V3_CLOZE_DIR, cloze.BENCH_PATH, 500),
+            ("hard", v3.TRACE_DIR, v3.BENCH_PATH, 82),
+        ]:
+            rows = evidence.rows(folder / (v3.slug_for(mid) + ".jsonl"))
+            questions = json.loads(corpus.read_text())["items" if bank == "rank" else "docs"]
+            self.assertEqual(len(rows), count)
+            for i, (row, item) in enumerate(zip(rows, questions, strict=True)):
+                key = "item_id" if bank == "rank" else "doc_id"
+                self.assertEqual(row[key], item[key])
+                self.assertEqual((row["model_id"], row["provider"]), (mid, "PrimeIntellect"))
+                self.assertEqual(row["zero_cot_mode"], "minimal_tool_format")
+                self.assertEqual(row["finish_reason"], "stop")
+                self.assertIs(row["cot_leak"], False)
+                for field in ("r_tok", "raw_r_tok"):
+                    self.assertIs(type(row[field]), int)
+                    self.assertEqual(row[field], 0)
+                if bank == "rank":
+                    prompt = ranking.make_user_prompt(item)
+                elif bank == "original":
+                    prompt = cloze.make_user_prompt(item)
+                    parsed = cloze.parse_cloze_output(row["raw"])
+                    self.assertEqual(row["preds"], [parsed.get(j, "") for j in range(1, 11)])
+                else:
+                    prompt = item["masked_text"]
+                    self.assertEqual(row["preds"], parse_10(row["raw"]))
+                body = intellect4_prompt(config, bank, i, prompt, row)
+                digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+                self.assertEqual(digest, row["request_sha256"])
+                requests.add(digest)
+        self.assertEqual(len(requests), 1536)
 
     def test_helium_zero_reasoning_google_route(self):
         from anpi_v2.run_cloze_v2 import parse_cloze_output
@@ -311,7 +397,7 @@ class V3Validation(unittest.TestCase):
             'Copy BibTeX</button>',
             "3.80%",
             "23 lab-held-out comparisons across 17 distinct",
-            "105 of 107",
+            "106 of 108",
             "5,820",
             "m.n_missing_v2",
         ]:
