@@ -414,7 +414,7 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
         clean_dids = set(by_doc)
         cal = json.loads((ROOT / "runs" / "anpi_v3_calibrated.json").read_text(encoding="utf-8"))
         v3_models = {m["name"]: m for m in cal["models"]}
-        self.assertEqual(len(v3_models), 106)
+        self.assertEqual(len(v3_models), 107)
 
         self.assertGreater(
             cal["meta"]["code_shared_fit"].get("sigma_x", 0.0), 0.05,
@@ -530,10 +530,10 @@ class V3CodeHardIntegrityTests(unittest.TestCase):
 
         histogram = Counter(m["n_hard_ok"] for m in v3_models.values())
         self.assertEqual(len(topups), 45)
-        self.assertEqual(histogram, {82: 104, 81: 1, 79: 1})
+        self.assertEqual(histogram, {82: 105, 81: 1, 79: 1})
         self.assertEqual(cal["meta"]["n_hard_complete"], histogram[82])
-        self.assertEqual(cal["meta"]["n_hard_accepted"], 8688)
-        self.assertEqual(cal["meta"]["n_complete"], 87)
+        self.assertEqual(cal["meta"]["n_hard_accepted"], 8770)
+        self.assertEqual(cal["meta"]["n_complete"], 88)
         self.assertEqual(cal["meta"]["presented_blanks_per_model"], 5820)
         for nm, m in v3_models.items():
             if m["model_id"] in v3p.V3_ONLY:
