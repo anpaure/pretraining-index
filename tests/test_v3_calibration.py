@@ -68,7 +68,7 @@ class V3Validation(unittest.TestCase):
                 first += position == 1
             self.assertEqual((first, len(ranks)), (m["n_first"], m["n_ranked"]), name)
             self.assertAlmostEqual(100 * first / len(ranks), m["v1_top1"], places=12)
-        self.assertEqual(accepted, 102904)
+        self.assertEqual(accepted, 104798)
         for name, pct in [("GPT-6.3 Astra", 59.7), ("GPT-5.1", 29.5), ("Nemotron 3.5 Super VL Base", 22.7)]:
             self.assertEqual(round(self.by[name]["v1_top1"], 1), pct)
 
@@ -78,8 +78,8 @@ class V3Validation(unittest.TestCase):
                 d["domain"] != "code" or not re.search(r"\b" + re.escape(a) + r"\b", d["masked_text"], re.I)]
                 for d in bank}
         self.assertEqual(sum(map(len, keep.values())), 4694)
-        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 594818)
-        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1351)
+        self.assertEqual(sum(m["n_scored_blanks"] for m in self.by.values()), 605826)
+        self.assertEqual(sum(m["empty_scored_blanks"] for m in self.by.values()), 1359)
         for name, row in self.by.items():
             directory = v3.V3_CLOZE_DIR if row["model_id"] in v3.V3_ONLY else V2_TRACE_DIR
             path = directory / (row["model_id"].replace("/", "__").replace(":", "_") + ".jsonl")
@@ -101,7 +101,7 @@ class V3Validation(unittest.TestCase):
             self.assertAlmostEqual(row["acc_ci"], statistics.mean(row["domains"].values()), places=12)
             for axis, field in [("x_code", "code_rank"), ("x_dual", "rank")]:
                 self.assertEqual(row[field], 1 + sum(m[axis] < row[axis] for m in self.by.values()), name)
-        self.assertEqual(len({r["code_rank"] for r in self.by.values()}), 98)
+        self.assertEqual(len({r["code_rank"] for r in self.by.values()}), 100)
 
     def test_december_flash_is_an_independent_black_box_measurement(self):
         from anpi_v2.run_cloze_v2 import parse_cloze_output
@@ -139,6 +139,34 @@ class V3Validation(unittest.TestCase):
                         {"provider": "other"}, {"model_id": self.by["DeepSeek V4.1 Flash (1017)"]["model_id"]}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 v3.check_live_rows(mid, [dict(row, **invalid)], {row["doc_id"]})
+
+    def test_claude_56_scored_responses(self):
+        from anpi_v2.run_cloze_v2 import parse_cloze_output
+        from anpi_v2.run_code_hard_openai import parse_10
+
+        for variant, first, code, hard in [("Opus", 539, 1181, 630), ("Sonnet", 376, 1053, 570)]:
+            m = self.by[f"Claude {variant} 5.6"]
+            mid = f"anthropic/claude-{variant.lower()}-5.6"
+            self.assertEqual((m["model_id"], m["lab"], m["n_first"]), (mid, "Anthropic", first))
+            self.assertEqual((m["n_hard_ok"], m["n_missing_v2"]), (82, 1))
+            self.assertAlmostEqual(m["code_acc"], 100 * code / 1514)
+            self.assertAlmostEqual(m["code_acc_hard"], 100 * hard / 820)
+            self.assertIsNone(m["anpi_bpb"])
+            requests = set()
+            for folder, count in [(v3.RANK_TRACE_DIR, 947), (v3.V3_CLOZE_DIR, 499), (v3.TRACE_DIR, 82)]:
+                rows = evidence.rows(folder / (v3.slug_for(mid) + ".jsonl"))
+                self.assertEqual(len(rows), count)
+                for row in rows:
+                    self.assertEqual((row["model_id"], row["provider"]), (mid, "Anthropic"))
+                    self.assertEqual(row["zero_cot_mode"], "minimal")
+                    self.assertRegex(row["request_sha256"], r"^[0-9a-f]{64}$")
+                    requests.add(row["request_sha256"])
+                    if folder == v3.V3_CLOZE_DIR:
+                        parsed = parse_cloze_output(row["raw"])
+                        self.assertEqual(row["preds"], [parsed.get(i, "") for i in range(1, 11)])
+                    elif folder == v3.TRACE_DIR:
+                        self.assertEqual(row["preds"], parse_10(row["raw"]))
+            self.assertEqual(len(requests), 1528)
 
     def test_intellect4_accepted_responses_and_prompt_replay(self):
         import hashlib
@@ -397,7 +425,7 @@ class V3Validation(unittest.TestCase):
             'Copy BibTeX</button>',
             "3.80%",
             "23 lab-held-out comparisons across 17 distinct",
-            "106 of 108",
+            "108 of 110",
             "5,820",
             "m.n_missing_v2",
         ]:

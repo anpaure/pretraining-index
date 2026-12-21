@@ -47,11 +47,39 @@ OUT_JSON = ROOT / "runs" / "anpi_v3_calibrated.json"
 V3_CLOZE_DIR = ROOT / "runs" / "anpi_v3_cloze_traces"
 V3_ONLY = {
     # OpenRouter ID -> display name, lab, weight access, serving provider
+    "anthropic/claude-opus-5.6": ("Claude Opus 5.6", "Anthropic", "closed", "Anthropic"),
+    "anthropic/claude-sonnet-5.6": ("Claude Sonnet 5.6", "Anthropic", "closed", "Anthropic"),
     "prime-intellect/intellect-4": ("INTELLECT-4", "Prime Intellect", "open", "PrimeIntellect"),
     "google/gemini-helium": ("Gemini Helium", "Google", "closed", "Google"),
     "baidu/ernie-5.5-flash-preview": ("ERNIE 5.5 Flash Preview", "Baidu", "open", "Baidu"),
     "mistralai/mistral-5-flash": ("Mistral 5 Flash", "Mistral", "open", "Mistral"),
     "deepseek/deepseek-v4.1-flash-1214": ("DeepSeek V4.1 Flash (1214)", "DeepSeek", "open", "Cloudflare"),
+}
+
+# Only these paper prompts returned content_filter. Code-Hard still requires all 82.
+FILTERED_CLOZE = {
+    "anthropic/claude-opus-5.6": {"papers_arxiv_e14895dff5b5"},
+    "anthropic/claude-sonnet-5.6": {"papers_arxiv_e14895dff5b5"},
+}
+FILTERED_RANKS = {
+    "anthropic/claude-opus-5.6": {
+        "v1_papers_arxiv_0156209c525b",
+        "v1_papers_arxiv_1eff71fc3b12",
+        "v1_papers_arxiv_81cb888247f3",
+        "v1_papers_arxiv_92f867071622",
+        "v1_papers_arxiv_c3de37ad00cb",
+        "v1_papers_arxiv_e14895dff5b5",
+        "v1_papers_biorxiv_fe655bfccb36",
+    },
+    "anthropic/claude-sonnet-5.6": {
+        "v1_papers_arxiv_0156209c525b",
+        "v1_papers_arxiv_61fe6c535d8e",
+        "v1_papers_arxiv_7651f7d9e1f1",
+        "v1_papers_arxiv_e14895dff5b5",
+        "v1_papers_biorxiv_18d0ceb2ed6a",
+        "v1_papers_biorxiv_7558138d976f",
+        "v1_papers_biorxiv_fe655bfccb36",
+    },
 }
 
 # Maximum allowed reasoning tokens per model (Step 5 has a one-token exception)
@@ -181,7 +209,7 @@ ALIAS_TO_HARD: dict[str, str] = {
 
 
 def check_live_rows(mid, rows, expected, key="doc_id"):
-    """New runs must cover every item once and report zero reasoning explicitly."""
+    """New runs must cover every expected item once and report zero reasoning explicitly."""
     provider = V3_ONLY[mid][3]
     if len(rows) != len(expected) or {r[key] for r in rows} != expected:
         raise ValueError(f"{mid}: incomplete or duplicate {key} set")
@@ -387,13 +415,15 @@ def build_data() -> dict:
     hard_ids = {d["doc_id"] for d in json.loads(BENCH_PATH.read_text())["docs"]}
     for mid, (name, lab, access, _) in V3_ONLY.items():
         filename = f"{slug_for(mid)}.jsonl"
-        # Require raw evidence for every item, even where legacy loaders merge retries.
+        # Only the recorded provider exclusions may be absent.
+        expected_ranks = rank_ids - FILTERED_RANKS.get(mid, set())
         check_live_rows(mid, evidence.rows(TRACE_DIR / filename), hard_ids)
-        check_live_rows(mid, evidence.rows(RANK_TRACE_DIR / filename), rank_ids, "item_id")
+        check_live_rows(mid, evidence.rows(RANK_TRACE_DIR / filename), expected_ranks, "item_id")
         labs[name] = lab
         candidates.append(dict(
             name=name, model_id=mid, lab=lab, access=access, provider="openrouter",
-            n_total=500, n_ok=500, asl3_blocked=False, template_bypass=False, floor=False,
+            n_total=500, n_ok=500 - len(FILTERED_CLOZE.get(mid, set())),
+            asl3_blocked=False, template_bypass=False, floor=False,
             anpi_exact=False, anpi_bpb=None, is_elie=False, elie_bpb=None,
         ))
     for m in candidates:
@@ -405,7 +435,7 @@ def build_data() -> dict:
         directory = V3_CLOZE_DIR if mid in V3_ONLY else V2_TRACE_DIR
         responses = evidence.rows(directory / f"{slug_for(mid)}.jsonl")
         if mid in V3_ONLY:
-            check_live_rows(mid, responses, set(scoring_bank()))
+            check_live_rows(mid, responses, set(scoring_bank()) - FILTERED_CLOZE.get(mid, set()))
         docs = score_rows(responses).values()
         m["empty_scored_blanks"] = hard_empty[hkey] + sum(
             not r["preds"][i].strip() for r in responses if r["ok"]
@@ -417,7 +447,7 @@ def build_data() -> dict:
         hard = hard_accs[hkey]
         combined = (694 * old + 820 * hard) / 1514
         ranks, _ = load_traces(mid, rank_ids)
-        assert mid not in V3_ONLY or len(ranks) == len(rank_ids)
+        assert mid not in V3_ONLY or len(ranks) == len(rank_ids) - len(FILTERED_RANKS.get(mid, set()))
         first = sum(r["gold_rank"] == 1 for r in ranks)
         assert len(rates) == 5 and len(docs) == m["n_ok"] and m["n_total"] == 500
         m["n_ranked"], m["n_first"] = len(ranks), first

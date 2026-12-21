@@ -189,13 +189,13 @@ class TestTraceAnswerHealth(unittest.TestCase):
 
     def test_v3_only_answer_patterns(self) -> None:
         # These releases are absent from the frozen v1 registry used by setUpClass.
-        from anpi_v2.build_v3_page import V3_ONLY
+        from anpi_v2.build_v3_page import FILTERED_RANKS, V3_ONLY
 
         for mid in V3_ONLY:
             with self.subTest(model=mid):
                 h = compute_model_health(mid, self.items_by_id)
                 self.assertIsNotNone(h)
-                self.assertEqual(h["n"], len(self.items_by_id))
+                self.assertEqual(h["n"], len(self.items_by_id) - len(FILTERED_RANKS.get(mid, set())))
                 for metric, limit in THRESHOLDS.items():
                     self.assertLess(h[metric], limit, metric)
                 for metric in ("auc", "tail_auc", "min_dom_auc"):
